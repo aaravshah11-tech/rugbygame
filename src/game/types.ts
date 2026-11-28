@@ -57,6 +57,8 @@ export interface MatchConfig {
   sevens?: boolean;
   /** fixed random seed: a challenge replays exactly the same wind, kicks and bounces */
   seed?: number;
+  /** live 1v1: side 1 is a second human (no CPU boosts either way) */
+  live?: boolean;
   /** play at this team's ground instead of the home side's (Ultimate Team home stadium) */
   venue?: string;
   /** contextual tips: 'first' = first 3 matches only (the default), 'all' = always (tutorial mini match), 'off' */

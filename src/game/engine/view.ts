@@ -30,8 +30,11 @@ export function animFor(eng: MatchEngine, p: P, speed: number): [AnimName, numbe
 export function render(eng: MatchEngine, dt: number) {
   const b = eng.ball;
   const m4 = new THREE.Matrix4();
-  const rf = eng.replay ? eng.replayFrame() : null;
+  const rf = eng.netGuest ? eng.netGuest() : eng.replay ? eng.replayFrame() : null;
   const record = !rf && dt > 0 && (eng.recordAcc += dt) >= 1 / 30;
+  // live host: capture every frame for the guest (replays included)
+  const capture = eng.remote && !rf ? { p: new Float32Array(eng.players.length * 6), bx: b.x, by: b.y, bz: b.z, flying: b.state === 'air' || b.state === 'pass' } : null;
+  if (eng.remote) eng.netOut = rf ?? capture;
   const rec: ReplayFrame | null = record ? { p: new Float32Array(eng.players.length * 6), bx: b.x, by: b.y, bz: b.z, flying: b.state === 'air' || b.state === 'pass' } : null;
   if (record) eng.recordAcc = 0;
   const animDt = rf ? dt * REPLAY_SPEED : dt;
@@ -82,7 +85,11 @@ export function render(eng: MatchEngine, dt: number) {
         p.celebrateT = Math.max(0, p.celebrateT - dt);
       }
     }
-    if (rec) rec.p.set([x, z, heading, ANIMS.indexOf(base), ts, trig ? ANIMS.indexOf(trig) : -1], i * 6);
+    if (rec || capture) {
+      const row = [x, z, heading, ANIMS.indexOf(base), ts, trig ? ANIMS.indexOf(trig) : -1];
+      rec?.p.set(row, i * 6);
+      capture?.p.set(row, i * 6);
+    }
     p.av.root.position.set(x, p.lift ?? 0, z);
     p.av.root.rotation.y = -heading;
     if (!rf) {
@@ -160,7 +167,7 @@ export function render(eng: MatchEngine, dt: number) {
 
   // selected player: glowing ring + arrow above the head
   const c = eng.controlled;
-  const showSel = !rf && !!c && c.state !== 'off' && eng.phase !== 'placekick' && eng.cfg.drill !== 'kicking' && eng.camMode !== 'try';
+  const showSel = (!rf || !!eng.netGuest) && !!c && c.state !== 'off' && eng.phase !== 'placekick' && eng.cfg.drill !== 'kicking' && eng.camMode !== 'try';
   if (c && showSel) {
     c.av.headPosition(eng.tmpV);
     eng.selector.place(c.x, c.z, eng.tmpV.y, eng.time, true);

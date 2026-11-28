@@ -65,6 +65,7 @@ export function tryFend(eng: MatchEngine, c: P, d: P) {
 }
 
 export function userAssist(eng: MatchEngine) {
+  if (eng.cfg.live) return 0;
   return CFG.difficulty.userAssist[eng.cfg.difficulty];
 }
 
@@ -82,7 +83,7 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
   if (dive) p += 0.08;
   if (c.handoffT > 0) p -= 0.12 + (c.r.strength - t.r.strength) / 200;
   if (c.sidestepT > 0) p -= 0.2 * (c.r.pace / 90);
-  p += t.side === 0 ? eng.userAssist() + 0.08 : -eng.userAssist() - 0.12;
+  p += eng.cfg.live ? 0 : t.side === 0 ? eng.userAssist() + 0.08 : -eng.userAssist() - 0.12;
   // Sprinting carriers are harder to bring down.
   if (c.side === 0 && Math.hypot(c.vx, c.vz) > 6.2) p -= 0.08;
   // Automatic fend: strong carriers driving through contact can bump tacklers off.

@@ -66,7 +66,29 @@ export function movePlayers(eng: MatchEngine, dt: number) {
     const carrierNow = eng.ball.carrier;
     const chasing = p === eng.controlled && p.state === 'free' && inp.tackleHold && !!carrierNow && carrierNow.side !== p.side && eng.phase === 'play' && eng.atBaseT < 0;
     const userDriven = p === eng.controlled && p.state === 'free' && (joy > 0.12 || eng.ball.carrier === p) && eng.phase !== 'placekick';
-    if (chasing && carrierNow) {
+    const rem = eng.remote && p === eng.remote.p && p.state === 'free' && eng.phase !== 'placekick' ? eng.remote.inp : null;
+    const rjoy = rem ? Math.hypot(rem.mx, rem.mz) : 0;
+    const remChase = !!rem && rem.tackle && !!carrierNow && carrierNow.side !== p.side && eng.phase === 'play' && eng.atBaseT < 0;
+    if (rem && (remChase || rjoy > 0.12 || (eng.ball.carrier === p && eng.atBaseT < 0))) {
+      // live 1v1: the guest's player
+      if (remChase && carrierNow) {
+        const tx = carrierNow.x - p.x;
+        const tz = carrierNow.z - p.z;
+        const n = Math.hypot(tx, tz) || 1;
+        const spd = max * (p.stamina > 0.05 ? CFG.run.sprintMult : 1);
+        dvx = (tx / n) * spd;
+        dvz = (tz / n) * spd;
+        p.stamina = clamp(p.stamina - CFG.stamina.chaseDrain * dt, 0, 1);
+      } else {
+        const sprinting = rem.sprint && p.stamina > 0.05;
+        const spd = max * (sprinting ? CFG.run.sprintMult : 1) * Math.min(1, rjoy * 1.15);
+        if (rjoy > 0.05) {
+          dvx = (rem.mx / rjoy) * spd;
+          dvz = (rem.mz / rjoy) * spd;
+        }
+        p.stamina = clamp(p.stamina + (sprinting && rjoy > 0.1 ? -CFG.stamina.sprintDrain : CFG.stamina.userRecover) * dt, 0, 1);
+      }
+    } else if (chasing && carrierNow) {
       // Hold TACKLE: sprint to cut off the ball carrier.
       const lead = Math.min(0.6, dist(p.x, p.z, carrierNow.x, carrierNow.z) / 12);
       const tx = carrierNow.x + carrierNow.vx * lead - p.x;
@@ -396,6 +418,7 @@ export function cpuCarrier(eng: MatchEngine, dt: number, c: P) {
     return;
   }
   if (c.side === 0) return; // user team support carrier is never AI driven beyond running
+  if (eng.remote?.p === c) return; // live: the guest makes the calls
   if (eng.aiDecisionT > 0) return;
   eng.aiDecisionT = 0.45;
   // tactical kick from deep

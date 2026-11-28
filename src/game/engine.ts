@@ -7,6 +7,7 @@ import type { Venue } from '../data/venues';
 import { audio } from '../util/audio';
 import { clamp, rand } from '../util/rng';
 import { dirOf, dist, hashCode, indicatorColor } from './engine/shared';
+import * as Remote from './engine/remote';
 import type { Ball, KickType, P, Phase, ReplayFrame, Side } from './engine/shared';
 import { CFG } from './gameConfig';
 import { createBall } from './model';
@@ -212,6 +213,12 @@ export class MatchEngine {
   lastTryClip: ReplayFrame[] | null = null;
   /** called right after each frame is rendered (clip recording) */
   afterRender: (() => void) | null = null;
+  /** live 1v1 host: the guest controls side 1 */
+  remote: import('./engine/remote').RemoteState | null = null;
+  /** live 1v1 host: the frame just drawn (sent to the guest) */
+  netOut: ReplayFrame | null = null;
+  /** live 1v1 guest: no simulation here, just draw the host's snapshots */
+  netGuest: (() => ReplayFrame | null) | null = null;
   /** the WebGL canvas */
   get canvas(): HTMLCanvasElement {
     return this.renderer.domElement;
@@ -449,7 +456,7 @@ export class MatchEngine {
   venue: Venue;
   buildTeams(asset: PlayerAsset | null) {
     this.asset = asset;
-    const diffMod = CFG.difficulty.cpuRating[this.cfg.difficulty];
+    const diffMod = this.cfg.live ? 0 : CFG.difficulty.cpuRating[this.cfg.difficulty];
     const mk = (team: TeamSetup, side: Side) => {
       const kit = asset ? makeTeamKit(team.kit) : null;
       team.players.slice(0, 15).forEach((pl, i) => {
@@ -686,7 +693,9 @@ export class MatchEngine {
     const sdt = this.aimFreeze ? 0 : dt * this.timeScale;
     if (!this.paused) {
       this.time += sdt;
-      if (this.replay) this.updateReplay(dt);
+      if (this.netGuest) {
+        /* the host simulates */
+      } else if (this.replay) this.updateReplay(dt);
       else if (!this.waitingBlocking) this.update(sdt);
       else this.blockWatchdog(dt);
     }
@@ -734,6 +743,10 @@ export class MatchEngine {
       this.gameSec += dt * this.clockScale * (2400 / (this.cfg.halfMinutes * 60));
     }
     this.handleActions();
+    if (this.remote) {
+      Remote.remoteControl(this);
+      Remote.remoteActions(this);
+    }
     this.tutorial?.tick(dt);
 
     switch (this.phase) {
@@ -828,6 +841,40 @@ export class MatchEngine {
       isNine: !!(c && c.num === 9),
       scrum: this.scrum ? { bal: this.scrum.bal, t: this.scrum.t, dur: this.scrum.dur, choose: this.scrum.stage === 'choose', userFeed: this.scrum.feed === 0 } : null,
       mph: Math.round((this.ball.carrier ? Math.hypot(this.ball.carrier.vx, this.ball.carrier.vz) : c ? Math.hypot(c.vx, c.vz) : 0) * 2.237),
+    };
+  }
+
+  /** live 1v1: the same HUD from the guest's side (they are side 1) */
+  hudForRemote(): HudState {
+    const h = this.hud();
+    const c = this.remote?.p ?? null;
+    const hasBall = !!(c && this.ball.carrier === c && this.phase === 'play');
+    return {
+      ...h,
+      userScore: this.score[1],
+      cpuScore: this.score[0],
+      attacking: this.possession() === 1,
+      controlledName: c ? c.name : '',
+      controlledNum: c ? c.num : 0,
+      stamina: c ? c.stamina : 1,
+      ruck: this.ruck ? (this.ruck.att === 1 ? 'attack' : 'defend') : null,
+      ruckDef: 'none',
+      ruckBall: null,
+      canDrop: false,
+      nearDef: !!(hasBall && this.nearestOpponent(c!, 3.2)),
+      offload: false,
+      penTouch: false,
+      maulDefend: !!(this.maul && this.maul.att === 0),
+      kickoffAim: false,
+      chargePrompt: null,
+      canDiveTry: false,
+      atBase: !!(c && this.atBaseT >= 0 && this.ball.carrier === c && this.phase === 'play'),
+      nineWait: false,
+      catchPrompt: false,
+      advantage: h.advantage === 'user' ? 'cpu' : h.advantage === 'cpu' ? 'user' : null,
+      call: null,
+      isNine: !!(c && c.num === 9),
+      scrum: this.scrum ? { bal: -this.scrum.bal, t: this.scrum.t, dur: this.scrum.dur, choose: false, userFeed: this.scrum.feed === 1 } : null,
     };
   }
 

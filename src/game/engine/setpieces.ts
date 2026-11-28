@@ -1,4 +1,5 @@
 /** Set pieces and breakdowns: kick-off line-ups, rucks, mauls, scrums, lineouts, place kicks and set plays. */
+import { remoteGoalKick } from './remote';
 import type { MatchEngine } from '../engine';
 import * as THREE from 'three';
 import { audio } from '../../util/audio';
@@ -481,7 +482,7 @@ export function resolveRuck(eng: MatchEngine) {
 export function startMaul(eng: MatchEngine, x: number, z: number, att: Side, carrier: P) {
   eng.phase = 'maul';
   eng.phaseT = 0;
-  const cpuPush = CFG.difficulty.cpuMaulPush[eng.cfg.difficulty] + (eng.teamStrength(1) - 75) / 30;
+  const cpuPush = (eng.remote ? 0.6 : CFG.difficulty.cpuMaulPush[eng.cfg.difficulty]) + (eng.teamStrength(1) - 75) / 30;
   eng.maul = { x, z, att, t: 0, dur: 3.4, start: x, carrier, cpuPush, userPush: 0 };
   const b = eng.ball;
   b.carrier = carrier;
@@ -672,7 +673,7 @@ export function resolveScrum(eng: MatchEngine, feed: Side, x: number, z: number,
   }
   // Push battle: the feeding side has a small edge, a good engage adds to the user's.
   const base = eng.players.filter((p) => p.state === 'bound').map((p) => ({ p, x: p.x, z: p.z }));
-  const cpu = CFG.difficulty.cpuScrumPush[eng.cfg.difficulty] + (eng.teamStrength(1) - eng.teamStrength(0)) / 45;
+  const cpu = (eng.remote ? 0.35 : CFG.difficulty.cpuScrumPush[eng.cfg.difficulty]) + (eng.teamStrength(1) - eng.teamStrength(0)) / 45;
   eng.scrum = {
     x, z, feed, bal: (q - 0.5) * 0.35, t: 0, dur: 4.2, user: 0, cpu, bias: feed === 0 ? 0.12 : -0.12,
     stage: 'push', chooseT: 0, winner: feed, base,
@@ -947,7 +948,11 @@ export function setupPlaceKick(eng: MatchEngine, side: Side, kind: 'conversion' 
     // CPU kicker
     const angleF = Math.abs(z) / Math.max(goalDist, 1);
     let p = 1.08 - goalDist / 58 - angleF * 0.3 + (kicker.r.kicking - 75) / 140;
-    p += CFG.difficulty.cpuGoalKick[eng.cfg.difficulty];
+    if (!eng.cfg.live) p += CFG.difficulty.cpuGoalKick[eng.cfg.difficulty];
+    if (eng.remote) {
+      remoteGoalKick(eng, clamp(p, 0.12, 0.95), (aimErr) => eng.after(kind === 'conversion' ? 1.4 : 0.2, () => eng.phase === 'placekick' && eng.shootPlaceKick(aimErr, 0.62, 0)));
+      return;
+    }
     const success = rand.chance(clamp(p, 0.12, 0.95));
     const aimErr = success ? rand.range(-0.6, 0.6) : (rand.chance(0.5) ? -1 : 1) * rand.range(4, 9);
     // conversions: the kicker's run-up starts at 1.2s, the kick goes at 2.2s; you can charge in between

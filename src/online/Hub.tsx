@@ -18,7 +18,7 @@ import { LiveTab } from './tabs/Live';
 
 export type OnlineTab = 'live' | 'challenges' | 'boards' | 'league' | 'squads' | 'trading' | 'events' | 'profile';
 const TABS: { id: OnlineTab; label: string; badge?: string[] }[] = [
-  { id: 'live', label: 'Live Match' },
+  { id: 'live', label: 'Live Match', badge: ['live'] },
   { id: 'challenges', label: 'Challenges', badge: ['challenge'] },
   { id: 'boards', label: 'Leaderboards' },
   { id: 'league', label: 'Friends League', badge: ['league'] },

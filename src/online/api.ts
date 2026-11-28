@@ -269,6 +269,8 @@ export function notificationText(n: Notification): string {
       return `${b.from} declined your trade`;
     case 'trade_cancelled':
       return `${b.from} cancelled a trade`;
+    case 'live':
+      return `${b.from} invited you to a live match (room ${b.room})`;
     default:
       return 'Something new';
   }

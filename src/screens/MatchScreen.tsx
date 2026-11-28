@@ -19,6 +19,8 @@ import type { TipId } from '../tutorial/steps';
 import { finishTutorial } from '../state/outcomes';
 import { clipsSupported, recordClip, shareClip } from '../online/clips';
 import type { CameraMode } from '../state/types';
+import type { LiveMatch } from '../online/live/session';
+import { LiveHud } from '../online/live/LiveHud';
 
 export interface MatchOutcome {
   title: string;
@@ -49,6 +51,7 @@ export function MatchScreen({
   onDrillDone,
   onExit,
   onTutorialMatch,
+  live,
 }: {
   cfg: MatchConfig;
   onFinish?: (r: EngineResult) => MatchOutcome;
@@ -56,6 +59,8 @@ export function MatchScreen({
   onExit: () => void;
   /** tutorial: steps 1-9 done, start the mini match */
   onTutorialMatch?: () => void;
+  /** live 1v1 with a friend (beta) */
+  live?: LiveMatch;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<MatchEngine | null>(null);
@@ -218,6 +223,7 @@ export function MatchScreen({
     };
     let eng: MatchEngine | null = null;
     let cancelled = false;
+    let detachLive: (() => void) | null = null;
     audio.stopMusic();
     void loadPlayerAsset().then((asset) => {
       if (cancelled) return;
@@ -236,13 +242,14 @@ export function MatchScreen({
       const firstTime = false && !cfg.drill && !cfg.challenge && !seen;
       // first match: How to Play comes first; the intro only starts once it's closed
       eng.start(firstTime);
+      if (live) detachLive = live.attach(eng, onEvent);
       if (firstTime) {
         eng.setPaused(true);
         setHowTo(true);
       }
     });
     const vis = () => {
-      if (document.hidden && eng) {
+      if (document.hidden && eng && live?.role !== 'guest') {
         setPaused(true);
         eng.setPaused(true);
       }
@@ -251,6 +258,10 @@ export function MatchScreen({
     return () => {
       cancelled = true;
       document.removeEventListener('visibilitychange', vis);
+      detachLive?.();
+      // only end the live match when this screen really goes (not a dev double-mount)
+      const node = host.current;
+      if (live) setTimeout(() => !node?.isConnected && live.leave(), 0);
       eng?.dispose();
       engine.current = null;
     };
@@ -259,8 +270,14 @@ export function MatchScreen({
   const pause = (p: boolean) => {
     audio.click();
     setPaused(p);
-    engine.current?.setPaused(p);
+    // live guest: the menu opens but the match carries on (the host runs it)
+    if (live?.role !== 'guest') engine.current?.setPaused(p);
   };
+
+  // live: the host restarts the second half for both phones
+  useEffect(() => {
+    if (live && halftime && hud.phase !== 'halftime' && hud.phase !== 'dead') setHalftime(false);
+  }, [live, halftime, hud.phase]);
 
   const userIsHome = cfg.userIsHome;
   const userSide = { id: cfg.user.id, short: cfg.user.short, color: cfg.user.kit.primary, score: hud.userScore };
@@ -347,6 +364,7 @@ export function MatchScreen({
             </span>
           </div>
         )}
+        {live && <LiveHud live={live} hud={hud} input={input.current} onExit={onExit} />}
         <button className="pause-btn" aria-label="Pause" onClick={() => pause(true)}>
           ❚❚
         </button>
@@ -728,12 +746,13 @@ export function MatchScreen({
             {engine.current && <StatsTable st={engine.current.matchStats()} user={cfg.user.short} cpu={cfg.cpu.short} sp={sp} />}
             <button
               className="btn primary"
+              disabled={live?.role === 'guest'}
               onClick={() => {
                 setHalftime(false);
                 engine.current?.continueSecondHalf();
               }}
             >
-              Second half
+              {live?.role === 'guest' ? 'Waiting for the host…' : 'Second half'}
             </button>
           </div>
         </div>

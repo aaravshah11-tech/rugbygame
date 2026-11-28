@@ -52,6 +52,7 @@ export type Route =
       back: Route;
       onFinish?: (r: EngineResult) => MatchOutcome;
       onDrillDone?: (score: number, total: number) => MatchOutcome;
+      live?: import('./online/live/session').LiveMatch;
     };
 
 export type Go = (r: Route) => void;
@@ -166,7 +167,7 @@ export function App() {
       screen = <Competition key={route.kind} go={go} kind={route.kind} />;
       break;
     case 'match':
-      screen = <MatchScreen cfg={route.cfg} onFinish={route.onFinish} onDrillDone={route.onDrillDone} onExit={() => go(route.back)} />;
+      screen = <MatchScreen cfg={route.cfg} onFinish={route.onFinish} onDrillDone={route.onDrillDone} live={route.live} onExit={() => go(route.back)} />;
       break;
   }
 
