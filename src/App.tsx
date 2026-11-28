@@ -10,6 +10,11 @@ import { ControlsEditor } from './screens/ControlsEditor';
 import { Training } from './screens/Training';
 import { UTRoot } from './ut/UTRoot';
 import { SetPlays } from './screens/SetPlays';
+import { OnlineHub } from './online/Hub';
+import { OnlineOverlay } from './online/Overlay';
+import { installOnlineHooks } from './online/hooks';
+installOnlineHooks();
+import './online/online.css';
 import { Settings } from './screens/Settings';
 import { SquadViewer } from './screens/SquadViewer';
 import { Stadiums } from './screens/Stadiums';
@@ -32,6 +37,7 @@ export type Route =
   | { name: 'training' }
   | { name: 'tutorial' }
   | { name: 'setplays' }
+  | { name: 'online'; tab?: import('./online/Hub').OnlineTab; challenge?: string }
   | { name: 'ut'; page?: string }
   | { name: 'challenges' }
   | { name: 'kicking' }
@@ -55,6 +61,9 @@ function devRoute(): Route {
   const q0 = new URLSearchParams(location.search);
   const id = import.meta.env.DEV ? q0.get('devmatch') : null;
   if (!id) {
+    // a shared challenge link opens straight into the challenge
+    const ch = q0.get('challenge');
+    if (ch && /^[0-9a-f-]{36}$/i.test(ch)) return { name: 'online', tab: 'challenges', challenge: ch };
     // the tutorial is offered on the menu after the launch intro (never forced)
     if (import.meta.env.DEV && q0.has('tutorial')) return { name: 'tutorial' };
     return { name: 'menu' };
@@ -116,6 +125,9 @@ export function App() {
     case 'setplays':
       screen = <SetPlays go={go} />;
       break;
+    case 'online':
+      screen = <OnlineHub key={route.challenge ?? 'hub'} go={go} tab={route.tab} challenge={route.challenge} />;
+      break;
     case 'tutorial': {
       const p = getProfile();
       screen = (
@@ -154,5 +166,10 @@ export function App() {
       break;
   }
 
-  return <DeviceGate>{screen}</DeviceGate>;
+  return (
+    <DeviceGate>
+      {screen}
+      <OnlineOverlay inMatch={route.name === 'match' || route.name === 'tutorial'} />
+    </DeviceGate>
+  );
 }

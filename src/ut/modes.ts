@@ -14,6 +14,7 @@ import { addXp, packName, recordEvent, type Reward } from './progress';
 import { aiSquad, aiTeam, utTeam, type AiSquad } from './squad';
 import { addCoins, dayKey, getUT, updateUT, weekKey, type UTState } from './store';
 import { posInfo } from '../data/players';
+import { reportMatch } from '../online/hooks';
 
 export type UTMode = 'battles' | 'rivals' | 'champions' | 'moments' | 'draft' | 'friendly';
 export const MODE_NAME: Record<UTMode, string> = { battles: 'Squad Battles', rivals: 'Division Rivals', champions: 'Champions', moments: 'Moments', draft: 'Draft', friendly: 'Friendlies' };
@@ -254,6 +255,7 @@ export function applyResult(o: LaunchOpts, r: EngineResult): MatchOutcome {
     }
     if (coins) addCoins(coins);
   });
+  if (!moment) reportMatch({ us: r.userScore, them: r.cpuScore, tries: r.userTries, tackles: r.user.tackles, conversions: r.user.conversions, dropGoals: r.user.dropGoals, penalties: r.user.penalties });
   const title = moment ? (r.challenge ? 'Moment complete' : 'Moment failed') : won ? 'Victory' : drawn ? 'Draw' : 'Defeat';
   return { title, lines, coins };
 }

@@ -825,3 +825,17 @@ html[data-gfx='low'] .mlogo .l {
 .mball:active { transform: scale(0.9); }
 @keyframes mballBob { 50% { transform: rotate(14deg) translateY(-2px); } }
 [data-motion='reduce'] .mball { animation: none; }
+
+/* ---------- ONLINE: third big tile in the hero row ---------- */
+.hero-row { width: min(96%, 900px); }
+.hero-row .hero { flex: 1.35; }
+.on-hero { position: relative; flex: 0.85; min-width: 140px; overflow: hidden; border: 0; border-radius: var(--r-xl, 20px); padding: 10px 14px; text-align: left; color: #fff; font: inherit; display: flex; flex-direction: column; justify-content: flex-end; background: radial-gradient(ellipse at 85% 15%, rgba(46, 230, 255, 0.35), transparent 60%), linear-gradient(150deg, #06283a, #050b16 60%, #0a2a3a); box-shadow: 0 0 0 2px #2ee6ff, 0 10px 30px rgba(46, 230, 255, 0.25); }
+.on-hero:active { transform: scale(0.97); }
+.on-hero.off { box-shadow: 0 0 0 2px #4a5366; filter: saturate(0.4); }
+.on-hero-ring { position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgba(46, 230, 255, 0.35); box-shadow: 0 0 0 16px rgba(46, 230, 255, 0.08), 0 0 0 34px rgba(46, 230, 255, 0.05); animation: onPing 2.6s ease-out infinite; }
+@keyframes onPing { 0% { transform: scale(0.7); opacity: 1; } 100% { transform: scale(1.15); opacity: 0.2; } }
+.on-hero-badge { position: absolute; top: 10px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #ff3d5e; font-weight: 900; font-size: 12px; display: grid; place-items: center; box-shadow: 0 0 10px rgba(255, 61, 94, 0.7); z-index: 1; }
+.on-hero-label { position: relative; font-size: 10px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: #2ee6ff; }
+.on-hero-title { position: relative; font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 30px; line-height: 0.95; text-transform: uppercase; }
+.on-hero-sub { position: relative; display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11px; color: rgba(255, 255, 255, 0.8); white-space: nowrap; }
+[data-motion='reduce'] .on-hero-ring { animation: none; }

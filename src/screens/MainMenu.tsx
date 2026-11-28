@@ -11,6 +11,7 @@ import { GROUND_TITLE, COMP_TITLE } from '../data/sponsors';
 import { pickMatchSponsors } from '../sponsors/manager';
 import { getUT } from '../ut/store';
 import { SaveSheet } from '../ui/SaveSheet';
+import { OnlineTile } from '../online/Tile';
 import { AdminPanel } from '../ui/AdminPanel';
 import { IconCrown, IconGear, IconGift, IconPlaybook, IconSave, IconGlobe, IconPosts, IconShield, IconTarget, IconTrophy, IconWhistle } from '../ui/icons';
 import { audio } from '../util/audio';
@@ -391,6 +392,7 @@ export function MainMenu({ go }: { go: Go }) {
           </span>
           <span className="ut-hero-sub">{getUT().started ? `${getUT().club.name} · ${getUT().cards.length} cards` : '10,000 coins + starter pack'}</span>
         </button>
+        <OnlineTile onOpen={() => nav({ name: 'online' })} />
         </div>
 
         <div className="rail" ref={rail} onScroll={onRail}>

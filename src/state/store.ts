@@ -263,8 +263,13 @@ export function claimChallenge(id: string) {
 
 const DIFF_MULT = { easy: 0.8, medium: 1, hard: 1.4, elite: 1.8 } as const;
 
+/** called after every recorded match (online leaderboards, achievements) */
+const matchHooks: ((r: MatchResult) => void)[] = [];
+export const onMatchRecorded = (fn: (r: MatchResult) => void) => void matchHooks.push(fn);
+
 /** Applies a finished match to stats, challenges and coins. Returns coins earned. */
 export function recordMatch(r: MatchResult): number {
+  matchHooks.forEach((h) => h(r));
   if (r.userSide === null) return 0;
   const userScore = r.userSide === 0 ? r.homeScore : r.awayScore;
   const oppScore = r.userSide === 0 ? r.awayScore : r.homeScore;
