@@ -627,10 +627,13 @@ export function setupScrum(eng: MatchEngine, x: number, z: number, feed: Side) {
     const pack: [number, number][] = [
       [-0.7, -0.6], [-0.7, 0], [-0.7, 0.6], [-1.8, -0.3], [-1.8, 0.3], [-1.9, -1.0], [-1.9, 1.0], [-2.9, 0],
     ];
-    pack.forEach(([ox, oz], i) => {
-      eng.place(t[i], mx + d * ox, mz + oz);
-      t[i].state = 'bound';
-      t[i].heading = t[i].face = d > 0 ? 0 : Math.PI; // packs face each other
+    // sevens: three forwards, all in the front row
+    const forwards = eng.cfg.sevens ? [1, 3, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
+    forwards.forEach((idx, i) => {
+      const [ox, oz] = pack[i];
+      eng.place(t[idx], mx + d * ox, mz + oz);
+      t[idx].state = 'bound';
+      t[idx].heading = t[idx].face = d > 0 ? 0 : Math.PI; // packs face each other
     });
     eng.place(t[8], mx - d * (side === feed ? 0.3 : 0.8), mz + (side === feed ? 1.5 : 1.2));
     const open = mz < 0 ? 1 : -1;
@@ -867,7 +870,7 @@ export function resolveLineout(eng: MatchEngine, throwSide: Side, x: number, s: 
             eng.startMaul(x, s * 26, 0, carrier);
           } else if (id === 'peel') {
             eng.resetStates();
-            const runner = eng.teams[0][6];
+            const runner = eng.teams[0][eng.cfg.sevens ? 7 : 6];
             eng.place(runner, x - d * 1.5, s * 25);
             runner.vx = d * 3;
             runner.vz = -s * 4;
@@ -911,7 +914,7 @@ export function setupPlaceKick(eng: MatchEngine, side: Side, kind: 'conversion' 
   eng.placeKind = kind;
   eng.placeSide = side;
   const d = dirOf(side);
-  const kicker = [...eng.teams[side]].sort((a, b) => b.r.kicking - a.r.kicking)[0];
+  const kicker = eng.teams[side].filter((p) => p.state !== 'off').sort((a, b) => b.r.kicking - a.r.kicking)[0];
   eng.placeKicker = kicker;
   const b = eng.ball;
   b.state = 'dead';
@@ -937,7 +940,7 @@ export function setupPlaceKick(eng: MatchEngine, side: Side, kind: 'conversion' 
     eng.after(0.4, () =>
       eng.emit({
         type: 'placekick',
-        req: { kind, distance: goalDist, cross, along, windSpeed: Math.hypot(eng.wind.x, eng.wind.z) * 3.6, kicker: kicker.name },
+        req: { kind, distance: goalDist, cross, along, windSpeed: Math.hypot(eng.wind.x, eng.wind.z) * 3.6, kicker: kicker.name, timeLimit: eng.cfg.sevens && kind === 'conversion' ? 12 : undefined, drop: eng.cfg.sevens && kind === 'conversion' },
       }),
     );
   } else {

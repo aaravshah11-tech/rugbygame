@@ -194,7 +194,7 @@ export function attackSlotTarget(eng: MatchEngine, p: P, ax: number, az: number,
   const st = eng.tac[side].attack;
   const depthK = (st === 'forwards' ? 1.2 : st === 'expansive' ? 2.3 : 1.8) * eng.customTac(side).depth;
   const widthK = st === 'forwards' ? 0.85 : st === 'expansive' ? 1.12 : 1;
-  const gap = clamp((room / n) * widthK * eng.customTac(side).width, 2.6, 7);
+  const gap = clamp((room / n) * widthK * eng.customTac(side).width, 2.6, eng.cfg.sevens ? 11 : 7);
   // first wave: slots 0-6; anyone beyond forms a second wave further back, each in his own lane
   const j = k >= 7 ? k - 7 : Math.min(k, 6);
   const deep = k >= 7 ? 6 : 0;
@@ -286,7 +286,7 @@ export function updateAI(eng: MatchEngine, dt: number) {
   const drift = ds === 'drift' ? 0.5 : ds === 'blitz' ? 0.2 : 0.35;
   // Even lanes centred on the ball, nudged towards the attacker in each lane.
   const n = lineDef.length;
-  const spacing = Math.min(6.2, 62 / Math.max(1, n));
+  const spacing = Math.min(eng.cfg.sevens ? 10 : 6.2, 62 / Math.max(1, n));
   let centre = fz;
   const half = ((n - 1) / 2) * spacing;
   centre = clamp(centre, -33 + half, 33 - half);

@@ -48,11 +48,14 @@ export function QuickMatch({ go }: { go: Go }) {
   const start = () => {
     audio.click();
     update((x) => (x.lastQuick = { home, away }));
-    const cfg = buildMatch(nationTeam(home), nationTeam(away), true, p);
+    const base = buildMatch(nationTeam(home), nationTeam(away), true, p);
+    // sevens: 7 a side, two short halves (3 min by default, adjustable)
+    const cfg = sevens ? { ...base, sevens: true, halfMinutes: Math.min(base.halfMinutes, 3) } : base;
     go({ name: 'match', cfg, back: { name: 'quick' }, onFinish: (r) => finishQuick(cfg, r) });
   };
 
   const [simMsg, setSimMsg] = useState('');
+  const [sevens, setSevens] = useState(false);
   const simulate = () => {
     audio.click();
     const cfg = buildMatch(nationTeam(home), nationTeam(away), true, p);
@@ -115,7 +118,11 @@ export function QuickMatch({ go }: { go: Go }) {
           {/* options scroll on short screens; Kick off stays pinned below */}
           <div className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div>
-              <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Half length</div>
+              <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Format</div>
+              <Seg<'15' | '7'> value={sevens ? '7' : '15'} options={[{ v: '15', label: 'Fifteens' }, { v: '7', label: 'Sevens' }]} onChange={(v) => setSevens(v === '7')} />
+            </div>
+            <div>
+              <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Half length{sevens ? ' (sevens: up to 3 min)' : ''}</div>
               <Seg<HalfLength>
                 value={p.settings.halfLength}
                 options={[{ v: 3, label: '3 min' }, { v: 5, label: '5 min' }, { v: 8, label: '8 min' }]}

@@ -310,6 +310,17 @@ export function MiniGame({ req, difficulty, onDone, paused = false }: { req: Min
   );
 }
 
+/** seconds left (sevens conversions) */
+function Countdown({ seconds, paused }: { seconds: number; paused: boolean }) {
+  const [left, setLeft] = useState(seconds);
+  useEffect(() => {
+    if (paused) return;
+    const t = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000);
+    return () => clearInterval(t);
+  }, [paused]);
+  return <b style={{ marginLeft: 8, color: left <= 4 ? '#ff3d5e' : 'var(--gold)' }}>⏱ {left}s</b>;
+}
+
 // ---------------------------------------------------------------- place kick (swipe)
 /**
  * Swipe up through the ball: the swipe's direction aims, its speed sets the power,
@@ -323,7 +334,7 @@ export function PlaceKickUI({ req, engine, onDone, paused = false }: { req: Plac
   const pts = useRef<{ x: number; y: number; t: number }[]>([]);
   const active = useRef(false);
   // no swipe for a long time: the kicker scuffs it
-  usePromptTimeout(PROMPT_TIMEOUT.placeKick, paused, () => {
+  usePromptTimeout(req.timeLimit ?? PROMPT_TIMEOUT.placeKick, paused, () => {
     if (gone) return;
     setGone(true);
     setMsg('Took too long…');
@@ -427,7 +438,8 @@ export function PlaceKickUI({ req, engine, onDone, paused = false }: { req: Plac
       )}
       <div className="pk-help top">
         <div style={{ fontSize: 18 }}>
-          {req.kind === 'conversion' ? 'Conversion' : req.kind === 'penalty' ? 'Penalty kick' : 'Kicking practice'} · {req.kicker}
+          {req.drop ? 'Drop-kick conversion' : req.kind === 'conversion' ? 'Conversion' : req.kind === 'penalty' ? 'Penalty kick' : 'Kicking practice'} · {req.kicker}
+          {req.timeLimit && !gone && <Countdown seconds={req.timeLimit} paused={paused} />}
         </div>
         <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
           {msg || 'Swipe from the ball to the posts — the right speed and angle decide the kick · curve it to beat the wind'}

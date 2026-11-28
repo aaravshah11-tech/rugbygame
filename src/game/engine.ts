@@ -29,6 +29,7 @@ import * as BallPlay from './engine/ball';
 import * as Rules from './engine/rules';
 import * as SetPieces from './engine/setpieces';
 import * as Drills from './engine/drills';
+import { SEVENS_ACTIVE } from './engine/shared';
 import { TutorialDirector } from './engine/tutorial';
 import * as View from './engine/view';
 
@@ -271,6 +272,15 @@ export class MatchEngine {
     );
     this.stadiumBuildMs = performance.now() - t0;
     this.buildTeams(asset);
+    if (cfg.sevens) {
+      for (const t of this.teams) t.forEach((p, i) => {
+        if (SEVENS_ACTIVE.includes(i)) return;
+        p.state = 'off';
+        this.place(p, 0, 80);
+      });
+      // 7 + 5 bench
+      if (this.cfg.user.bench) this.cfg.user = { ...this.cfg.user, bench: this.cfg.user.bench.slice(0, 5) };
+    }
 
     this.ballMesh = createBall();
     this.ballMesh.scale.setScalar(1.45);
@@ -775,8 +785,11 @@ export class MatchEngine {
   private screenScore = '0 - 0';
 
   hud(): HudState {
-    const totalMin = Math.floor((this.half - 1) * 40 + Math.min(this.gameSec, 2400) / 60);
-    const secs = Math.floor(Math.min(this.gameSec, 2400) % 60);
+    // sevens halves are 7 minutes on the clock; fifteens 40
+    const halfLen = this.cfg.sevens ? 7 : 40;
+    const shown = (Math.min(this.gameSec, 2400) / 2400) * halfLen * 60;
+    const totalMin = Math.floor((this.half - 1) * halfLen + shown / 60);
+    const secs = Math.floor(shown % 60);
     const c = this.controlled;
     return {
       userScore: this.score[0],

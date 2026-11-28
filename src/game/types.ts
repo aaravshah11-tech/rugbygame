@@ -99,6 +99,10 @@ export interface PlaceKickRequest {
   along: number;
   windSpeed: number;
   kicker: string;
+  /** seconds to take it (sevens conversions) */
+  timeLimit?: number;
+  /** a drop-kicked conversion (sevens) */
+  drop?: boolean;
 }
 
 export type PenaltyChoice = 'goal' | 'touch' | 'tap' | 'scrum';

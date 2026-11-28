@@ -188,3 +188,10 @@ export function hashCode(s: string) {
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
   return h;
 }
+
+/**
+ * Sevens: the shirts (team index) that stay on the pitch. Hooker, lock and number 8 are the three
+ * forwards (the engine's lineout throw, jumper and scrum pick-up use them); 9, 10, 13 and 14 are
+ * the backs. Everyone else sits out the match.
+ */
+export const SEVENS_ACTIVE = [1, 3, 7, 8, 9, 12, 13];

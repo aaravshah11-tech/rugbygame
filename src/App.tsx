@@ -79,6 +79,7 @@ function devRoute(): Route {
   if (q.get('wx') === 'rain') cfg.weather = 'rain';
   if (q.get('imp')) cfg.importance = Number(q.get('imp'));
   if (q.get('sponsors') === 'off') cfg.realSponsors = false;
+  if (q.has('sevens')) Object.assign(cfg, { sevens: true, halfMinutes: 3 });
   const gfx = q.get('gfx');
   if (gfx === 'low' || gfx === 'medium' || gfx === 'high') cfg.quality = gfx;
   return { name: 'match', cfg, back: { name: 'menu' } };
