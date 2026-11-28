@@ -1,4 +1,5 @@
 /** Set pieces and breakdowns: kick-off line-ups, rucks, mauls, scrums, lineouts, place kicks and set plays. */
+import { notePlay } from '../../state/mastery';
 import { remoteGoalKick } from './remote';
 import type { MatchEngine } from '../engine';
 import * as THREE from 'three';
@@ -270,6 +271,8 @@ export function ballToNine(eng: MatchEngine, side: Side, x: number, z: number) {
     eng.controlled = null;
     eng.autoControl();
   }
+  // practice mode: the chosen play runs at every ruck you win
+  if (side === 0 && !eng.pendingSetPlay && eng.cfg.practicePlay) eng.pendingSetPlay = eng.cfg.practicePlay as SetPlayId;
   if (side === 0 && eng.pendingSetPlay) {
     const id = eng.pendingSetPlay;
     eng.pendingSetPlay = null;
@@ -1044,6 +1047,7 @@ export function shootPlaceKick(eng: MatchEngine, aimDeg: number, power: number, 
 
 // ---------------------------------------------------------------- set plays
 export function startSetPlay(eng: MatchEngine, id: SetPlayId) {
+  notePlay(id);
   const c = eng.ball.carrier!;
   const d = dirOf(0);
   const open = c.z < 0 ? 1 : -1;

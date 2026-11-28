@@ -69,7 +69,9 @@ function devRoute(): Route {
     if (import.meta.env.DEV && q0.has('tutorial')) return { name: 'tutorial' };
     // dev: ?screen=kicking etc. opens a screen directly (tests)
     const scr = import.meta.env.DEV ? q0.get('screen') : null;
-    if (scr === 'kicking' || scr === 'training' || scr === 'ut' || scr === 'online') return { name: scr } as Route;
+    if (scr && ['kicking', 'training', 'ut', 'online', 'quick', 'championship', 'worldcup', 'setplays', 'challenges', 'controls', 'settings', 'viewer'].includes(scr)) return { name: scr } as Route;
+    if (scr === 'stadiums') return { name: 'stadiums', back: { name: 'menu' } };
+    if (scr && ['six', 'league', 'prem'].includes(scr)) return { name: 'comp', kind: scr as CompKind };
     return { name: 'menu' };
   }
   const opp = id === 'NZL' ? 'ENG' : 'NZL';

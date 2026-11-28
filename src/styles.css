@@ -68,7 +68,11 @@ h3 {
 @keyframes screenIn {
   from {
     opacity: 0;
-    transform: translateX(28px) skewX(-2deg);
+    transform: translateX(46px) skewX(-3deg);
+    filter: blur(6px);
+  }
+  45% {
+    filter: blur(0);
   }
   to {
     opacity: 1;
@@ -3007,3 +3011,17 @@ input[type='email'] {
 .sub-ovr.silver { background: #b9c2cc; color: #111; }
 .sub-ovr.gold { background: #f2c94c; color: #111; }
 .sub-ovr.poor { background: #6b2430; }
+
+/* fast motion-blur screen transitions; Low graphics drops the blur, Reduce Motion the movement */
+:root[data-gfx='low'] .screen {
+  animation-name: screenInLow;
+}
+@keyframes screenInLow {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+}
+:root[data-motion='reduce'] .screen {
+  animation: none;
+}

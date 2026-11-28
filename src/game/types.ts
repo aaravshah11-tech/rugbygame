@@ -59,6 +59,8 @@ export interface MatchConfig {
   seed?: number;
   /** live 1v1: side 1 is a second human (no CPU boosts either way) */
   live?: boolean;
+  /** Set Plays practice: this play runs at every ruck the user's team wins */
+  practicePlay?: string;
   /** play at this team's ground instead of the home side's (Ultimate Team home stadium) */
   venue?: string;
   /** contextual tips: 'first' = first 3 matches only (the default), 'all' = always (tutorial mini match), 'off' */

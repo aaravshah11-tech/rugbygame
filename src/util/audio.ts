@@ -361,6 +361,70 @@ class AudioEngine {
     this.noiseHit(t, 0.02, 0.09, 5200);
   }
 
+  // ---------------------------------------------------------------- Try Line Online: synth set
+  private lastBlip = 0;
+  /** Online UI blip: a short square-wave chirp. */
+  blip(up = true) {
+    if (!this.ctx) return;
+    const now = performance.now();
+    if (now - this.lastBlip < 60) return;
+    this.lastBlip = now;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'square';
+    o.frequency.setValueAtTime(up ? 880 : 1320, t);
+    o.frequency.exponentialRampToValueAtTime(up ? 1760 : 660, t + 0.06);
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 3200;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.06, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    o.connect(f).connect(g).connect(this.sfx);
+    o.start(t);
+    o.stop(t + 0.1);
+  }
+  /** Online whoosh: filtered noise sweep. */
+  whoosh(dur = 0.45) {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 2.5;
+    f.frequency.setValueAtTime(300, t);
+    f.frequency.exponentialRampToValueAtTime(4200, t + dur);
+    const g = ctx.createGain();
+    g.gain.value = 0.22;
+    src.connect(f).connect(g).connect(this.sfx);
+    src.start(t);
+  }
+  /** Online bass hit: sub drop with a click on top. */
+  bass(delay = 0) {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime + delay;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.exponentialRampToValueAtTime(38, t + 0.5);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.55, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+    o.connect(g).connect(this.sfx);
+    o.start(t);
+    o.stop(t + 0.75);
+    this.noiseHit(t, 0.03, 0.12, 2400);
+  }
+
   /** A burst of filtered noise (ticks, thumps). */
   private noiseHit(t: number, dur: number, vol: number, freq: number, type: BiquadFilterType = 'highpass') {
     const ctx = this.ctx!;

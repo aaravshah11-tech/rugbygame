@@ -97,3 +97,28 @@ export const IconPlaybook = (p: IconProps) => (
     <path d="M22 36c6-10 14-14 24-12M42 20l4 4-4 4M40 40l8 8M48 40l-8 8" />
   </S>
 );
+export const IconBell = (p: IconProps) => (
+  <S {...p}>
+    <path d="M16 44h32l-4-7V26a12 12 0 0 0-24 0v11z" />
+    <path d="M27 50a5 5 0 0 0 10 0M32 8v6" />
+  </S>
+);
+export const IconStadium = (p: IconProps) => (
+  <S {...p}>
+    <ellipse cx="32" cy="38" rx="26" ry="12" />
+    <ellipse cx="32" cy="38" rx="14" ry="5" />
+    <path d="M6 38V24M58 38V24M14 16v10M50 16v10" />
+    <path d="M6 24c8-6 44-6 52 0" />
+  </S>
+);
+export const IconShirt = (p: IconProps) => (
+  <S {...p}>
+    <path d="M22 8l-14 8 6 12 6-3v31h24V25l6 3 6-12-14-8c-2 5-6 7-10 7s-8-2-10-7z" />
+  </S>
+);
+export const IconUser = (p: IconProps) => (
+  <S {...p}>
+    <circle cx="32" cy="22" r="11" />
+    <path d="M10 56c2-12 11-18 22-18s20 6 22 18" />
+  </S>
+);
