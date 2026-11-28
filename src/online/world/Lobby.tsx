@@ -5,7 +5,7 @@ import { activityText, EMOTES, friendStats, onNotification, sendEmote, useOnline
 import { MiniBadge } from '../Hub';
 import type { OnlineTab } from '../Hub';
 import { bump } from '../achievements';
-import { getRank, syncRank, tierOf, useRank } from '../rank';
+import { getRank, nextTier, seasonEnds, syncRank, tierOf, useRank } from '../rank';
 import { RankEmblem } from './RankEmblem';
 
 export type LobbyGo = (t: OnlineTab | 'season', opts?: { friend?: string; invite?: string }) => void;
@@ -80,7 +80,6 @@ export function Lobby({ open, onFriends }: { open: LobbyGo; onFriends: () => voi
       </div>
 
       <div className="ow-stage">
-        <div className="ow-grid-floor" aria-hidden />
         {/* friends on their platforms */}
         {friends.map((f, i) => {
           const on = o.online.has(f.id);
@@ -120,17 +119,32 @@ export function Lobby({ open, onFriends }: { open: LobbyGo; onFriends: () => voi
         )}
         {/* you */}
         <div className="ow-me">
-          <div className="ow-me-3d">
-            <MiniBadge p={me} size={96} />
-          </div>
-          <span className="ow-plat big" />
-          <div className="ow-me-tag">
-            <RankEmblem tier={tier.id} size={22} />
-            <b>{me.username}</b>
-            <small>
-              {tier.id} · {rank.rp} RP
-            </small>
-          </div>
+          {(() => {
+            // your rank in a thin progress ring: how close you are to the next tier
+            const nx = nextTier(rank.rp);
+            const frac = nx ? (rank.rp - tier.at) / (nx.at - tier.at) : 1;
+            const R = 54;
+            const C = 2 * Math.PI * R;
+            const days = Math.max(0, Math.ceil((seasonEnds(rank.season).getTime() - Date.now()) / 864e5));
+            return (
+              <div className="ow-ring-wrap">
+                <svg className="ow-ring" viewBox="0 0 128 128" aria-hidden>
+                  <circle cx="64" cy="64" r={R} className="track" />
+                  <circle cx="64" cy="64" r={R} className="fill" strokeDasharray={`${C * frac} ${C}`} />
+                </svg>
+                <span className="ow-ring-emblem">
+                  <RankEmblem tier={tier.id} size={62} />
+                </span>
+                <b className="ow-me-name">{me.username}</b>
+                <span className="ow-me-tier">
+                  {tier.id} · <em>{rank.rp} RP</em>
+                </span>
+                <small className="ow-me-next">
+                  {nx ? `${nx.at - rank.rp} RP to ${nx.id}` : 'Top tier'} · Season {rank.season} · {days}d left
+                </small>
+              </div>
+            );
+          })()}
           {floats
             .filter((x) => x.who === me.id)
             .map((x) => (

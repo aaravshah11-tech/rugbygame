@@ -1200,3 +1200,77 @@
 .ow-big {
   max-height: 128px;
 }
+
+/* lobby centre: your rank in a thin progress ring (no 3D player, no grid) */
+.ow-me {
+  inset: 0;
+  left: 0;
+  bottom: 0;
+  width: auto;
+  height: auto;
+  transform: none;
+  justify-content: center;
+}
+.ow-ring-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.ow-ring {
+  width: clamp(110px, 32vh, 200px);
+  height: clamp(110px, 32vh, 200px);
+  transform: rotate(-90deg);
+}
+.ow-ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+.ow-ring .track {
+  stroke: rgba(244, 236, 228, 0.1);
+}
+.ow-ring .fill {
+  stroke: var(--ow-a);
+  stroke-linecap: round;
+  transition: stroke-dasharray 1s var(--ease-out);
+}
+.ow-ring-emblem {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: clamp(110px, 32vh, 200px);
+  height: clamp(110px, 32vh, 200px);
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+}
+.ow-me-name {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.ow-me-tier {
+  font: 600 12px var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ow-b);
+}
+.ow-me-tier em {
+  font-style: normal;
+  font-family: var(--ow-mono);
+  color: var(--ow-text);
+}
+.ow-me-next {
+  font: 500 10px var(--ow-mono);
+  color: var(--ow-muted);
+}
+.ow-stage {
+  background: radial-gradient(45% 55% at 50% 48%, rgba(var(--ow-a-rgb), 0.12), transparent 70%), #1f1228;
+}
+.ow-ring-wrap {
+  margin-top: 22px;
+}
