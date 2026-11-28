@@ -6,8 +6,10 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// Try Line's own online server. Both values are public by design (every table is protected by
+// Row Level Security), so they can live in the code; a .env file can point a build elsewhere.
+const URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || 'https://asirjndgamtlqbsrzprm.supabase.co';
+const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || 'sb_publishable_nNklHh9j_vzIO4N7aCuzow_5dZkhFOJ';
 
 export const onlineConfigured = !!(URL && KEY);
 
