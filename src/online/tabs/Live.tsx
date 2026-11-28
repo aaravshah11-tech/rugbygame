@@ -165,7 +165,7 @@ export function LiveTab({ go }: { go: Go }) {
           <h3 className="ut-h" style={{ marginTop: 0 }}>
             Play a friend live <span className="on-beta">BETA</span>
           </h3>
-          <p className="ut-muted">Real time, one phone each. Sevens by default (quick matches, lots of space). Friends only: nobody else can join your room.</p>
+          <p className="ut-muted">Real time, one phone each. Sevens by default (quick matches, lots of space). Share your room code: anyone with it can join (one opponent per room).</p>
           <div className="ut-row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <button className="ut-btn primary" disabled={busy} onClick={() => void host()}>
               Create a room

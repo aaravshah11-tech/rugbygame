@@ -39,7 +39,7 @@ The anon key is safe to ship in the app: every table has Row Level Security, so 
 
 | Tab | What it does |
 |---|---|
-| **Live Match (BETA)** | Real-time 1v1 with a friend on their own phone. Sevens by default (Fifteens optional), each picks a team, both tap Ready. Rooms are friends-only. |
+| **Live Match (BETA)** | Real-time 1v1 with a friend on their own phone. Sevens by default (Fifteens optional), each picks a team, both tap Ready. Anyone with the 4-letter room code can join (one opponent per room). |
 | **Challenges** | "Beat my score" on kicking, training drills, UT Moments or Sevens. Same seed for both, so the same wind and situation. Results side by side, rematch, record per friend. |
 | **Leaderboards** | Friends-only boards: tries, wins, win streak, best kick score, UT rating and Rivals division. Weekly and all-time, with movement arrows. |
 | **Friends League** | A weekly league between friends: play your fixtures, see the table, and get rewards at the end of the week (winner gets a trophy). |
@@ -51,7 +51,7 @@ The anon key is safe to ship in the app: every table has Row Level Security, so 
 | **Try clips** | After you score, tap **Save clip** (or "Clip last try" in the pause menu) to save the last 10 s as a video you can share or save to Photos. |
 | **Sevens** | Also in Quick Match: 7 v 7, 7-minute halves, 3-man scrums, drop-kick conversions with a 12-second clock. |
 
-Privacy: friends only. No public lobbies, no text chat, no real names, no location. Only usernames, badge colours, stats and game data are stored.
+Privacy: friends only, except live rooms, which anyone with the code can join. No public lobbies, no text chat, no real names, no location. Only usernames, badge colours, stats and game data are stored.
 
 ## Known bugs and limits
 
