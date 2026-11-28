@@ -15,6 +15,7 @@ import { aiSquad, aiTeam, utTeam, type AiSquad } from './squad';
 import { addCoins, dayKey, getUT, updateUT, weekKey, type UTState } from './store';
 import { posInfo } from '../data/players';
 import { reportMatch } from '../online/hooks';
+import { challengeActions, momentScore, newSeed } from '../online/challenges';
 
 export type UTMode = 'battles' | 'rivals' | 'champions' | 'moments' | 'draft' | 'friendly';
 export const MODE_NAME: Record<UTMode, string> = { battles: 'Squad Battles', rivals: 'Division Rivals', champions: 'Champions', moments: 'Moments', draft: 'Draft', friendly: 'Friendlies' };
@@ -90,7 +91,10 @@ export interface LaunchOpts {
   moment?: MomentDef;
 }
 
+let momentSeed = 0;
+let goRef: Go | null = null;
 export function launch(go: Go, o: LaunchOpts): string | null {
+  goRef = go;
   const s = getUT();
   const user = o.team ?? utTeam(s);
   if (!user) return 'Your XV has empty shirts: fill every position in Squad first.';
@@ -101,7 +105,10 @@ export function launch(go: Go, o: LaunchOpts): string | null {
   cfg.venue = s.club.stadium;
   cfg.importance = o.mode === 'champions' ? 1 : o.mode === 'rivals' ? 0.9 : o.mode === 'friendly' ? 0.68 : 0.8;
   if (o.mode === 'champions') cfg.timeOfDay = 'night';
-  if (o.moment) cfg.challenge = { id: o.moment.id, title: o.moment.name, ...o.moment.challenge } as ChallengeSetup;
+  if (o.moment) {
+    cfg.challenge = { id: o.moment.id, title: o.moment.name, ...o.moment.challenge } as ChallengeSetup;
+    cfg.seed = momentSeed = newSeed();
+  }
   go({ name: 'match', cfg, back: { name: 'ut', page: o.page }, onFinish: (r) => applyResult(o, r) });
   return null;
 }
@@ -257,5 +264,6 @@ export function applyResult(o: LaunchOpts, r: EngineResult): MatchOutcome {
   });
   if (!moment) reportMatch({ us: r.userScore, them: r.cpuScore, tries: r.userTries, tackles: r.user.tackles, conversions: r.user.conversions, dropGoals: r.user.dropGoals, penalties: r.user.penalties });
   const title = moment ? (r.challenge ? 'Moment complete' : 'Moment failed') : won ? 'Victory' : drawn ? 'Draw' : 'Defeat';
-  return { title, lines, coins };
+  const actions = moment && goRef ? challengeActions(goRef, { kind: 'moment', seed: momentSeed, config: { moment: o.moment!.id, difficulty: o.difficulty } }, momentScore(r.userScore, r.cpuScore, r.challenge === true)) : undefined;
+  return { title, lines, coins, actions };
 }

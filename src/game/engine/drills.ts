@@ -1,6 +1,6 @@
 /** Training drills and the kicking challenge. */
 import type { MatchEngine } from '../engine';
-import { clamp, rand } from '../../util/rng';
+import { clamp, makeRng, rand } from '../../util/rng';
 import { FIELD } from '../field';
 import { dirOf } from './shared';
 
@@ -85,8 +85,9 @@ export function drillNext(eng: MatchEngine, first = false) {
     const spots: [number, number][] = kc ? kc.spots : [[36, 0], [34, 12], [30, -18], [26, 8], [32, -26]];
     if (eng.drillCount >= spots.length) return eng.finishDrill(spots.length);
     if (kc && eng.drillCount === 0) {
-      // fixed wind strength for the level, from a random direction
-      const a = rand.range(0, Math.PI * 2);
+      // fixed wind strength for the level, from a random direction (from the challenge seed
+      // when there is one, so a friend gets exactly the same wind)
+      const a = (eng.cfg.seed !== undefined ? makeRng(eng.cfg.seed ^ 0x51ed) : rand).range(0, Math.PI * 2);
       eng.wind = { x: (Math.cos(a) * kc.windKmh) / 3.6, z: (Math.sin(a) * kc.windKmh) / 3.6 };
     }
     eng.emit({

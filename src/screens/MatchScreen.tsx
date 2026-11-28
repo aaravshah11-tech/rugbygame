@@ -23,6 +23,10 @@ export interface MatchOutcome {
   title: string;
   lines: string[];
   coins: number;
+  /** extra buttons on the result card (e.g. "Challenge a friend", "Rematch") */
+  actions?: { label: string; primary?: boolean; run: () => void }[];
+  /** something to show above the lines (the side-by-side challenge result) */
+  extra?: React.ReactNode;
 }
 
 const SET_PLAYS: { id: SetPlayId; name: string; desc: string }[] = [
@@ -804,6 +808,12 @@ export function MatchScreen({
                 </span>
               </p>
             )}
+            {outcome.extra}
+            {outcome.actions?.map((a) => (
+              <button key={a.label} className={`btn ${a.primary ? 'cyan' : 'ghost'}`} style={{ marginRight: 8 }} onClick={() => (audio.click(), a.run())}>
+                {a.label}
+              </button>
+            ))}
             <button
               className="btn primary"
               onClick={() => {

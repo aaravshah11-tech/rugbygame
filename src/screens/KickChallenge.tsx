@@ -7,6 +7,8 @@ import { buildMatch, nationTeam } from '../state/teams';
 import type { MatchConfig } from '../game/types';
 import type { MatchOutcome } from './MatchScreen';
 import { audio } from '../util/audio';
+import { challengeActions, newSeed } from '../online/challenges';
+import { submitBests } from '../online/api';
 
 /**
  * Goal-kicking levels. Spots are [x along the pitch, z across]: the try line is at x = 50,
@@ -27,7 +29,8 @@ export function KickChallenge({ go }: { go: Go }) {
     const lv = LEVELS[i];
     audio.click();
     const base = buildMatch(nationTeam('ENG'), nationTeam('FRA'), true, p, 'kicking');
-    const cfg: MatchConfig = { ...base, kickChallenge: { level: lv.name, spots: lv.spots, windKmh: lv.wind } };
+    const seed = newSeed();
+    const cfg: MatchConfig = { ...base, seed, kickChallenge: { level: lv.name, spots: lv.spots, windKmh: lv.wind } };
     go({
       name: 'match',
       cfg,
@@ -45,7 +48,9 @@ export function KickChallenge({ go }: { go: Go }) {
           kl[lv.id] = { best: Math.max(prev.best, score), passed: prev.passed || passed };
         });
         if (passed) audio.coin();
+        void submitBests(score, null, null)?.catch(() => {});
         return {
+          actions: challengeActions(go, { kind: 'kick', seed, config: { level: lv.name, spots: lv.spots, wind: lv.wind } }, score),
           title: passed ? `${lv.name} complete!` : 'Missed one',
           lines: [`${score} / ${total} kicks`, passed ? (i + 1 < LEVELS.length ? `${LEVELS[i + 1].name} unlocked` : 'You beat Extreme!') : 'Make every kick to pass the level.'],
           coins,

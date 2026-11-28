@@ -7,6 +7,7 @@ import { buildMatch, nationTeam } from '../state/teams';
 import { finishDrill } from '../state/outcomes';
 import type { Drill } from '../game/types';
 import { audio } from '../util/audio';
+import { challengeActions, newSeed } from '../online/challenges';
 
 const DRILLS: { id: Drill; name: string; desc: string; tips: string[]; accent: string }[] = [
   {
@@ -43,8 +44,9 @@ export function Training({ go }: { go: Go }) {
   const p = useProfile();
   const start = (d: Drill) => {
     audio.click();
-    const cfg = buildMatch(nationTeam('ENG'), nationTeam('FRA'), true, p, d);
-    go({ name: 'match', cfg, back: { name: 'training' }, onDrillDone: (s, t) => finishDrill(d, s, t) });
+    const seed = newSeed();
+    const cfg = { ...buildMatch(nationTeam('ENG'), nationTeam('FRA'), true, p, d), seed };
+    go({ name: 'match', cfg, back: { name: 'training' }, onDrillDone: (s, t) => ({ ...finishDrill(d, s, t), actions: challengeActions(go, { kind: 'drill', seed, config: { drill: d } }, s) }) });
   };
   return (
     <div className="screen">

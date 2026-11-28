@@ -53,6 +53,10 @@ export interface MatchConfig {
   kickChallenge?: { level: string; spots: [number, number][]; windKmh: number };
   /** scenario overrides (daily challenges) */
   challenge?: ChallengeSetup;
+  /** Sevens: 7 a side on a full pitch (Phase 10) */
+  sevens?: boolean;
+  /** fixed random seed: a challenge replays exactly the same wind, kicks and bounces */
+  seed?: number;
   /** play at this team's ground instead of the home side's (Ultimate Team home stadium) */
   venue?: string;
   /** contextual tips: 'first' = first 3 matches only (the default), 'all' = always (tutorial mini match), 'off' */

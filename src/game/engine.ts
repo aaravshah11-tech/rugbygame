@@ -213,6 +213,7 @@ export class MatchEngine {
   tmpV2 = new THREE.Vector3();
 
   constructor(private host: HTMLElement, cfg: MatchConfig, input: InputState, listener: (e: EngineEvent) => void, asset: PlayerAsset | null) {
+    if (cfg.seed !== undefined) rand.seed(cfg.seed);
     cfg = { ...cfg, weather: cfg.weather ?? 'dry', rules: cfg.rules ?? 'standard', autoSwitch: cfg.autoSwitch ?? true, tactics: cfg.tactics ?? { attack: 'balanced', defence: 'balanced', kicking: 'balanced' } };
     const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
     this.tac = [cfg.tactics, { attack: pick(['forwards', 'balanced', 'expansive'] as const), defence: pick(['drift', 'balanced', 'blitz'] as const), kicking: pick(['low', 'balanced', 'territory'] as const) }];
@@ -494,6 +495,7 @@ export class MatchEngine {
       this.frame(dt);
     };
     this.raf = requestAnimationFrame(loop);
+    if (this.cfg.seed !== undefined) rand.seed(this.cfg.seed);
     if (this.cfg.drill === 'tutorial') {
       this.tutorial = new TutorialDirector(this);
       this.tutorial.start();

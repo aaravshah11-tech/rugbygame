@@ -66,6 +66,9 @@ function devRoute(): Route {
     if (ch && /^[0-9a-f-]{36}$/i.test(ch)) return { name: 'online', tab: 'challenges', challenge: ch };
     // the tutorial is offered on the menu after the launch intro (never forced)
     if (import.meta.env.DEV && q0.has('tutorial')) return { name: 'tutorial' };
+    // dev: ?screen=kicking etc. opens a screen directly (tests)
+    const scr = import.meta.env.DEV ? q0.get('screen') : null;
+    if (scr === 'kicking' || scr === 'training' || scr === 'ut' || scr === 'online') return { name: scr } as Route;
     return { name: 'menu' };
   }
   const opp = id === 'NZL' ? 'ENG' : 'NZL';
