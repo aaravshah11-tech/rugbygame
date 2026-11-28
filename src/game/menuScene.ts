@@ -73,7 +73,7 @@ export class MenuScene {
       this.scene,
       this.renderer,
       DEFAULT_SPEC,
-      { quality: q, home: { primary: kit.primary, secondary: '#21e6c1' }, away: { primary: kit.secondary, secondary: '#c6ff1a' }, time: 'night', weather: 'dry', importance: 0.6, sponsors: opts.sponsors ?? null },
+      { quality: q, home: { primary: kit.primary, secondary: '#21e6c1' }, away: { primary: kit.secondary, secondary: '#c4e65a' }, time: 'night', weather: 'dry', importance: 0.6, sponsors: opts.sponsors ?? null },
       9,
       [kit.primary, kit.secondary],
     );

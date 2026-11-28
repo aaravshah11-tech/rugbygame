@@ -725,7 +725,7 @@ table.t tr.me td:first-child {
 
 /* set plays */
 .play-diagram { display: block; border-radius: 12px; }
-.play-diagram .pd-run { fill: none; stroke: #c6ff1a; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; animation: pdDraw 1.2s ease-out forwards infinite alternate; }
+.play-diagram .pd-run { fill: none; stroke: #c4e65a; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; animation: pdDraw 1.2s ease-out forwards infinite alternate; }
 .play-diagram .pd-pass { stroke: #2ee6ff; stroke-width: 4; stroke-dasharray: 10 8; opacity: 0; animation: pdFade 0.6s ease-out forwards; }
 .play-diagram .pd-kick { fill: none; stroke: #ffcf3a; stroke-width: 4; stroke-dasharray: 8 8; }
 @keyframes pdDraw { to { stroke-dashoffset: 0; } }

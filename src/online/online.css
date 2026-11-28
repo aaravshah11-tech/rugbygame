@@ -24,7 +24,7 @@
 .on-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .on-table th { text-align: left; color: #9aa6ba; font-weight: 700; font-size: 11px; padding: 4px 6px; text-transform: uppercase; letter-spacing: 0.06em; }
 .on-table td { padding: 7px 6px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
-.on-table tr.me td { background: rgba(198, 255, 26, 0.12); }
+.on-table tr.me td { background: rgba(196, 230, 90, 0.12); }
 .on-table td.num { font-family: var(--font-display); font-weight: 900; font-size: 16px; font-style: italic; }
 .on-up { color: #7dff3a; } .on-down { color: #ff6b81; } .on-same { color: #6b7280; }
 .on-who { display: flex; align-items: center; gap: 8px; }

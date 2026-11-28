@@ -133,7 +133,7 @@
 .ut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cw, 104px), 1fr)); gap: 10px; justify-items: center; }
 .ut-grid > * { content-visibility: auto; contain-intrinsic-size: var(--cw, 104px) calc(var(--cw, 104px) * 1.42); }
 .ut-btn { border: 0; border-radius: 12px; padding: 9px 16px; font: inherit; font-weight: 900; font-family: var(--font-display); font-style: italic; text-transform: uppercase; letter-spacing: 0.02em; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 14px; }
-.ut-btn.primary { background: linear-gradient(180deg, #e0ff6a, var(--neon) 50%, #9fd60c); color: #0b0f1a; box-shadow: 0 4px 16px rgba(198, 255, 26, 0.3); }
+.ut-btn.primary { background: linear-gradient(180deg, #e0ff6a, var(--neon) 50%, #9fd60c); color: #0b0f1a; box-shadow: 0 4px 16px rgba(196, 230, 90, 0.3); }
 .ut-btn.gold { background: linear-gradient(180deg, #fff1a8, #f2c230 50%, #c48d00); color: #2a1d00; }
 .ut-btn.danger { background: #ff3d5e; }
 .ut-btn.small { padding: 6px 10px; font-size: 12px; border-radius: 10px; }

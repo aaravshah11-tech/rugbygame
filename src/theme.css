@@ -13,15 +13,16 @@
     radial-gradient(90% 70% at -10% 110%, rgba(20, 40, 110, 0.28) 0%, rgba(7, 9, 15, 0) 60%), var(--bg);
 
   /* accents */
-  --neon: #c6ff1a;
-  --neon-rgb: 198, 255, 26;
+  /* a restrained lime: the one accent, used sparingly */
+  --neon: #c4e65a;
+  --neon-rgb: 196, 230, 90;
   --neon-ink: #0a0e05;
-  --pink: #ff3d6e;
-  --pink-rgb: 255, 61, 110;
-  --cyan: #2ee6e0;
-  --cyan-rgb: 46, 230, 224;
-  --gold: #ffc83d;
-  --gold-rgb: 255, 200, 61;
+  --pink: #e8566f;
+  --pink-rgb: 232, 86, 111;
+  --cyan: #5cc8d4;
+  --cyan-rgb: 92, 200, 212;
+  --gold: #e2bd62;
+  --gold-rgb: 226, 189, 98;
   --silver: #d5dbe7;
   --bronze: #d58d4f;
   --elite: #c07bff;
@@ -60,11 +61,11 @@
   /* depth + light */
   --shadow-1: 0 6px 18px rgba(0, 0, 0, 0.4);
   --shadow-2: 0 16px 44px rgba(0, 0, 0, 0.55);
-  --glow-neon: 0 0 22px rgba(var(--neon-rgb), 0.5), 0 0 2px rgba(var(--neon-rgb), 0.9);
-  --glow-pink: 0 0 22px rgba(var(--pink-rgb), 0.5);
-  --glow-cyan: 0 0 22px rgba(var(--cyan-rgb), 0.45);
-  --glow-gold: 0 0 22px rgba(var(--gold-rgb), 0.5);
-  --text-glow: 0 0 18px rgba(var(--neon-rgb), 0.55);
+  --glow-neon: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --glow-pink: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --glow-cyan: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --glow-gold: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --text-glow: none;
 
   /* type */
   --font-display: 'Barlow Condensed', 'Avenir Next Condensed', 'AvenirNextCondensed-Heavy', 'Arial Narrow', sans-serif;

@@ -9,7 +9,7 @@ import type { StadiumContext, StadiumSpec } from './types';
  * LED advertising: perimeter boards round the pitch and ribbons along the upper-tier fronts.
  * One scrolling texture shared by all (original made-up sponsors plus the ground's name).
  */
-export function buildBoards(group: THREE.Group, spec: StadiumSpec, stands: StandsResult, tryColor = '#c6ff1a', ctx?: StadiumContext) {
+export function buildBoards(group: THREE.Group, spec: StadiumSpec, stands: StandsResult, tryColor = '#c4e65a', ctx?: StadiumContext) {
   const sp = ctx?.sponsors ?? null;
   const low = ctx?.quality.level === 'low';
   // the running order: real sponsors, or the made-up ones with the ground's name

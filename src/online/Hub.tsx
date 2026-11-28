@@ -31,14 +31,14 @@ const TABS: { id: OnlineTab; label: string; badge?: string[] }[] = [
 /** a username + club badge colours: the only things other players see about you */
 export function MiniBadge({ p, size = 26 }: { p: Pick<OnlineProfile, 'badge'>; size?: number }) {
   const b = p.badge ?? ({} as Badge);
-  return <ClubBadge c={{ shape: (b.shape as 'shield') ?? 'shield', c1: b.c1 ?? '#0e1b45', c2: b.c2 ?? '#c6ff1a', emblem: (b.emblem as 'bolt') ?? 'bolt' }} size={size} />;
+  return <ClubBadge c={{ shape: (b.shape as 'shield') ?? 'shield', c1: b.c1 ?? '#0e1b45', c2: b.c2 ?? '#c4e65a', emblem: (b.emblem as 'bolt') ?? 'bolt' }} size={size} />;
 }
 
-const SWATCH = ['#0e1b45', '#b3122e', '#0f7a3c', '#111111', '#f2c230', '#5b2a86', '#e2621b', '#ffffff', '#1e8bc3', '#6d1830', '#c6ff1a', '#2ee6c1'];
+const SWATCH = ['#0e1b45', '#b3122e', '#0f7a3c', '#111111', '#f2c230', '#5b2a86', '#e2621b', '#ffffff', '#1e8bc3', '#6d1830', '#c4e65a', '#2ee6c1'];
 
 function CreateAccount() {
   const [name, setName] = useState('');
-  const [badge, setBadge] = useState<Badge>({ c1: '#0e1b45', c2: '#c6ff1a', shape: 'shield', emblem: 'bolt' });
+  const [badge, setBadge] = useState<Badge>({ c1: '#0e1b45', c2: '#c4e65a', shape: 'shield', emblem: 'bolt' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const valid = /^[A-Za-z0-9_ ]{3,16}$/.test(name.trim());

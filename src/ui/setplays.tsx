@@ -145,11 +145,11 @@ export function PitchPlayEditor({ play, onChange }: { play: CustomPlay; onChange
           if (!r) return null;
           const a = toSvg(st);
           const b = toSvg({ x: r.dx, z: r.dz });
-          return <line key={`r${num}`} x1={a.cx} y1={a.cy} x2={b.cx} y2={b.cy} stroke="#c6ff1a" strokeWidth={3} strokeDasharray="8 5" markerEnd="url(#arr)" />;
+          return <line key={`r${num}`} x1={a.cx} y1={a.cy} x2={b.cx} y2={b.cy} stroke="#c4e65a" strokeWidth={3} strokeDasharray="8 5" markerEnd="url(#arr)" />;
         })}
         <defs>
           <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-            <path d="M0 0 L10 5 L0 10 z" fill="#c6ff1a" />
+            <path d="M0 0 L10 5 L0 10 z" fill="#c4e65a" />
           </marker>
         </defs>
         {/* players (at their run's end if they have one) */}
@@ -168,7 +168,7 @@ export function PitchPlayEditor({ play, onChange }: { play: CustomPlay; onChange
                 drag.current = { num, moved: false, x0: e.clientX, y0: e.clientY };
               }}
             >
-              {r && <circle r={14} fill="none" stroke="#c6ff1a" strokeWidth={2} />}
+              {r && <circle r={14} fill="none" stroke="#c4e65a" strokeWidth={2} />}
               <circle r={11} fill={num === 9 ? '#21e6c1' : num <= 8 ? '#e9edf3' : '#ffffff'} stroke="#0b0f17" strokeWidth={2} />
               <text y={4} textAnchor="middle" fontSize={11} fontWeight={900} fill="#0b0f17">
                 {num}
@@ -259,7 +259,7 @@ export function PlayDiagram({ d, w = 220 }: { d: PlayDiagramDef; w?: number }) {
         const b = toSvg({ x: r.dx, z: r.dz });
         return (
           <g key={r.num}>
-            <circle cx={b.cx} cy={b.cy} r={13} fill="#c6ff1a" />
+            <circle cx={b.cx} cy={b.cy} r={13} fill="#c4e65a" />
             <text x={b.cx} y={b.cy + 5} textAnchor="middle" fontSize={14} fontWeight={900} fill="#0b0f1a">
               {r.num}
             </text>

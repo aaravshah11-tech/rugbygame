@@ -178,7 +178,7 @@ function TeamShowcase({ id, side, onSwipe }: { id: string; side: 'home' | 'away'
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<KitPreviewScene | null>(null);
   const n = nationById(id);
-  const accent = side === 'home' ? '#c6ff1a' : '#ff3d6e';
+  const accent = side === 'home' ? '#c4e65a' : '#ff3d6e';
   useEffect(() => {
     const s = new KitPreviewScene(host.current!);
     scene.current = s;

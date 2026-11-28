@@ -289,14 +289,14 @@ export function buildScreens(group: THREE.Group, spec: StadiumSpec, stands: Stan
   const draw = (text: string) => {
     g.fillStyle = '#05070c';
     g.fillRect(0, 0, 512, 256);
-    g.fillStyle = '#c6ff1a';
+    g.fillStyle = '#c4e65a';
     g.fillRect(0, 0, 512, 10);
     g.font = '900 34px Arial Black, Arial, sans-serif';
     g.textAlign = 'center';
     g.fillStyle = '#ffffff';
     g.fillText(spec.name.toUpperCase(), 256, 60);
     g.font = '900 92px Arial Black, Arial, sans-serif';
-    g.fillStyle = '#c6ff1a';
+    g.fillStyle = '#c4e65a';
     g.fillText(text, 256, 170);
     g.fillStyle = 'rgba(0,0,0,0.25)';
     for (let y = 0; y < 256; y += 3) g.fillRect(0, y, 512, 1);

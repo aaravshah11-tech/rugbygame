@@ -42,7 +42,7 @@ export class SquadViewerScene {
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     this.scene.add(floor, this.group);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_TEX(), color: '#c6ff1a', transparent: true, opacity: 0.08, depthWrite: false }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_TEX(), color: '#c4e65a', transparent: true, opacity: 0.08, depthWrite: false }));
     glow.scale.set(40, 14, 1);
     glow.position.set(0, 2, -6);
     this.scene.add(glow);

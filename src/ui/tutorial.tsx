@@ -81,7 +81,7 @@ function Confetti() {
         left: Math.random() * 100,
         delay: Math.random() * 0.6,
         dur: 1.6 + Math.random() * 1.4,
-        color: ['#c6ff1a', '#ff3d7f', '#2ee6ff', '#ffcf3a', '#ffffff'][i % 5],
+        color: ['#c4e65a', '#ff3d7f', '#2ee6ff', '#ffcf3a', '#ffffff'][i % 5],
         rot: Math.random() * 360,
       })),
     [],

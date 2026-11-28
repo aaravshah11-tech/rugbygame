@@ -538,7 +538,7 @@ export function MainMenu({ go }: { go: Go }) {
 
         {/* ------------------------------------------------ secondary + more */}
         <div className="mm-second" style={{ '--i': 4 } as React.CSSProperties}>
-          <button className="mm-tile" style={{ '--accent': '#c6ff1a' } as React.CSSProperties} onClick={() => nav({ name: 'setplays' })}>
+          <button className="mm-tile" style={{ '--accent': '#c4e65a' } as React.CSSProperties} onClick={() => nav({ name: 'setplays' })}>
             <IconPlaybook className="mm-tile-ic" />
             <span className="mm-tile-txt">
               <b>Set Plays</b>

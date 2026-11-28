@@ -261,7 +261,7 @@ export class Selector {
     scene.add(this.ring);
     const cone = new THREE.ConeGeometry(0.17, 0.36, 4);
     cone.rotateX(Math.PI);
-    this.arrowMat = new THREE.MeshStandardMaterial({ color: '#c6ff1a', emissive: '#c6ff1a', emissiveIntensity: 1.2, roughness: 0.4 });
+    this.arrowMat = new THREE.MeshStandardMaterial({ color: '#c4e65a', emissive: '#c4e65a', emissiveIntensity: 1.2, roughness: 0.4 });
     this.arrow = new THREE.Mesh(cone, this.arrowMat);
     scene.add(this.arrow);
   }

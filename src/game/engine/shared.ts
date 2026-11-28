@@ -180,7 +180,7 @@ export function indicatorColor(kit: { primary: string; secondary: string }) {
   const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   if (l > 0.12) return kit.primary;
   const s = new THREE.Color(kit.secondary);
-  return 0.2126 * s.r + 0.7152 * s.g + 0.0722 * s.b > 0.12 ? kit.secondary : '#c6ff1a';
+  return 0.2126 * s.r + 0.7152 * s.g + 0.0722 * s.b > 0.12 ? kit.secondary : '#c4e65a';
 }
 
 export function hashCode(s: string) {

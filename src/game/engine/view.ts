@@ -406,7 +406,7 @@ export function updateCallIcon(eng: MatchEngine, rf: ReplayFrame | null) {
     const cv = document.createElement('canvas');
     cv.width = cv.height = 64;
     const g = cv.getContext('2d')!;
-    g.fillStyle = '#c6ff1a';
+    g.fillStyle = '#c4e65a';
     g.beginPath();
     g.arc(32, 28, 22, 0, Math.PI * 2);
     g.moveTo(24, 46);

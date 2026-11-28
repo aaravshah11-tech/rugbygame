@@ -35,7 +35,7 @@ export class KitPreviewScene {
     const rim = new THREE.DirectionalLight('#9fd8ff', 1.6);
     rim.position.set(-4, 3, -5);
     this.scene.add(key, rim, this.spin);
-    this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_TEX(), color: '#c6ff1a', transparent: true, opacity: 0.22, depthWrite: false }));
+    this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_TEX(), color: '#c4e65a', transparent: true, opacity: 0.22, depthWrite: false }));
     this.halo.scale.set(3.4, 1.0, 1);
     this.halo.position.set(0, 0.05, 0);
     this.scene.add(this.halo);
