@@ -10,7 +10,7 @@ import { Leaderboards } from './tabs/Leaderboards';
 import { ProfileTab } from './tabs/Profile';
 import { ChallengesTab } from './tabs/Challenges';
 import { LeagueTab } from './tabs/League';
-import { SquadsTab } from './tabs/Squads';
+import { SquadsTab, syncMySquad } from './tabs/Squads';
 import { TradingTab } from './tabs/Trading';
 import { EventsTab } from './tabs/Events';
 import { LiveTab } from './tabs/Live';
@@ -189,6 +189,10 @@ export function OnlineHub({ go, tab: initial, challenge }: { go: Go; tab?: Onlin
   const [inbox, setInbox] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   useEffect(() => void connect(), []);
+  // keep what friends see up to date: your squad, UT rating, Rivals division
+  useEffect(() => {
+    if (o.status === 'ready') void syncMySquad().catch(() => {});
+  }, [o.status]);
   const back = () => go({ name: 'menu' });
   if (!onlineConfigured)
     return (
