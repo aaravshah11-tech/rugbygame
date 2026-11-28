@@ -9,6 +9,12 @@ import { MiniBadge } from '../Hub';
 import { reportMatch } from '../hooks';
 import { LiveLink } from '../live/link';
 import { liveConfig, LiveMatch, type LiveSetup } from '../live/session';
+import { addRp, getRank, h2h, noteH2h, tierOf } from '../rank';
+import { RankEmblem } from '../world/RankEmblem';
+import { PostMatch } from '../world/PostMatch';
+import { nationOvr } from '../../state/tournaments';
+import type { Badge } from '../api';
+import { createElement } from 'react';
 
 // ---------------------------------------------------------------- rooms (server)
 async function createRoom(): Promise<string> {
@@ -31,13 +37,14 @@ type Pick = { team: string; ready: boolean };
 let current: { link: LiveLink; host: string } | null = null;
 
 /** Live 1v1 with a friend (beta): room code or invite, both pick a team, ready up, play. */
-export function LiveTab({ go }: { go: Go }) {
+export function LiveTab({ go, autoInvite }: { go: Go; autoInvite?: string }) {
   const o = useOnline();
   const me = o.me!;
   const [code, setCode] = useState('');
   const [joinCode, setJoinCode] = useState('');
   const [room, setRoom] = useState<{ code: string; role: 'host' | 'guest'; host: string } | null>(null);
-  const [peer, setPeer] = useState<{ id: string; name: string } | null>(null);
+  const [peer, setPeer] = useState<{ id: string; name: string; rp: number; badge?: Badge } | null>(null);
+  const [vs, setVs] = useState<{ s: LiveSetup; role: 'host' | 'guest' } | null>(null);
   const [mine, setMine] = useState<Pick>({ team: getProfile().lastQuick?.home ?? 'NZL', ready: false });
   const [theirs, setTheirs] = useState<Pick | null>(null);
   const [opts, setOpts] = useState({ sevens: true, halfMinutes: 3 });
@@ -58,7 +65,7 @@ export function LiveTab({ go }: { go: Go }) {
     l.onMsg = (m) => {
       if (m.k === 'pick') {
         setTheirs({ team: m.team as string, ready: !!m.ready });
-        setPeer({ id: m.id as string, name: m.name as string });
+        setPeer({ id: m.id as string, name: m.name as string, rp: Number(m.rp ?? 0), badge: m.badge as Badge | undefined });
       } else if (m.k === 'opts') setOpts(m.o as typeof opts);
       else if (m.k === 'start') startMatch(m.s as LiveSetup, l);
       else if (m.k === 'bye') {
@@ -71,12 +78,19 @@ export function LiveTab({ go }: { go: Go }) {
     setRoom({ code: c, role, host });
   };
 
+  // both phones: the VS card, then kick-off
   const startMatch = (s: LiveSetup, l: LiveLink) => {
     if (started.current) return;
     started.current = true;
+    audio.bass();
+    setVs({ s, role: l.role });
+    setTimeout(() => kickOff(s, l), 2600);
+  };
+  const kickOff = (s: LiveSetup, l: LiveLink) => {
     const live = new LiveMatch(l, s);
     current = null;
     const opp = l.role === 'host' ? s.guestName : s.hostName;
+    const oppId = l.role === 'host' ? s.guestId : s.hostId;
     go({
       name: 'match',
       cfg: liveConfig(s, l.role),
@@ -85,7 +99,16 @@ export function LiveTab({ go }: { go: Go }) {
       onFinish: (r) => {
         reportMatch({ us: r.userScore, them: r.cpuScore, tries: r.userTries, tackles: r.user.tackles, conversions: 0, dropGoals: 0, penalties: 0 });
         const won = r.userScore > r.cpuScore;
-        return { title: won ? `You beat ${opp}!` : r.userScore === r.cpuScore ? `Draw with ${opp}` : `${opp} won`, lines: [`${r.userScore}-${r.cpuScore} · live ${s.sevens ? 'Sevens' : 'Fifteens'}`], coins: won ? 300 : 100 };
+        const draw = r.userScore === r.cpuScore;
+        const rp = addRp(won ? 40 : draw ? 15 : -20, `Live v ${opp}`);
+        noteH2h(oppId, r.userScore, r.cpuScore);
+        return {
+          title: won ? `You beat ${opp}!` : draw ? `Draw with ${opp}` : `${opp} won`,
+          lines: [`${r.userScore}-${r.cpuScore} · live ${s.sevens ? 'Sevens' : 'Fifteens'}`],
+          coins: won ? 300 : 100,
+          extra: createElement(PostMatch, { rp, match: r.match ?? null, me: me.username, opp }),
+          actions: [{ label: 'Rematch', primary: true, run: () => go({ name: 'online', tab: 'live' }) }],
+        };
       },
     });
   };
@@ -93,18 +116,27 @@ export function LiveTab({ go }: { go: Go }) {
   // tell the other phone what we've picked whenever it changes (and when they arrive)
   useEffect(() => {
     if (!room || !link) return;
-    link.send({ k: 'pick', id: me.id, name: me.username, ...mine });
+    link.send({ k: 'pick', id: me.id, name: me.username, rp: getRank().rp, badge: me.badge, ...mine });
     if (room.role === 'host') link.send({ k: 'opts', o: opts });
   }, [room, mine, opts, link?.peerHere]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // host: both ready, go
   useEffect(() => {
     if (!room || room.role !== 'host' || !link || !peer || !theirs?.ready || !mine.ready) return;
-    const s: LiveSetup = { code: room.code, hostId: me.id, guestId: peer.id, hostName: me.username, guestName: peer.name, hostTeam: mine.team, guestTeam: theirs.team, seed: Math.floor(Math.random() * 2 ** 31), sevens: opts.sevens, halfMinutes: opts.halfMinutes };
+    const s: LiveSetup = { code: room.code, hostId: me.id, guestId: peer.id, hostName: me.username, guestName: peer.name, hostTeam: mine.team, guestTeam: theirs.team, seed: Math.floor(Math.random() * 2 ** 31), sevens: opts.sevens, halfMinutes: opts.halfMinutes, hostRp: getRank().rp, guestRp: peer.rp };
     link.send({ k: 'start', s });
     // give the guest a moment to get the message before both screens switch
     setTimeout(() => startMatch(s, link), 300);
   }, [room, peer, theirs?.ready, mine.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // from the lobby: "Invite to Live Match" on a friend
+  const invited = useRef(false);
+  useEffect(() => {
+    if (autoInvite && !invited.current) {
+      invited.current = true;
+      void invite(autoInvite);
+    }
+  }, [autoInvite]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // leaving the tab without starting closes the room
   useEffect(
@@ -212,6 +244,28 @@ export function LiveTab({ go }: { go: Go }) {
   const here = !!l?.peerHere && !!peer;
   return (
     <div className="ut-list">
+      {vs && <LiveVs s={vs.s} role={vs.role} meBadge={me.badge} peer={peer} ping={l?.rtt ?? 0} />}
+      <div className={`ow-match ${here ? 'found' : ''}`}>
+        <div className="ow-radar" aria-hidden>
+          <span className="ow-radar-me">
+            <MiniBadge p={me} size={40} />
+          </span>
+        </div>
+        <div className="ow-match-txt">
+          <small className="ow-label">{here ? 'Opponent found' : room.role === 'host' ? 'Searching' : 'Connecting'}</small>
+          <b className="ow-h">{here ? peer!.name : room.role === 'host' ? 'Waiting for a friend…' : 'Joining the room…'}</b>
+          {here && (
+            <span className="ow-mono">
+              <RankEmblem tier={tierOf(peer!.rp).id} size={16} still /> {tierOf(peer!.rp).id} · H2H {h2h(peer!.id).w}-{h2h(peer!.id).d}-{h2h(peer!.id).l}
+            </span>
+          )}
+        </div>
+        {here && (
+          <span className="ow-match-peer">
+            <MiniBadge p={{ badge: peer!.badge ?? null }} size={52} />
+          </span>
+        )}
+      </div>
       <div className="ut-panel">
         <div className="ut-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <div>
@@ -277,6 +331,37 @@ export function LiveTab({ go }: { go: Go }) {
       >
         Leave room
       </button>
+    </div>
+  );
+}
+
+/** VS: both badges and rank emblems meet in the middle; squad ratings, head-to-head, ping. */
+function LiveVs({ s, role, meBadge, peer, ping }: { s: LiveSetup; role: 'host' | 'guest'; meBadge: Badge | null; peer: { id: string; name: string; rp: number; badge?: Badge } | null; ping: number }) {
+  const meName = role === 'host' ? s.hostName : s.guestName;
+  const meTeam = role === 'host' ? s.hostTeam : s.guestTeam;
+  const oppTeam = role === 'host' ? s.guestTeam : s.hostTeam;
+  const rec = peer ? h2h(peer.id) : { w: 0, d: 0, l: 0 };
+  const mine = tierOf(getRank().rp).id;
+  const theirs = tierOf(peer?.rp ?? 0).id;
+  return (
+    <div className="ow-vs">
+      <div className="ow-vs-side l">
+        <MiniBadge p={{ badge: meBadge }} size={86} />
+        <RankEmblem tier={mine} size={40} />
+        <b>{meName}</b>
+        <small className="ow-mono">Squad {nationOvr(meTeam)}</small>
+      </div>
+      <div className="ow-vs-mid">
+        <span className="ow-vs-word">VS</span>
+        <small className="ow-mono">H2H {rec.w}-{rec.d}-{rec.l}</small>
+        <small className="ow-mono">{ping ? `${Math.round(ping)} ms` : '…'} · {s.sevens ? 'Sevens' : 'Fifteens'}</small>
+      </div>
+      <div className="ow-vs-side r">
+        <MiniBadge p={{ badge: peer?.badge ?? null }} size={86} />
+        <RankEmblem tier={theirs} size={40} />
+        <b>{peer?.name ?? 'Opponent'}</b>
+        <small className="ow-mono">Squad {nationOvr(oppTeam)}</small>
+      </div>
     </div>
   );
 }

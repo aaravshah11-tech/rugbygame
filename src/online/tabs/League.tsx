@@ -8,6 +8,7 @@ import { TeamLogo } from '../../ui/logos';
 import { hashString, makeRng } from '../../util/rng';
 import { audio } from '../../util/audio';
 import { updateUT } from '../../ut/store';
+import { addRp } from '../rank';
 import { claimLeagueReward, joinLeague, leagueHistory, leagueTable, nameOf, ordinal, profileOf, submitLeagueResult, useOnline, weekKey, type LeagueEntry } from '../api';
 import { bump } from '../achievements';
 import { reportMatch } from '../hooks';
@@ -63,6 +64,7 @@ export function LeagueTab({ go }: { go: Go }) {
       onFinish: (r) => {
         reportMatch({ us: r.userScore, them: r.cpuScore, tries: r.userTries, tackles: r.user.tackles, conversions: r.user.conversions, dropGoals: r.user.dropGoals, penalties: r.user.penalties });
         void submitLeagueResult(f.i, r.userScore, r.cpuScore, r.userTries).catch(() => {});
+        addRp(r.userScore > r.cpuScore ? 20 : r.userScore === r.cpuScore ? 8 : -8, 'Friends League');
         const pts = (r.userScore > r.cpuScore ? 4 : r.userScore === r.cpuScore ? 2 : 0) + (r.userTries >= 4 ? 1 : 0) + (r.userScore < r.cpuScore && r.cpuScore - r.userScore <= 7 ? 1 : 0);
         return { title: r.userScore > r.cpuScore ? 'League win!' : r.userScore === r.cpuScore ? 'League draw' : 'League defeat', lines: [`+${pts} league points`, `${r.userTries} tries`], coins: 0 };
       },
@@ -75,6 +77,7 @@ export function LeagueTab({ go }: { go: Go }) {
     try {
       await claimLeagueReward(week);
       const rw = LEAGUE_REWARDS.find((x) => x.rank === rank);
+      if (rank <= 3) addRp(rank === 1 ? 60 : rank === 2 ? 30 : 15, `League week ${week}`);
       const coins = rw?.coins ?? ENTRY_REWARD.coins;
       update((p) => (p.coins += coins));
       if (rw) {

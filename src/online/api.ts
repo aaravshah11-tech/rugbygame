@@ -36,6 +36,9 @@ export interface Stats {
   week_tries: number;
   week_wins: number;
   week_matches: number;
+  /** online rank points this season (needs the ranks migration; 0 if missing) */
+  rp?: number;
+  season?: number;
 }
 export interface Notification {
   id: number;
@@ -52,11 +55,13 @@ interface State {
   me: OnlineProfile | null;
   friends: OnlineProfile[];
   online: Set<string>;
+  /** what each online friend is doing: menu | match | ut | online */
+  activity: Record<string, string>;
   notifications: Notification[];
   error: string | null;
 }
 
-let state: State = { status: onlineConfigured ? 'connecting' : 'disabled', me: null, friends: [], online: new Set(), notifications: [], error: null };
+let state: State = { status: onlineConfigured ? 'connecting' : 'disabled', me: null, friends: [], online: new Set(), activity: {}, notifications: [], error: null };
 const listeners = new Set<() => void>();
 function set(p: Partial<State>) {
   state = { ...state, ...p };
@@ -195,13 +200,28 @@ function joinPresence(uid: string) {
     presence = c.channel('presence:tryline', { config: { presence: { key: uid } } });
     presence
       .on('presence', { event: 'sync' }, () => {
-        const keys = Object.keys(presence!.presenceState());
-        set({ online: new Set(keys) });
+        const st = presence!.presenceState() as Record<string, { st?: string }[]>;
+        const activity: Record<string, string> = {};
+        for (const [k, v] of Object.entries(st)) activity[k] = v[v.length - 1]?.st ?? 'menu';
+        set({ online: new Set(Object.keys(st)), activity });
       })
       .subscribe((s) => {
-        if (s === 'SUBSCRIBED') void presence!.track({ at: Date.now() });
+        if (s === 'SUBSCRIBED') void presence!.track({ at: Date.now(), st: myActivity });
       });
   });
+}
+let myActivity = 'menu';
+/** tell friends what you're doing (shown under your avatar in their lobby) */
+export function setActivity(a: 'menu' | 'match' | 'ut' | 'online') {
+  if (a === myActivity) return;
+  myActivity = a;
+  void presence?.track({ at: Date.now(), st: a }).catch(() => {});
+}
+export const activityText = (a?: string) => (a === 'match' ? 'In a match' : a === 'ut' ? 'In Ultimate Team' : a === 'online' ? 'In the lobby' : 'In menu');
+/** your rank for friends to see (silently ignored until the ranks migration is run) */
+export async function submitRp(rp: number, season: number) {
+  if (state.status !== 'ready') return;
+  await rpc('submit_rp', { p_rp: Math.max(0, Math.min(6000, Math.round(rp))), p_season: season }).catch(() => {});
 }
 export const friendsOnline = () => state.friends.filter((f) => state.online.has(f.id)).length;
 

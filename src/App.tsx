@@ -13,6 +13,7 @@ import { SetPlays } from './screens/SetPlays';
 import { OnlineHub } from './online/Hub';
 import { OnlineOverlay } from './online/Overlay';
 import { installOnlineHooks } from './online/hooks';
+import { setActivity } from './online/api';
 installOnlineHooks();
 import './online/online.css';
 import { Settings } from './screens/Settings';
@@ -106,6 +107,11 @@ export function App() {
   }, []);
 
   const go: Go = (r) => setRoute(r);
+  // friends see what you're doing in their Online lobby
+  useEffect(() => {
+    const n = route.name;
+    setActivity(n === 'match' || n === 'tutorial' ? 'match' : n === 'ut' || n === 'squad' ? 'ut' : n === 'online' ? 'online' : 'menu');
+  }, [route.name]);
 
   let screen: React.ReactNode;
   switch (route.name) {

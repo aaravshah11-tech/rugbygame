@@ -25,6 +25,8 @@ export interface LiveSetup {
   seed: number;
   sevens: boolean;
   halfMinutes: number;
+  hostRp?: number;
+  guestRp?: number;
 }
 
 /** Same match on both phones: the host is "user", the guest is "cpu" (and the other way round on the guest's phone). */
@@ -63,6 +65,8 @@ export interface LiveView {
   kick: { id: number; chance: number } | null;
   role: 'host' | 'guest';
   opp: string;
+  /** an emote from the other player (floats up on screen) */
+  emote: { e: string; at: number; mine: boolean } | null;
 }
 
 const flipResult = (r: EngineResult): EngineResult => ({
@@ -91,7 +95,7 @@ export class LiveMatch {
     public link: LiveLink,
     public setup: LiveSetup,
   ) {
-    this.view = { status: 'ok', lostFor: 0, rtt: 0, transport: link.transport, paused: false, kick: null, role: link.role, opp: link.role === 'host' ? setup.guestName : setup.hostName };
+    this.view = { status: 'ok', lostFor: 0, rtt: 0, transport: link.transport, paused: false, kick: null, emote: null, role: link.role, opp: link.role === 'host' ? setup.guestName : setup.hostName };
     link.onChange = () => this.set({ rtt: Math.round(link.rtt), transport: link.transport });
   }
   get role() {
@@ -111,6 +115,10 @@ export class LiveMatch {
     if (!k) return;
     this.set({ kick: null });
     this.link.send({ k: 'act', a: { t: 'kickq', id: k.id, q } satisfies RemoteAction });
+  }
+  sendEmote(e: string) {
+    this.link.send({ k: 'emo', e });
+    this.set({ emote: { e, at: performance.now(), mine: true } });
   }
   leave() {
     this.set({ status: 'ended' });
@@ -167,6 +175,7 @@ export class LiveMatch {
     const greetT = window.setTimeout(greet, 25000);
     link.onMsg = (m: Msg) => {
       if (m.k === 'hi') greet();
+      if (m.k === 'emo') this.set({ emote: { e: String(m.e), at: performance.now(), mine: false } });
       if (m.k === 'in') remote.inp = { mx: m.x as number, mz: m.z as number, sprint: !!m.s, tackle: !!m.t };
       else if (m.k === 'act') remote.actions.push(m.a as RemoteAction);
       else if (m.k === 'bye' && !ended) this.set({ status: 'left' });
@@ -275,7 +284,8 @@ export class LiveMatch {
       if (snaps.length > 12) snaps.shift();
     };
     link.onMsg = (m: Msg) => {
-      if (m.k === 'hud') emit({ type: 'hud', hud: m.h as HudState });
+      if (m.k === 'emo') this.set({ emote: { e: String(m.e), at: performance.now(), mine: false } });
+      else if (m.k === 'hud') emit({ type: 'hud', hud: m.h as HudState });
       else if (m.k === 'ev') {
         const e = m.e as EngineEvent;
         emit(e);

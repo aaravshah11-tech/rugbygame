@@ -107,3 +107,56 @@
   background: #fff;
   box-shadow: 0 0 8px #fff;
 }
+
+/* online match HUD variant: both names + ranks, emote buttons */
+.live-chip {
+  background: rgba(10, 10, 22, 0.82);
+  border: 1px solid rgba(160, 160, 255, 0.2);
+  gap: 5px;
+}
+.live-chip .vs {
+  color: rgba(255, 255, 255, 0.45);
+}
+.live-emotes {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--sat) + 88px);
+  right: calc(var(--sar) + 12px);
+  display: flex;
+  gap: 4px;
+}
+.live-emotes button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(160, 160, 255, 0.2);
+  background: rgba(10, 10, 22, 0.75);
+  font-size: 17px;
+  padding: 0;
+}
+.live-float {
+  position: absolute;
+  z-index: 7;
+  top: 30%;
+  left: 62%;
+  font-size: 44px;
+  pointer-events: none;
+  animation: liveFloat 2.4s ease-out forwards;
+}
+.live-float.mine {
+  left: 32%;
+}
+@keyframes liveFloat {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1.1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-80px);
+  }
+}

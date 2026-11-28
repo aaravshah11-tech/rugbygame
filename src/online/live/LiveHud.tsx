@@ -3,6 +3,9 @@ import type { HudState, InputState } from '../../game/types';
 import { haptic } from '../../util/haptics';
 import type { LiveMatch } from './session';
 import './live.css';
+import { EMOTES } from '../api';
+import { tierOf } from '../rank';
+import { RankEmblem } from '../world/RankEmblem';
 
 /** Ping, connection problems, and the guest's own mini-games (goal-kick timing, push). */
 export function LiveHud({ live, hud, input, onExit }: { live: LiveMatch; hud: HudState; input: InputState; onExit: () => void }) {
@@ -11,12 +14,34 @@ export function LiveHud({ live, hud, input, onExit }: { live: LiveMatch; hud: Hu
     () => live.view,
   );
   const ping = v.rtt ? `${v.rtt} ms` : '…';
+  const s = live.setup;
+  const myRp = (live.role === 'host' ? s.hostRp : s.guestRp) ?? 0;
+  const oppRp = (live.role === 'host' ? s.guestRp : s.hostRp) ?? 0;
+  const meName = live.role === 'host' ? s.hostName : s.guestName;
   const bad = v.rtt > 220;
   return (
     <>
       <div className={`live-chip ${bad ? 'bad' : ''}`} title={v.transport === 'p2p' ? 'Direct connection' : 'Relay connection'}>
-        <b>LIVE</b> <span>v {v.opp}</span> <i className={`live-dot ${v.transport}`} /> {ping}
+        <b>LIVE</b>
+        <RankEmblem tier={tierOf(myRp).id} size={14} still />
+        <span>{meName}</span>
+        <span className="vs">v</span>
+        <RankEmblem tier={tierOf(oppRp).id} size={14} still />
+        <span>{v.opp}</span>
+        <i className={`live-dot ${v.transport}`} /> {ping}
       </div>
+      <div className="live-emotes">
+        {EMOTES.map((e) => (
+          <button key={e} aria-label={`Send ${e}`} onPointerDown={(ev) => (ev.stopPropagation(), live.sendEmote(e))}>
+            {e}
+          </button>
+        ))}
+      </div>
+      {v.emote && performance.now() - v.emote.at < 2500 && (
+        <span key={v.emote.at} className={`live-float ${v.emote.mine ? 'mine' : ''}`}>
+          {v.emote.e}
+        </span>
+      )}
       {v.role === 'guest' && v.kick && <KickTiming chance={v.kick.chance} onTap={(q) => live.kickTap(q)} />}
       {v.role === 'guest' && (hud.phase === 'maul' || (hud.phase === 'scrum' && !hud.scrum)) && (
         <button

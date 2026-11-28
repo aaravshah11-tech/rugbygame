@@ -6,6 +6,8 @@ import { accountEmail, friendStats, linkEmail, profileOf, removeFriend, signInWi
 import { ACHIEVEMENTS, achievementById, facts, getAchievements, tierOf } from '../achievements';
 import { MiniBadge } from '../Hub';
 import { ClipGallery } from './Clips';
+import { getRank, tierOf as rankTier } from '../rank';
+import { RankEmblem } from '../world/RankEmblem';
 
 const MEDAL: Record<string, string> = { bronze: '🥉', silver: '🥈', gold: '🥇' };
 
@@ -45,10 +47,23 @@ export function ProfileTab({ id, onBack, go }: { id: string; onBack?: () => void
           ‹ Back to my profile
         </button>
       )}
-      <div className="on-pcard" style={{ ['--pc1' as string]: p.badge?.c1 ?? '#0e1b45' }}>
+      <div
+        className="on-pcard holo"
+        style={{ ['--pc1' as string]: p.badge?.c1 ?? '#0e1b45' }}
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.style.setProperty('--hx', `${((e.clientX - r.left) / r.width) * 100}%`);
+          e.currentTarget.style.setProperty('--hy', `${((e.clientY - r.top) / r.height) * 100}%`);
+        }}
+      >
+        <i className="holo-sheen" aria-hidden />
         <div style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
           <MiniBadge p={p} size={92} />
           <span className="ut-chip">LV {p.level}</span>
+        </div>
+        <div className="holo-rank">
+          <RankEmblem tier={rankTier(mine ? getRank().rp : stats?.rp ?? 0).id} size={54} />
+          <small>{rankTier(mine ? getRank().rp : stats?.rp ?? 0).id}</small>
         </div>
         <div>
           <b className="on-name">{p.username}</b>

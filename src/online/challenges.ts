@@ -3,6 +3,7 @@
  * exactly what you played: the same kicks from the same spots in the same wind, the same Moment
  * against the same side, the same drill.
  */
+import { addRp } from './rank';
 import type { Go, Route } from '../App';
 import type { Drill, MatchConfig } from '../game/types';
 import type { MatchOutcome } from '../screens/MatchScreen';
@@ -125,6 +126,7 @@ export function playChallenge(go: Go, c: Challenge, back: Route) {
     void finish(mine);
     const theirs = c.from_score;
     const won = mine > theirs;
+    addRp(won ? 15 : mine === theirs ? 0 : -5, 'Challenge');
     return {
       title: won ? 'Challenge won!' : mine === theirs ? 'All square' : 'Challenge lost',
       lines: [challengeLabel(spec)],

@@ -4,7 +4,7 @@ import { audio } from '../util/audio';
 import '../ut/ut.css';
 import './online.css';
 import { ClubBadge, TopBar } from '../ut/ui';
-import { connect, createProfile, EMOTES, friendsOnline, markRead, notificationText, sendEmote, unread, useOnline, addFriend, type Badge, type OnlineProfile } from './api';
+import { connect, createProfile, EMOTES, friendsOnline, markRead, notificationText, sendEmote, unread, useOnline, addFriend, type Badge } from './api';
 import { onlineConfigured } from './client';
 import { bump } from './achievements';
 import { Leaderboards } from './tabs/Leaderboards';
@@ -15,6 +15,14 @@ import { SquadsTab, syncMySquad } from './tabs/Squads';
 import { TradingTab } from './tabs/Trading';
 import { EventsTab } from './tabs/Events';
 import { LiveTab } from './tabs/Live';
+import { Lobby } from './world/Lobby';
+import { OnlineIntro, introPlayed } from './world/Intro';
+import { SeasonPage } from './world/Season';
+import { RankEmblem } from './world/RankEmblem';
+import { getRank, tierOf } from './rank';
+import { reduceMotion } from '../state/store';
+import { IconBell } from '../ui/icons';
+import './world/world.css';
 
 export type OnlineTab = 'live' | 'challenges' | 'boards' | 'league' | 'squads' | 'trading' | 'events' | 'profile';
 const TABS: { id: OnlineTab; label: string; badge?: string[] }[] = [
@@ -29,7 +37,7 @@ const TABS: { id: OnlineTab; label: string; badge?: string[] }[] = [
 ];
 
 /** a username + club badge colours: the only things other players see about you */
-export function MiniBadge({ p, size = 26 }: { p: Pick<OnlineProfile, 'badge'>; size?: number }) {
+export function MiniBadge({ p, size = 26 }: { p: { badge?: Badge | null }; size?: number }) {
   const b = p.badge ?? ({} as Badge);
   return <ClubBadge c={{ shape: (b.shape as 'shield') ?? 'shield', c1: b.c1 ?? '#0e1b45', c2: b.c2 ?? '#c4e65a', emblem: (b.emblem as 'bolt') ?? 'bolt' }} size={size} />;
 }
@@ -187,98 +195,123 @@ function Inbox({ onClose }: { onClose: () => void }) {
 
 export function OnlineHub({ go, tab: initial, challenge }: { go: Go; tab?: OnlineTab; challenge?: string }) {
   const o = useOnline();
-  const [tab, setTab] = useState<OnlineTab>(initial ?? (challenge ? 'challenges' : 'boards'));
+  const [view, setView] = useState<OnlineTab | 'lobby' | 'season'>(initial ?? (challenge ? 'challenges' : 'lobby'));
   const [inbox, setInbox] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [invite, setInvite] = useState<string | undefined>();
+  const [intro, setIntro] = useState(() => !introPlayed() && !reduceMotion() && !initial && !challenge);
   useEffect(() => void connect(), []);
   // keep what friends see up to date: your squad, UT rating, Rivals division
   useEffect(() => {
     if (o.status === 'ready') void syncMySquad().catch(() => {});
   }, [o.status]);
-  const back = () => go({ name: 'menu' });
-  if (!onlineConfigured)
-    return (
-      <div className="ut-root">
-        <TopBar title="Online" onBack={back} />
-        <div className="ut-body">
-          <div className="ut-panel">
-            <h2 className="ut-h" style={{ marginTop: 0 }}>Online isn't set up yet</h2>
-            <p className="ut-muted">This copy of Try Line has no online server. The owner needs to add the Supabase keys (see the setup guide). Everything else in the game works as normal.</p>
-          </div>
+  const back = () => (audio.whoosh(0.3), go({ name: 'menu' }));
+  const shell = (title: string, body: React.ReactNode) => (
+    <div className="ut-root on-world">
+      <div className="ow-top">
+        <button className="ow-back" aria-label="Back" onClick={back}>
+          ‹
+        </button>
+        <div className="ow-word">
+          TRY LINE <b>ONLINE</b>
         </div>
+        <div className="grow" />
+        <small className="ow-mono">{title}</small>
       </div>
+      <div className="ut-body">{body}</div>
+    </div>
+  );
+  if (!onlineConfigured)
+    return shell(
+      'Offline',
+      <div className="ow-panel">
+        <h2 className="ow-h">Online isn't set up yet</h2>
+        <p className="ow-muted">This copy of Try Line has no online server. The owner needs to add the Supabase keys (see the setup guide). Everything else in the game works as normal.</p>
+      </div>,
     );
   if (o.status === 'connecting' || o.status === 'offline')
-    return (
-      <div className="ut-root">
-        <TopBar title="Online" onBack={back} />
-        <div className="ut-body">
-          <div className="ut-panel" style={{ textAlign: 'center' }}>
-            <h2 className="ut-h" style={{ justifyContent: 'center', marginTop: 0 }}>{o.status === 'offline' ? 'Offline' : 'Connecting…'}</h2>
-            {o.status === 'offline' && (
-              <>
-                <p className="ut-muted">No connection to the online server{o.error ? ` (${o.error})` : ''}. The rest of the game still works.</p>
-                <button className="ut-btn primary" onClick={() => void connect(true)}>
-                  Try again
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+    return shell(
+      o.status === 'offline' ? 'Offline' : 'Connecting',
+      <div className="ow-panel" style={{ textAlign: 'center' }}>
+        {o.status === 'connecting' && <div className="ow-radar small" aria-hidden />}
+        <h2 className="ow-h">{o.status === 'offline' ? 'Offline' : 'Connecting…'}</h2>
+        {o.status === 'offline' && (
+          <>
+            <p className="ow-muted">No connection to the online server{o.error ? ` (${o.error})` : ''}. The rest of the game still works.</p>
+            <button className="ow-btn primary" onClick={() => void connect(true)}>
+              Try again
+            </button>
+          </>
+        )}
+      </div>,
     );
   if (o.status === 'noprofile' || !o.me)
     return (
-      <div className="ut-root">
+      <div className="ut-root on-world">
         <TopBar title="Online" sub="Try Line" onBack={back} />
         <CreateAccount />
       </div>
     );
   const n = unread();
+  const open = (t: OnlineTab | 'season', opts?: { friend?: string; invite?: string }) => {
+    if (t === 'profile') setViewing(opts?.friend ?? null);
+    setInvite(opts?.invite);
+    setView(t);
+  };
+  const page = TABS.find((t) => t.id === view);
+  const me = o.me;
   return (
-    <div className="ut-root">
-      <TopBar
-        title="Online"
-        sub={o.me.username}
-        onBack={back}
-        right={
-          <button className="on-bell" aria-label="Notifications" onClick={() => setInbox(true)}>
-            🔔{n > 0 && <i>{n}</i>}
-          </button>
-        }
-      />
-      <div className="on-layout">
-        <div className="on-main">
-          <div className="ut-tabs">
-            {TABS.map((t) => {
-              const b = t.badge ? unread(t.badge) : 0;
-              return (
-                <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => (audio.click(), setTab(t.id))}>
-                  {t.label}
-                  {t.id === 'live' && <span className="on-beta">BETA</span>}
-                  {b > 0 && <span className="on-tabbadge">{b}</span>}
-                </button>
-              );
-            })}
-          </div>
-          <div className="on-tabbody">
-            {tab === 'boards' && <Leaderboards onProfile={setViewing} />}
-            {tab === 'profile' && <ProfileTab id={viewing ?? o.me.id} onBack={viewing ? () => setViewing(null) : undefined} go={go} />}
-            {tab === 'challenges' && <ChallengesTab go={go} open={challenge} />}
-            {tab === 'league' && <LeagueTab go={go} />}
-            {tab === 'squads' && <SquadsTab go={go} />}
-            {tab === 'trading' && <TradingTab />}
-            {tab === 'events' && <EventsTab go={go} />}
-            {tab === 'live' && <LiveTab go={go} />}
+    <div className="ut-root on-world">
+      {intro && <OnlineIntro onDone={() => setIntro(false)} />}
+      <div className="ow-top">
+        <button className="ow-back" aria-label="Back" onClick={() => (view === 'lobby' ? back() : (audio.blip(false), setView('lobby')))}>
+          ‹
+        </button>
+        <div className="ow-word">
+          TRY LINE <b>ONLINE</b>
+        </div>
+        {view !== 'lobby' && <span className="ow-crumb">{view === 'season' ? 'Season & Ranks' : page?.label}</span>}
+        <div className="grow" />
+        <button className="ow-chip" onClick={() => (audio.blip(), setView('season'))} aria-label="Season and ranks">
+          <RankEmblem tier={tierOf(getRank().rp).id} size={20} still />
+          <span className="ow-mono">{getRank().rp} RP</span>
+        </button>
+        <button className="ow-bell" aria-label="Notifications" onClick={() => (audio.blip(), setInbox(true))}>
+          <IconBell className="ic" />
+          {n > 0 && <i>{n}</i>}
+        </button>
+        <span className="ow-me-chip">
+          <MiniBadge p={me} size={28} />
+        </span>
+      </div>
+      {view === 'lobby' ? (
+        <Lobby open={open} onFriends={() => setFriendsOpen(true)} />
+      ) : (
+        <div className="ut-body ow-page" key={view}>
+          {view === 'season' && <SeasonPage />}
+          {view === 'boards' && <Leaderboards onProfile={(id) => open('profile', { friend: id })} />}
+          {view === 'profile' && <ProfileTab id={viewing ?? me.id} onBack={viewing ? () => setViewing(null) : undefined} go={go} />}
+          {view === 'challenges' && <ChallengesTab go={go} open={challenge} />}
+          {view === 'league' && <LeagueTab go={go} />}
+          {view === 'squads' && <SquadsTab go={go} />}
+          {view === 'trading' && <TradingTab />}
+          {view === 'events' && <EventsTab go={go} />}
+          {view === 'live' && <LiveTab go={go} autoInvite={invite} />}
+        </div>
+      )}
+      {friendsOpen && (
+        <div className="ow-sheet" onClick={() => setFriendsOpen(false)}>
+          <div className="ow-sheet-card wide" onClick={(e) => e.stopPropagation()}>
+            <FriendsPanel
+              onOpen={(id) => {
+                setFriendsOpen(false);
+                open('profile', { friend: id });
+              }}
+            />
           </div>
         </div>
-        <FriendsPanel
-          onOpen={(id) => {
-            setViewing(id);
-            setTab('profile');
-          }}
-        />
-      </div>
+      )}
       {inbox && <Inbox onClose={() => setInbox(false)} />}
     </div>
   );
