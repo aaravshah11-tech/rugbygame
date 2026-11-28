@@ -1,9 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { KitPreviewScene } from '../../game/view/kitPreview';
-import { getProfile } from '../../state/store';
-import { nationById, CLUB_NATION } from '../../data/nations';
-import { getUT } from '../../ut/store';
-import { clubKit } from '../../ut/squad';
 import { audio } from '../../util/audio';
 import { haptic } from '../../util/haptics';
 import { activityText, EMOTES, friendStats, onNotification, sendEmote, useOnline, type OnlineProfile } from '../api';
@@ -41,7 +36,6 @@ export function Lobby({ open, onFriends }: { open: LobbyGo; onFriends: () => voi
   const o = useOnline();
   const me = o.me!;
   const rank = useRank();
-  const host = useRef<HTMLDivElement>(null);
   const [rp, setRp] = useState<Record<string, number>>({});
   const [sel, setSel] = useState<OnlineProfile | null>(null);
   const [floats, setFloats] = useState<Float[]>([]);
@@ -52,16 +46,6 @@ export function Lobby({ open, onFriends }: { open: LobbyGo; onFriends: () => voi
     setTimeout(() => setFloats((f) => f.filter((x) => x.id !== id)), 2600);
   };
 
-  // your player, in your Ultimate Team kit (or your favourite team's)
-  useEffect(() => {
-    const lowGfx = document.documentElement.dataset.gfx === 'low';
-    if (lowGfx) return;
-    const s = new KitPreviewScene(host.current!);
-    const ut = getUT();
-    const kit = ut.started ? clubKit(ut.club) : nationById(getProfile().lastQuick?.home ?? CLUB_NATION.id).kit;
-    void s.showKit(kit, '#8b7bff');
-    return () => s.dispose();
-  }, []);
   useEffect(() => {
     syncRank();
     friendStats().then((rows) => setRp(Object.fromEntries(rows.map((r) => [r.user_id, r.rp ?? 0]))), () => {});
@@ -136,8 +120,8 @@ export function Lobby({ open, onFriends }: { open: LobbyGo; onFriends: () => voi
         )}
         {/* you */}
         <div className="ow-me">
-          <div ref={host} className="ow-me-3d">
-            {document.documentElement.dataset.gfx === 'low' && <MiniBadge p={me} size={86} />}
+          <div className="ow-me-3d">
+            <MiniBadge p={me} size={96} />
           </div>
           <span className="ow-plat big" />
           <div className="ow-me-tag">

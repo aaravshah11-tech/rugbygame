@@ -14,7 +14,7 @@ export function ledTexture(extra: string[] = []) {
   g.fillRect(0, 0, 2048, 64);
   g.font = 'italic 900 38px Arial Black, Arial, sans-serif';
   g.textBaseline = 'middle';
-  const colors = ['#c4e65a', '#21e6c1', '#ffffff', '#ff3d6e', '#ffc83d'];
+  const colors = ['#eb8f48', '#21e6c1', '#ffffff', '#ff3d6e', '#ffc83d'];
   let x = 16;
   let i = 0;
   while (x < 2048) {

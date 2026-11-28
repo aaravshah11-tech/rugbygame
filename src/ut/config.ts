@@ -85,7 +85,7 @@ export const PACKS: PackDef[] = [
   { id: 'ultimate', name: 'Ultimate Pack', price: 100_000, count: 12, rares: 12, best: [[90, 99, 0.2], [85, 89, 1]], fill: [80, 87], special: 0.5, items: 2, colors: ['#1d1d1d', '#ffcf3a'], blurb: 'Guaranteed 85+ · 50% special · 20% 90+', inStore: true },
   { id: 'icon', name: 'Icon Pack', price: 150_000, count: 1, rares: 1, best: [[86, 99, 1]], fill: [86, 99], guarantee: 'icon', colors: ['#ffffff', '#d4b25a'], blurb: 'One guaranteed Icon', inStore: true },
   { id: 'promo', name: 'Promo Pack', price: 40_000, count: 6, rares: 6, best: [[80, 92, 1]], fill: [78, 85], guarantee: 'promo', colors: ['#0b0f1a', '#2ee6ff'], blurb: 'Guaranteed card from the current promo', inStore: true },
-  { id: 'starter', name: 'Starter Pack', price: 0, count: 10, rares: 2, best: [[82, 86, 0.5], [78, 81, 1]], fill: [66, 78], items: 1, colors: ['#c4e65a', '#1b5e20'], blurb: 'Welcome to Try Line Ultimate Team' },
+  { id: 'starter', name: 'Starter Pack', price: 0, count: 10, rares: 2, best: [[82, 86, 0.5], [78, 81, 1]], fill: [66, 78], items: 1, colors: ['#eb8f48', '#1b5e20'], blurb: 'Welcome to Try Line Ultimate Team' },
 ];
 
 /** Duplicates: quick sell (instant coins) or keep in storage. */

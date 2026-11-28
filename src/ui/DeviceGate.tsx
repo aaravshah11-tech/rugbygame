@@ -21,7 +21,7 @@ export function DeviceGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (device !== 'unsupported') return;
     const url = location.origin + location.pathname;
-    QRCode.toDataURL(url, { margin: 1, width: 400, color: { dark: '#07090f', light: '#ffffff' } }).then(setQr).catch(() => setQr(''));
+    QRCode.toDataURL(url, { margin: 1, width: 400, color: { dark: '#131a2c', light: '#ffffff' } }).then(setQr).catch(() => setQr(''));
   }, [device]);
 
   if (device === 'unsupported') {

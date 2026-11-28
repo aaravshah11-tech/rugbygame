@@ -114,7 +114,7 @@ export function scoreTry(eng: MatchEngine, c: P) {
   eng.emit({ type: 'hud', hud: eng.hud() });
   eng.exciteBoost = 1;
   const kit = side === 0 ? eng.cfg.user.kit : eng.cfg.cpu.kit;
-  eng.particles.confetti(c.x, c.z, [kit.primary, kit.secondary, '#ffffff', '#c4e65a']);
+  eng.particles.confetti(c.x, c.z, [kit.primary, kit.secondary, '#ffffff', '#eb8f48']);
   for (const m of eng.teams[side]) if (dist(m.x, m.z, c.x, c.z) < 18 && m.state !== 'off') {
     m.celebrateT = 3.2;
     m.tx = c.x;

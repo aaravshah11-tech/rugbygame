@@ -143,7 +143,7 @@ export function createBall(): THREE.Mesh {
   const x = c.getContext('2d')!;
   x.fillStyle = '#f3f1ea';
   x.fillRect(0, 0, 64, 32);
-  x.fillStyle = '#c4e65a';
+  x.fillStyle = '#eb8f48';
   x.fillRect(14, 0, 6, 32);
   x.fillRect(44, 0, 6, 32);
   x.fillStyle = '#15202b';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { KitPreviewScene } from '../game/view/kitPreview';
-import { stadiumFor } from '../game/stadium/index';
+import { VENUES, venueFor } from '../data/venues';
 import { nationSquad } from '../data/players';
 import { TeamLogo } from '../ui/logos';
 import type { Go } from '../App';
@@ -46,6 +46,9 @@ export function QuickMatch({ go }: { go: Go }) {
   };
 
   const [tod, setTod] = useState<Tod>('auto');
+  // any ground for any match ('' = the home team's own)
+  const [ground, setGround] = useState('');
+  const groundName = venueFor(ground || home).name;
   const [vs, setVs] = useState(false);
   const start = () => {
     audio.click();
@@ -55,6 +58,7 @@ export function QuickMatch({ go }: { go: Go }) {
   const kickOff = () => {
     const base = buildMatch(nationTeam(home), nationTeam(away), true, p);
     if (tod !== 'auto') base.timeOfDay = tod;
+    if (ground) base.venue = ground;
     // sevens: 7 a side, two short halves (3 min by default, adjustable)
     const cfg = sevens ? { ...base, sevens: true, halfMinutes: Math.min(base.halfMinutes, 3) } : base;
     go({ name: 'match', cfg, back: { name: 'quick' }, onFinish: (r) => finishQuick(cfg, r) });
@@ -78,7 +82,7 @@ export function QuickMatch({ go }: { go: Go }) {
 
   return (
     <div className="screen">
-      {vs && <VsScreen home={home} away={away} venue={stadiumFor(home).name} onDone={kickOff} />}
+      {vs && <VsScreen home={home} away={away} venue={groundName} onDone={kickOff} />}
       <TopBar title="Quick" accent="Match" onBack={() => go({ name: 'menu' })} />
       <div className="row" style={{ flex: 1, minHeight: 0, alignItems: 'stretch' }}>
         <div className="scroll" style={{ flex: 1.4 }}>
@@ -119,9 +123,19 @@ export function QuickMatch({ go }: { go: Go }) {
               <b>{A.short}</b>
             </button>
           </div>
-          <button className="venue-chip" onClick={() => go({ name: 'stadiums', start: home, back: { name: 'quick' } })}>
-            <span>🏟</span> {stadiumFor(home).name} <em>View stadium ›</em>
-          </button>
+          <div className="row" style={{ gap: 6 }}>
+            <select className="venue-select grow" aria-label="Stadium" value={ground} onChange={(e) => (audio.click(), setGround(e.target.value))}>
+              <option value="">🏟 {venueFor(home).name} (home)</option>
+              {Object.entries(VENUES).map(([id, v]) => (
+                <option key={id} value={id}>
+                  {v.name} · {v.city}
+                </option>
+              ))}
+            </select>
+            <button className="btn ghost" style={{ whiteSpace: 'nowrap' }} onClick={() => go({ name: 'stadiums', start: ground || home, back: { name: 'quick' } })}>
+              View
+            </button>
+          </div>
           {/* options scroll on short screens; Kick off stays pinned below */}
           <div className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div>
@@ -144,7 +158,7 @@ export function QuickMatch({ go }: { go: Go }) {
                 onChange={(v) => update((x) => (x.settings.difficulty = v))}
               />
             </div>
-            <MatchdayPreview venue={stadiumFor(home).name} tod={tod} rain={p.settings.weather === 'rain'} />
+            <MatchdayPreview venue={groundName} tod={tod} rain={p.settings.weather === 'rain'} />
             <div>
               <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Kick-off time</div>
               <Seg<Tod>
@@ -194,7 +208,7 @@ function TeamShowcase({ id, side, onSwipe }: { id: string; side: 'home' | 'away'
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<KitPreviewScene | null>(null);
   const n = nationById(id);
-  const accent = side === 'home' ? '#c4e65a' : '#ff3d6e';
+  const accent = side === 'home' ? '#eb8f48' : '#ff3d6e';
   useEffect(() => {
     const s = new KitPreviewScene(host.current!);
     scene.current = s;

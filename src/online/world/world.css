@@ -5,22 +5,22 @@
    Every Online screen sits inside .on-world.
    ===================================================================== */
 .on-world {
-  --ow-bg: #07070f;
-  --ow-panel: rgba(22, 22, 44, 0.66);
-  --ow-panel-solid: #121226;
-  --ow-edge: rgba(160, 160, 255, 0.14);
-  --ow-edge-hi: rgba(160, 160, 255, 0.32);
-  --ow-a: #8b7bff;
-  --ow-a-rgb: 139, 123, 255;
-  --ow-b: #6fd3e0;
-  --ow-text: #ecebff;
-  --ow-muted: #9a99c2;
+  --ow-bg: #1b1022;
+  --ow-panel: rgba(58, 32, 68, 0.66);
+  --ow-panel-solid: #2a1834;
+  --ow-edge: rgba(235, 190, 160, 0.14);
+  --ow-edge-hi: rgba(235, 190, 160, 0.32);
+  --ow-a: #eb8f48;
+  --ow-a-rgb: 235, 143, 72;
+  --ow-b: #dfd6ae;
+  --ow-text: #f4ece4;
+  --ow-muted: #b9a6b8;
   --ow-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
   /* the shared ut-* components pick these up */
   --neon: var(--ow-a);
   --neon-rgb: var(--ow-a-rgb);
   --neon-ink: #ffffff;
-  background: radial-gradient(70% 60% at 50% 120%, rgba(var(--ow-a-rgb), 0.16), transparent 70%), radial-gradient(60% 40% at 50% -10%, rgba(111, 211, 224, 0.08), transparent 70%), var(--ow-bg);
+  background: radial-gradient(70% 60% at 50% 120%, rgba(var(--ow-a-rgb), 0.16), transparent 70%), radial-gradient(60% 40% at 50% -10%, rgba(223, 214, 174, 0.08), transparent 70%), var(--ow-bg);
   color: var(--ow-text);
 }
 .on-world .ut-panel,
@@ -231,7 +231,7 @@
   padding: 0 14px;
   border-radius: 14px;
   border: 1px solid var(--ow-edge);
-  background: linear-gradient(120deg, rgba(var(--ow-a-rgb), 0.1), rgba(22, 22, 44, 0.7) 60%);
+  background: linear-gradient(120deg, rgba(var(--ow-a-rgb), 0.1), rgba(58, 32, 68, 0.7) 60%);
   color: var(--ow-text);
   text-align: left;
   animation: owIn 0.45s calc(0.1s + var(--i) * 0.05s) var(--ease-out) backwards;
@@ -280,7 +280,7 @@
   overflow: hidden;
   overflow: clip;
   border: 1px solid var(--ow-edge);
-  background: radial-gradient(60% 50% at 50% 70%, rgba(var(--ow-a-rgb), 0.18), transparent 70%), #0a0a17;
+  background: radial-gradient(60% 50% at 50% 70%, rgba(var(--ow-a-rgb), 0.18), transparent 70%), #1f1228;
 }
 .ow-grid-floor {
   position: absolute;
@@ -288,7 +288,7 @@
   right: -40%;
   bottom: -6%;
   height: 62%;
-  background-image: linear-gradient(rgba(160, 160, 255, 0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(160, 160, 255, 0.14) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(235, 190, 160, 0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(235, 190, 160, 0.14) 1px, transparent 1px);
   background-size: 38px 38px;
   transform: perspective(300px) rotateX(64deg);
   transform-origin: 50% 100%;
@@ -345,7 +345,7 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(10, 10, 22, 0.8);
+  background: rgba(27, 16, 34, 0.8);
   border: 1px solid var(--ow-edge);
   white-space: nowrap;
 }
@@ -441,7 +441,7 @@
   padding: 8px 14px;
   border-radius: 12px;
   border: 1px dashed var(--ow-edge-hi);
-  background: rgba(10, 10, 22, 0.6);
+  background: rgba(27, 16, 34, 0.6);
   color: var(--ow-muted);
   font: 600 12px var(--font-body);
   white-space: nowrap;
@@ -808,7 +808,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 8%;
-  background: radial-gradient(50% 60% at 50% 50%, rgba(var(--ow-a-rgb), 0.18), transparent 70%), #05050c;
+  background: radial-gradient(50% 60% at 50% 50%, rgba(var(--ow-a-rgb), 0.18), transparent 70%), #150b1b;
   animation: fadeIn 0.2s;
 }
 .ow-vs-side {
@@ -896,9 +896,9 @@
   margin: 6px 0 10px;
   padding: 12px;
   border-radius: 14px;
-  background: #0d0d1c;
-  border: 1px solid rgba(160, 160, 255, 0.16);
-  color: #ecebff;
+  background: #241430;
+  border: 1px solid rgba(235, 190, 160, 0.16);
+  color: #f4ece4;
   text-align: left;
 }
 .ow-post-rank {
@@ -914,10 +914,10 @@
 .ow-post .ow-mono {
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 12px;
-  color: #9a99c2;
+  color: #b9a6b8;
 }
 .ow-post .ow-bar i {
-  background: linear-gradient(90deg, #8b7bff, #6fd3e0);
+  background: linear-gradient(90deg, #eb8f48, #dfd6ae);
 }
 .ow-post .ow-bar.drain i {
   background: linear-gradient(90deg, #a05a6e, #e46d7f);
@@ -982,10 +982,10 @@
   background: rgba(255, 255, 255, 0.05);
 }
 .ow-cmp-bar i.a {
-  background: rgba(139, 123, 255, 0.7);
+  background: rgba(235, 143, 72, 0.7);
 }
 .ow-cmp-bar i.b {
-  background: rgba(111, 211, 224, 0.45);
+  background: rgba(223, 214, 174, 0.45);
 }
 .ow-cmp-bar small {
   position: absolute;
@@ -1036,7 +1036,7 @@
   width: 30vmin;
   height: 20vmin;
   border-radius: 40% 40% 6% 6%;
-  border: 2px solid rgba(160, 160, 255, 0.35);
+  border: 2px solid rgba(235, 190, 160, 0.35);
   animation: owTunnel 1.05s ease-in both;
 }
 @keyframes owTunnel {
@@ -1058,7 +1058,7 @@
   right: -40%;
   bottom: -10%;
   height: 55%;
-  background-image: linear-gradient(rgba(160, 160, 255, 0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(160, 160, 255, 0.22) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(235, 190, 160, 0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(235, 190, 160, 0.22) 1px, transparent 1px);
   background-size: 44px 44px;
   transform: perspective(300px) rotateX(64deg);
   transform-origin: 50% 100%;
@@ -1090,7 +1090,7 @@
   animation: owLetter 0.5s var(--ease-out) both;
 }
 .ow-title span:nth-child(n + 10) {
-  color: #8b7bff;
+  color: #eb8f48;
 }
 @keyframes owLetter {
   from {
@@ -1120,7 +1120,7 @@
 .on-pcard.holo {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, rgba(var(--ow-a-rgb), 0.18), rgba(10, 10, 22, 0.9) 45%, rgba(111, 211, 224, 0.1));
+  background: linear-gradient(135deg, rgba(var(--ow-a-rgb), 0.18), rgba(27, 16, 34, 0.9) 45%, rgba(223, 214, 174, 0.1));
   border: 1px solid var(--ow-edge-hi);
 }
 .holo-sheen {
@@ -1128,7 +1128,7 @@
   inset: 0;
   pointer-events: none;
   background: radial-gradient(circle at var(--hx, 30%) var(--hy, 20%), rgba(255, 255, 255, 0.18), transparent 40%),
-    linear-gradient(115deg, transparent 30%, rgba(139, 123, 255, 0.14) 45%, rgba(111, 211, 224, 0.14) 55%, transparent 70%);
+    linear-gradient(115deg, transparent 30%, rgba(235, 143, 72, 0.14) 45%, rgba(223, 214, 174, 0.14) 55%, transparent 70%);
   mix-blend-mode: screen;
 }
 .holo-rank {

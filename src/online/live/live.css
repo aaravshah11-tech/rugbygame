@@ -96,7 +96,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: #c4e65a;
+  background: #eb8f48;
 }
 .live-kick-bar .m {
   position: absolute;
@@ -110,8 +110,8 @@
 
 /* online match HUD variant: both names + ranks, emote buttons */
 .live-chip {
-  background: rgba(10, 10, 22, 0.82);
-  border: 1px solid rgba(160, 160, 255, 0.2);
+  background: rgba(27, 16, 34, 0.82);
+  border: 1px solid rgba(235, 190, 160, 0.2);
   gap: 5px;
 }
 .live-chip .vs {
@@ -129,8 +129,8 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid rgba(160, 160, 255, 0.2);
-  background: rgba(10, 10, 22, 0.75);
+  border: 1px solid rgba(235, 190, 160, 0.2);
+  background: rgba(27, 16, 34, 0.75);
   font-size: 17px;
   padding: 0;
 }

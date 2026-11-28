@@ -100,7 +100,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: linear-gradient(90deg, #8fd400, var(--neon));
+  background: linear-gradient(90deg, #d6762f, var(--neon));
   box-shadow: 0 0 8px rgba(var(--neon-rgb), 0.6);
   transform-origin: left;
   animation: barIn 0.7s var(--ease-out) backwards;
@@ -725,7 +725,7 @@ table.t tr.me td:first-child {
 
 /* set plays */
 .play-diagram { display: block; border-radius: 12px; }
-.play-diagram .pd-run { fill: none; stroke: #c4e65a; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; animation: pdDraw 1.2s ease-out forwards infinite alternate; }
+.play-diagram .pd-run { fill: none; stroke: #eb8f48; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; animation: pdDraw 1.2s ease-out forwards infinite alternate; }
 .play-diagram .pd-pass { stroke: #2ee6ff; stroke-width: 4; stroke-dasharray: 10 8; opacity: 0; animation: pdFade 0.6s ease-out forwards; }
 .play-diagram .pd-kick { fill: none; stroke: #ffcf3a; stroke-width: 4; stroke-dasharray: 8 8; }
 @keyframes pdDraw { to { stroke-dashoffset: 0; } }
@@ -1071,4 +1071,20 @@ table.t tr.me td:first-child {
     transform: translate(-50%, -50%) scale(1.8);
     opacity: 0;
   }
+}
+
+/* Quick Play: pick any stadium */
+.venue-select {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font: 600 13px var(--font-body);
+}
+.venue-select option {
+  background: #1a2238;
+  color: #f4f7ff;
 }

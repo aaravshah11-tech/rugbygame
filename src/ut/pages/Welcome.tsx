@@ -5,12 +5,12 @@ import { ClubBadge, TopBar } from '../ui';
 import type { ClubLook } from '../store';
 import { audio } from '../../util/audio';
 
-const SWATCH = ['#0e1b45', '#b3122e', '#0f7a3c', '#111111', '#f2c230', '#5b2a86', '#e2621b', '#ffffff', '#1e8bc3', '#7a0f20', '#c4e65a', '#2ee6c1'];
+const SWATCH = ['#0e1b45', '#b3122e', '#0f7a3c', '#111111', '#f2c230', '#5b2a86', '#e2621b', '#ffffff', '#1e8bc3', '#7a0f20', '#eb8f48', '#2ee6c1'];
 
 /** First visit: name your club, pick a badge, then open the starter pack. */
 export function Welcome({ onStart, onBack }: { onStart: (look: Partial<ClubLook>) => void; onBack: () => void }) {
   const [name, setName] = useState('Try Line FC');
-  const [badge, setBadge] = useState<ClubLook['badge']>({ shape: 'shield', c1: '#0e1b45', c2: '#c4e65a', emblem: 'bolt' });
+  const [badge, setBadge] = useState<ClubLook['badge']>({ shape: 'shield', c1: '#0e1b45', c2: '#eb8f48', emblem: 'bolt' });
   return (
     <>
       <TopBar title="Ultimate Team" sub="Welcome to" onBack={onBack} />

@@ -8,7 +8,7 @@ import { exportBackup, importBackup, newCard, updateUT, useUT, type ClubLook } f
 import { ClubBadge, TopBar, useToast } from '../ui';
 import type { UTNav } from '../UTRoot';
 
-const SWATCH = ['#0e1b45', '#b3122e', '#0f7a3c', '#111111', '#f2c230', '#5b2a86', '#e2621b', '#ffffff', '#1e8bc3', '#7a0f20', '#c4e65a', '#2ee6c1', '#6d1830', '#9aa3b1'];
+const SWATCH = ['#0e1b45', '#b3122e', '#0f7a3c', '#111111', '#f2c230', '#5b2a86', '#e2621b', '#ffffff', '#1e8bc3', '#7a0f20', '#eb8f48', '#2ee6c1', '#6d1830', '#9aa3b1'];
 
 /** Club: name, badge, kit, home stadium; club stats and top try scorers; save backup. */
 export function ClubPage({ nav }: { nav: UTNav }) {

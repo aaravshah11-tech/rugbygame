@@ -172,7 +172,7 @@ function ActionButton({ label, sub, size, color, pos, onDown, onMove, onUp, chil
 const Ball = ({ x = 12, y = 12, r = 0 }: { x?: number; y?: number; r?: number }) => (
   <g transform={`translate(${x} ${y}) rotate(${r})`}>
     <ellipse rx="6.5" ry="4.2" fill="currentColor" />
-    <path d="M-3 0 H3 M-1.5 -1.2 V1.2 M0 -1.2 V1.2 M1.5 -1.2 V1.2" stroke="var(--btn-bg, #c4e65a)" strokeWidth="0.9" />
+    <path d="M-3 0 H3 M-1.5 -1.2 V1.2 M0 -1.2 V1.2 M1.5 -1.2 V1.2" stroke="var(--btn-bg, #eb8f48)" strokeWidth="0.9" />
   </g>
 );
 const PassIcon = ({ dir }: { dir: -1 | 1 }) => (

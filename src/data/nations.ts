@@ -99,7 +99,7 @@ export const CLUB_NATION: Nation = {
   short: 'TLX',
   strength: 70,
   region: 'anglo',
-  kit: { primary: '#101418', secondary: '#c4e65a', accent: '#21e6c1', pattern: 'chevron', shorts: '#101418', socks: '#c4e65a' },
+  kit: { primary: '#101418', secondary: '#eb8f48', accent: '#21e6c1', pattern: 'chevron', shorts: '#101418', socks: '#eb8f48' },
 };
 
 /** Teams made at runtime (Ultimate Team clubs and AI opponents), so kits and names resolve anywhere. */

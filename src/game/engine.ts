@@ -324,9 +324,9 @@ export class MatchEngine {
       g.arc(64, 64, 56, 0, Math.PI * 2);
       g.fill();
       g.lineWidth = 8;
-      g.strokeStyle = '#c4e65a';
+      g.strokeStyle = '#eb8f48';
       g.stroke();
-      g.fillStyle = '#c4e65a';
+      g.fillStyle = '#eb8f48';
       g.beginPath();
       g.moveTo(64 + dir * 30, 64);
       g.lineTo(64 - dir * 18, 34);

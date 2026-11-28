@@ -90,8 +90,8 @@ function fresh(): UTState {
     club: {
       name: 'Try Line FC',
       short: 'TLF',
-      badge: { shape: 'shield', c1: '#0e1b45', c2: '#c4e65a', emblem: 'bolt' },
-      kit: { primary: '#0e1b45', secondary: '#c4e65a', pattern: 'chevron' },
+      badge: { shape: 'shield', c1: '#0e1b45', c2: '#eb8f48', emblem: 'bolt' },
+      kit: { primary: '#0e1b45', secondary: '#eb8f48', pattern: 'chevron' },
       stadium: 'ENG',
     },
     cards: [],

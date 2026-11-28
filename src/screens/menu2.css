@@ -111,7 +111,7 @@
 .mm-xp i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #8fd400, var(--neon));
+  background: linear-gradient(90deg, #d6762f, var(--neon));
 }
 .mm-coins {
   display: inline-flex;
