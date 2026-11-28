@@ -391,3 +391,7 @@ html[data-gfx='low'] .actions .abtn {
 .match-tip span { flex: 1; font-size: 12px; line-height: 1.3; color: #eaf6fb; }
 .match-tip button { border: 0; background: none; color: #fff; font-size: 14px; padding: 0 2px; }
 [data-motion="reduce"] .ghost-finger, [data-motion="reduce"] .confetti { animation: none; }
+
+/* save try clip */
+.clip-btn { position: absolute; right: calc(var(--sar, 0px) + 70px); top: calc(var(--sat, 0px) + 10px); z-index: 45; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 900; font-size: 13px; background: rgba(8, 12, 22, 0.85); color: #fff; box-shadow: 0 0 0 2px var(--neon); pointer-events: auto; }
+.clip-btn.rec { box-shadow: 0 0 0 2px #ff3d5e; color: #ff8aa0; animation: tutPulse 1s infinite; }

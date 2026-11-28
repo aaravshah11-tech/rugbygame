@@ -17,6 +17,7 @@ import { getProfile, update, useProfile } from '../state/store';
 import { MatchTip, TutorialOverlay, type TutState } from '../ui/tutorial';
 import type { TipId } from '../tutorial/steps';
 import { finishTutorial } from '../state/outcomes';
+import { clipsSupported, recordClip, shareClip } from '../online/clips';
 import type { CameraMode } from '../state/types';
 
 export interface MatchOutcome {
@@ -98,6 +99,10 @@ export function MatchScreen({
   const [tryBanner, setTryBanner] = useState<{ id: number; scorer: string; team: string; user: boolean } | null>(null);
   const [replay, setReplay] = useState(false);
   const [howTo, setHowTo] = useState(false);
+  // try clips: a "Save clip" button for a while after you score
+  const [clipBtn, setClipBtn] = useState(false);
+  const [clipState, setClipState] = useState<'idle' | 'rec' | 'saved'>('idle');
+  const clipTimer = useRef(0);
   const [tut, setTut] = useState<TutState | null>(null);
   // contextual tips: first 3 matches (or always in the tutorial mini match), each once
   const tipsOn = cfg.tips === 'all' || (cfg.tips !== 'off' && !cfg.drill && !cfg.challenge && !cfg.kickChallenge && profile.stats.matches < 3);
@@ -173,6 +178,12 @@ export function MatchScreen({
           setTimeout(() => setOutcome(onFinish ? onFinish(e.result) : { title: 'Full time', lines: [], coins: 0 }), 1800);
           break;
         case 'try': {
+          if (e.userScored && clipsSupported()) {
+            setClipBtn(true);
+            setClipState('idle');
+            clearTimeout(clipTimer.current);
+            clipTimer.current = window.setTimeout(() => setClipBtn(false), 20000);
+          }
           const id = ++commId.current;
           setTryBanner({ id, scorer: e.scorer, team: e.team, user: e.userScored });
           setComms([]);
@@ -392,6 +403,28 @@ export function MatchScreen({
               {tryBanner.scorer} · {tryBanner.team}
             </div>
           </div>
+        )}
+        {clipBtn && !outcome && (
+          <button
+            className={`clip-btn ${clipState === 'rec' ? 'rec' : ''}`}
+            onPointerDown={async (e) => {
+              e.stopPropagation();
+              const eng = engine.current;
+              if (!eng || clipState === 'rec') return;
+              // wait for the try replay to finish, then record our own
+              const go = async () => {
+                if (eng.replay) return void setTimeout(go, 300);
+                setClipState('rec');
+                const c = await recordClip(eng, { home: cfg.user.short, away: cfg.cpu.short, score: `${hud.userScore}-${hud.cpuScore}`, title: `${cfg.user.short} try v ${cfg.cpu.short}` });
+                setClipState(c ? 'saved' : 'idle');
+                if (c) void shareClip(c);
+                setTimeout(() => setClipBtn(false), 2500);
+              };
+              void go();
+            }}
+          >
+            {clipState === 'rec' ? '● Recording…' : clipState === 'saved' ? '✓ Clip saved' : '🎬 Save clip'}
+          </button>
         )}
         {replay && (
           <button className="replay-tag" onClick={() => engine.current?.skipReplay()}>
@@ -760,6 +793,18 @@ export function MatchScreen({
                   }}
                 >
                   Simulate result
+                </button>
+              )}
+              {engine.current?.lastTryClip && clipsSupported() && (
+                <button
+                  className="btn cyan"
+                  onClick={() => {
+                    pause(false);
+                    setClipBtn(true);
+                    setClipState('idle');
+                  }}
+                >
+                  Clip last try
                 </button>
               )}
               <button

@@ -125,6 +125,7 @@ export function scoreTry(eng: MatchEngine, c: P) {
   eng.camFocus = c;
   eng.camModeT = 0;
   const clip = eng.history.slice(-96);
+  if (side === 0) eng.lastTryClip = eng.history.slice(-300);
   if (eng.cfg.drill) {
     eng.after(2, () => eng.drillNext());
     return;

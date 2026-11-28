@@ -9,6 +9,7 @@ import { SEASON } from '../config';
 import { Sheet, TopBar, useToast } from '../ui';
 import type { UTNav } from '../UTRoot';
 import { PackOpening } from './PackOpening';
+import { bump } from '../../online/achievements';
 
 /** What a pack can contain, worded from the config. */
 function oddsLines(d: PackDef): string[] {
@@ -53,6 +54,9 @@ export function Store({ nav }: { nav: UTNav }) {
 
   const open = (ids: string[]) => {
     const results = ids.map((id) => openPack(packDef(id)));
+    bump('packs', ids.length);
+    const walkouts = results.filter((r) => r.walkout).length;
+    if (walkouts) bump('walkouts', walkouts);
     updateUT((st) => {
       for (const id of ids) {
         const i = st.packs.indexOf(id);

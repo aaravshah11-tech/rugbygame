@@ -6,6 +6,7 @@ import './online.css';
 import { ClubBadge, TopBar } from '../ut/ui';
 import { connect, createProfile, EMOTES, friendsOnline, markRead, notificationText, sendEmote, unread, useOnline, addFriend, type Badge, type OnlineProfile } from './api';
 import { onlineConfigured } from './client';
+import { bump } from './achievements';
 import { Leaderboards } from './tabs/Leaderboards';
 import { ProfileTab } from './tabs/Profile';
 import { ChallengesTab } from './tabs/Challenges';
@@ -139,6 +140,7 @@ function FriendsPanel({ onOpen }: { onOpen: (id: string) => void }) {
                       setEmoteFor(null);
                       try {
                         await sendEmote(f.id, e);
+                        bump('emotes');
                         setMsg(`Sent ${e} to ${f.username}`);
                       } catch (er) {
                         setMsg((er as Error).message);

@@ -106,7 +106,7 @@ export function render(eng: MatchEngine, dt: number) {
   });
   if (rec) {
     eng.history.push(rec);
-    if (eng.history.length > 150) eng.history.shift();
+    if (eng.history.length > 300) eng.history.shift(); // 10 seconds at 30fps (replays + try clips)
   }
 
   // ball: sits in the carrier's hands, otherwise follows physics
@@ -210,6 +210,8 @@ export function render(eng: MatchEngine, dt: number) {
   const excite = Math.max(eng.exciteBoost, eng.phase === 'play' || rf ? clamp((Math.abs(bx) - 22) / 26, 0, 1) * 0.8 : 0.1);
   eng.stadium.update(eng.time, excite, eng.camera);
   eng.post.render();
+  // try clips: copy the frame straight after it's drawn
+  eng.afterRender?.();
 }
 
 // ---------------------------------------------------------------- replay

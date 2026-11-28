@@ -207,6 +207,14 @@ export class MatchEngine {
   clockScale = import.meta.env.DEV && new URLSearchParams(location.search).has('fast') ? 20 : 1;
   // replay: ring buffer of recent frames, sampled at 30Hz
   history: ReplayFrame[] = [];
+  /** the last 10 seconds when the user last scored (for "Save clip") */
+  lastTryClip: ReplayFrame[] | null = null;
+  /** called right after each frame is rendered (clip recording) */
+  afterRender: (() => void) | null = null;
+  /** the WebGL canvas */
+  get canvas(): HTMLCanvasElement {
+    return this.renderer.domElement;
+  }
   recordAcc = 0;
   replay: { frames: ReplayFrame[]; t: number; done: () => void } | null = null;
   tmpV = new THREE.Vector3();
