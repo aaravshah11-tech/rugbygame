@@ -1076,3 +1076,17 @@
     font-size: 28px;
   }
 }
+@media (max-width: 720px) {
+  .mm-hero-spons {
+    display: none;
+  }
+  .mm-hero:not(.focus) .ho-tag {
+    display: none;
+  }
+}
+.ho-tag {
+  max-width: calc(100% - 84px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
