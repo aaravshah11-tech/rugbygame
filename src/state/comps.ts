@@ -19,7 +19,7 @@ export interface CompState {
 }
 
 export const COMP_INFO: Record<CompKind, { title: string; accent: string; blurb: string; teams: string[] }> = {
-  six: { title: 'Nations', accent: 'Championship', blurb: 'Six nations, five rounds, one trophy.', teams: CHAMPIONSHIP_NATIONS },
+  six: { title: 'Six', accent: 'Nations', blurb: 'Six nations, five rounds, one trophy.', teams: CHAMPIONSHIP_NATIONS },
   league: {
     title: 'Nations',
     accent: 'League',

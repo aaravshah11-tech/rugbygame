@@ -65,7 +65,7 @@ export function UTRoot({ go, page: initial }: { go: Go; page?: string }) {
   const nav: UTNav = { go, page: (p) => setPage(p) };
   if (!s.started)
     return (
-      <div className="ut-root">
+      <div className="ut-root ut-gold">
         <Welcome
           onStart={(look) => {
             updateUT((st) => (st.club = { ...st.club, ...look }));
@@ -124,5 +124,5 @@ export function UTRoot({ go, page: initial }: { go: Go; page?: string }) {
     default:
       el = <Hub nav={nav} />;
   }
-  return <div className="ut-root">{el}</div>;
+  return <div className="ut-root ut-gold">{el}</div>;
 }

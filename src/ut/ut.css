@@ -266,3 +266,34 @@
 .utc-sil .sil-hair { fill: #07080c; }
 .utc.sp-icon .utc-sil .sil-skin { fill: #3c2d0c; }
 .utc.sp-icon .utc-sil .sil-hair { fill: #241a05; }
+
+/* ---------------------------------------------------------------- redesign: Ultimate Team in black and gold */
+.ut-root.ut-gold {
+  --neon: #e2bd62;
+  --neon-rgb: 226, 189, 98;
+  --neon-ink: #17120a;
+  background: radial-gradient(90% 60% at 50% -15%, rgba(226, 189, 98, 0.14), transparent 60%), radial-gradient(60% 50% at 110% 110%, rgba(226, 189, 98, 0.06), transparent 60%), #0a0908;
+}
+.ut-gold .ut-top {
+  border-bottom: 1px solid rgba(226, 189, 98, 0.14);
+}
+.ut-gold .ut-top h1 small {
+  color: #e2bd62;
+  letter-spacing: 0.22em;
+}
+.ut-gold .ut-btn.primary {
+  background: linear-gradient(180deg, #ecd08a, #d7ad4e);
+  color: #17120a;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.ut-gold .ut-tabs button.on {
+  background: #e2bd62;
+  color: #17120a;
+}
+.ut-gold .ut-panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+  border-color: rgba(226, 189, 98, 0.14);
+}
+.ut-gold .ut-coins {
+  border-color: rgba(226, 189, 98, 0.35);
+}

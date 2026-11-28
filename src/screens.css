@@ -739,3 +739,336 @@ table.t tr.me td:first-child {
 [data-motion='reduce'] .play-diagram .pd-run, [data-motion='reduce'] .play-diagram .pd-pass { animation: none; stroke-dashoffset: 0; opacity: 1; }
 .section-title { margin: 6px 0 10px; font-family: var(--font-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 18px; letter-spacing: 0.02em; display: flex; gap: 8px; align-items: baseline; }
 .section-title small { font-family: var(--font-body); font-style: normal; font-weight: 600; text-transform: none; font-size: 12px; }
+
+/* ---------------------------------------------------------------- redesign: Set Plays as a tactics board */
+.playbook-screen {
+  background: radial-gradient(90% 70% at 50% -10%, rgba(120, 150, 140, 0.14), transparent 60%), #0b0f0e;
+}
+.playbook-screen .play-card {
+  background: linear-gradient(180deg, #18211f, #121918);
+  border: 1px solid rgba(235, 240, 225, 0.1);
+  border-radius: 18px;
+  padding: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+}
+.playbook-screen .play-card.fav {
+  border-color: rgba(235, 240, 225, 0.35);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+}
+.playbook-screen .play-card h3 {
+  font-size: 20px;
+  color: #f2f2e8;
+}
+.play-diagram.chalk {
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(240, 240, 230, 0.08);
+}
+.play-diagram.chalk .pd-run {
+  stroke: rgba(245, 245, 235, 0.92);
+  stroke-width: 4;
+}
+.play-diagram.chalk .pd-pass {
+  stroke: rgba(245, 245, 235, 0.6);
+  stroke-width: 3;
+  stroke-dasharray: 9 9;
+}
+.play-diagram.chalk .pd-kick {
+  stroke: rgba(240, 210, 140, 0.9);
+}
+.pb-when {
+  color: #b8c7b5 !important;
+}
+.pb-foot {
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid rgba(235, 240, 225, 0.08);
+}
+.pb-practise {
+  min-height: 44px;
+  padding: 0 18px;
+}
+.pb-prog {
+  display: inline-flex;
+  gap: 4px;
+}
+.pb-prog i {
+  width: 18px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.pb-prog i.on {
+  background: #e9ecd8;
+}
+.pb-mastered {
+  font: 800 12px var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9fd8a5;
+}
+.pb-count {
+  font: 600 13px var(--font-body);
+  color: var(--muted);
+}
+.pb-count b {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 22px;
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------- redesign: competitions (Six Nations look) */
+.comp-strip {
+  display: flex;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.comp-strip i {
+  flex: 1;
+}
+.comp-six {
+  background: radial-gradient(90% 70% at 50% -20%, rgba(70, 90, 160, 0.22), transparent 60%), #080b14;
+}
+.six-pick .nation-btn {
+  min-height: 64px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--tc) 22%, #0f1424), #0d111d 70%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.fx-card {
+  position: relative;
+  width: 100%;
+  padding: 10px 12px 10px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #141b2c, #0d121e);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.fx-stadium {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 60%;
+  opacity: 0.9;
+}
+.fx-stadium svg {
+  width: 100%;
+  height: 100%;
+}
+.fx-round {
+  position: relative;
+  display: block;
+  font: 800 10px var(--font-body);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.fx-teams {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 6px 0 4px;
+}
+.fx-teams span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.fx-teams b {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 16px;
+}
+.fx-teams em {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  color: var(--muted);
+}
+.fx-venue {
+  position: relative;
+  font: 600 11px var(--font-body);
+  color: #c8d0e0;
+}
+.trophy3d {
+  position: relative;
+  perspective: 600px;
+  flex-shrink: 0;
+}
+.trophy3d-spin {
+  position: absolute;
+  inset: 0 0 10% 0;
+  transform-style: preserve-3d;
+  animation: trophySpin 9s linear infinite;
+}
+.trophy3d-spin svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: visible;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+}
+.trophy3d-floor {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: 0;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(226, 189, 98, 0.25), transparent);
+}
+@keyframes trophySpin {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+@media (max-height: 400px) {
+  .comp-hub .trophy3d {
+    width: 52px !important;
+    height: 64px !important;
+  }
+  .comp-hub .fx-card {
+    padding: 6px 10px;
+  }
+  .comp-hub .fx-teams {
+    margin: 2px 0;
+  }
+}
+
+/* ---------------------------------------------------------------- redesign: Quick Play matchday preview + VS card */
+.md-prev {
+  position: relative;
+  height: 74px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--s1), var(--s2));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.5s;
+}
+.md-prev svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.md-lamp {
+  fill: #3a4256;
+  transition: fill 0.4s;
+}
+.md-prev.lit .md-lamp {
+  fill: #fff6dc;
+}
+.md-prev.lit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(30% 50% at 11% 10%, rgba(255, 246, 220, 0.25), transparent), radial-gradient(30% 50% at 89% 10%, rgba(255, 246, 220, 0.25), transparent);
+}
+.md-prev.rain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(105deg, rgba(220, 230, 255, 0.18) 0 1px, transparent 1px 7px);
+  animation: mdRain 0.5s linear infinite;
+}
+@keyframes mdRain {
+  to {
+    background-position: -14px 20px;
+  }
+}
+.md-venue {
+  position: absolute;
+  left: 10px;
+  bottom: 6px;
+  font: 700 11px var(--font-body);
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.vs-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  background: #05070d;
+  animation: fadeIn 0.2s;
+}
+.vs-half {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 38%, #05070d), #05070d 80%);
+}
+.vs-half.h {
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+  animation: vsInL 0.5s var(--ease-out) both;
+}
+.vs-half.a {
+  clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%);
+  animation: vsInR 0.5s var(--ease-out) both;
+}
+.vs-half b {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 34px;
+  text-transform: uppercase;
+}
+.vs-half small {
+  font: 700 12px var(--font-body);
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.7);
+}
+.vs-mid {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: vsMid 0.45s 0.25s var(--ease-spring) both;
+}
+.vs-mid span {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 64px;
+  line-height: 1;
+}
+.vs-mid small {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font: 700 11px var(--font-body);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+@keyframes vsInL {
+  from {
+    transform: translateX(-40%);
+    opacity: 0;
+  }
+}
+@keyframes vsInR {
+  from {
+    transform: translateX(40%);
+    opacity: 0;
+  }
+}
+@keyframes vsMid {
+  from {
+    transform: translate(-50%, -50%) scale(1.8);
+    opacity: 0;
+  }
+}

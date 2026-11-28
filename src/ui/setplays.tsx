@@ -220,18 +220,28 @@ export const BUILTIN_DIAGRAMS: Record<string, PlayDiagramDef> = {
 };
 
 /** A small animated pitch diagram of a set play: passes dashed, runs as arrows. */
-export function PlayDiagram({ d, w = 220 }: { d: PlayDiagramDef; w?: number }) {
+/** chalk: tactics-board look (slate, chalk lines, arrowheads) */
+export function PlayDiagram({ d, w = 220, chalk = false }: { d: PlayDiagramDef; w?: number; chalk?: boolean }) {
   const at = (num: number) => {
     const r = d.runs.find((x) => x.num === num);
     return r ? { x: r.dx, z: r.dz } : START[num];
   };
   const pts = [9, ...d.passes];
   return (
-    <svg viewBox="-200 -230 560 420" width={w} height={(w * 420) / 560} className="play-diagram" aria-hidden>
-      <rect x={-200} y={-230} width={560} height={420} rx={18} fill="#2f6b2a" />
-      {Array.from({ length: 8 }, (_, i) => (
-        <rect key={i} x={-200} y={-230 + i * 52} width={560} height={26} fill="#2a6226" />
-      ))}
+    <svg viewBox="-200 -230 560 420" width={w} height={(w * 420) / 560} className={`play-diagram ${chalk ? 'chalk' : ''}`} aria-hidden>
+      {chalk && (
+        <defs>
+          <marker id="pd-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="rgba(245,245,235,0.9)" />
+          </marker>
+        </defs>
+      )}
+      <rect x={-200} y={-230} width={560} height={420} rx={18} fill={chalk ? '#1d2826' : '#2f6b2a'} />
+      {!chalk &&
+        Array.from({ length: 8 }, (_, i) => (
+          <rect key={i} x={-200} y={-230 + i * 52} width={560} height={26} fill="#2a6226" />
+        ))}
+      {chalk && [-120, 0, 120, 240].map((y) => <line key={y} x1={-200} x2={360} y1={y - 60} y2={y - 60} stroke="rgba(240,240,230,0.06)" strokeWidth={2} />)}
       <line x1={-200} x2={360} y1={0} y2={0} stroke="#fff" strokeDasharray="6 6" opacity={0.3} />
       <ellipse cx={0} cy={-2} rx={16} ry={12} fill="#14181f" opacity={0.75} />
       {Object.entries(START).map(([n, p]) => {
@@ -243,12 +253,12 @@ export function PlayDiagram({ d, w = 220 }: { d: PlayDiagramDef; w?: number }) {
       {d.runs.map((r, i) => {
         const a = toSvg(START[r.num]);
         const b = toSvg({ x: r.dx, z: r.dz });
-        return <path key={r.num} className="pd-run" style={{ animationDelay: `${0.4 + i * 0.3}s` }} d={`M${a.cx},${a.cy} Q${(a.cx + b.cx) / 2 + 20},${(a.cy + b.cy) / 2} ${b.cx},${b.cy}`} />;
+        return <path key={r.num} className="pd-run" markerEnd={chalk ? 'url(#pd-arrow)' : undefined} style={{ animationDelay: `${0.4 + i * 0.3}s` }} d={`M${a.cx},${a.cy} Q${(a.cx + b.cx) / 2 + 20},${(a.cy + b.cy) / 2} ${b.cx},${b.cy}`} />;
       })}
       {pts.slice(1).map((num, i) => {
         const a = toSvg(i === 0 ? START[9] : at(pts[i]));
         const b = toSvg(at(num));
-        return <line key={i} className="pd-pass" style={{ animationDelay: `${1 + i * 0.5}s` }} x1={a.cx} y1={a.cy} x2={b.cx} y2={b.cy} />;
+        return <line key={i} className="pd-pass" markerEnd={chalk ? 'url(#pd-arrow)' : undefined} style={{ animationDelay: `${1 + i * 0.5}s` }} x1={a.cx} y1={a.cy} x2={b.cx} y2={b.cy} />;
       })}
       {d.kick && (() => {
         const a = toSvg(at(pts[pts.length - 1]));
@@ -259,8 +269,8 @@ export function PlayDiagram({ d, w = 220 }: { d: PlayDiagramDef; w?: number }) {
         const b = toSvg({ x: r.dx, z: r.dz });
         return (
           <g key={r.num}>
-            <circle cx={b.cx} cy={b.cy} r={13} fill="#c4e65a" />
-            <text x={b.cx} y={b.cy + 5} textAnchor="middle" fontSize={14} fontWeight={900} fill="#0b0f1a">
+            <circle cx={b.cx} cy={b.cy} r={13} fill={chalk ? 'none' : '#c4e65a'} stroke={chalk ? 'rgba(245,245,235,0.9)' : 'none'} strokeWidth={2.5} />
+            <text x={b.cx} y={b.cy + 5} textAnchor="middle" fontSize={14} fontWeight={900} fill={chalk ? 'rgba(245,245,235,0.95)' : '#0b0f1a'}>
               {r.num}
             </text>
           </g>

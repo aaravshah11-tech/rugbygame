@@ -45,10 +45,16 @@ export function QuickMatch({ go }: { go: Go }) {
     else setAway(order[i]);
   };
 
+  const [tod, setTod] = useState<Tod>('auto');
+  const [vs, setVs] = useState(false);
   const start = () => {
     audio.click();
     update((x) => (x.lastQuick = { home, away }));
+    setVs(true);
+  };
+  const kickOff = () => {
     const base = buildMatch(nationTeam(home), nationTeam(away), true, p);
+    if (tod !== 'auto') base.timeOfDay = tod;
     // sevens: 7 a side, two short halves (3 min by default, adjustable)
     const cfg = sevens ? { ...base, sevens: true, halfMinutes: Math.min(base.halfMinutes, 3) } : base;
     go({ name: 'match', cfg, back: { name: 'quick' }, onFinish: (r) => finishQuick(cfg, r) });
@@ -72,6 +78,7 @@ export function QuickMatch({ go }: { go: Go }) {
 
   return (
     <div className="screen">
+      {vs && <VsScreen home={home} away={away} venue={stadiumFor(home).name} onDone={kickOff} />}
       <TopBar title="Quick" accent="Match" onBack={() => go({ name: 'menu' })} />
       <div className="row" style={{ flex: 1, minHeight: 0, alignItems: 'stretch' }}>
         <div className="scroll" style={{ flex: 1.4 }}>
@@ -135,6 +142,15 @@ export function QuickMatch({ go }: { go: Go }) {
                 value={p.settings.difficulty}
                 options={[{ v: 'easy', label: 'Easy' }, { v: 'medium', label: 'Med' }, { v: 'hard', label: 'Hard' }, { v: 'elite', label: 'Elite' }]}
                 onChange={(v) => update((x) => (x.settings.difficulty = v))}
+              />
+            </div>
+            <MatchdayPreview venue={stadiumFor(home).name} tod={tod} rain={p.settings.weather === 'rain'} />
+            <div>
+              <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Kick-off time</div>
+              <Seg<Tod>
+                value={tod}
+                options={[{ v: 'auto', label: 'Auto' }, { v: 'afternoon', label: 'Day' }, { v: 'golden', label: 'Sunset' }, { v: 'night', label: 'Night' }]}
+                onChange={setTod}
               />
             </div>
             <div>
@@ -228,6 +244,71 @@ function TeamShowcase({ id, side, onSwipe }: { id: string; side: 'home' | 'away'
         <button aria-label="Previous team" onClick={() => onSwipe(-1)}>‹</button>
         <span>swipe</span>
         <button aria-label="Next team" onClick={() => onSwipe(1)}>›</button>
+      </div>
+    </div>
+  );
+}
+
+type Tod = 'auto' | 'afternoon' | 'golden' | 'night';
+const SKY: Record<Tod, [string, string]> = {
+  auto: ['#2b3d63', '#121a2c'],
+  afternoon: ['#7fb2e6', '#cfe3f2'],
+  golden: ['#e48b4f', '#f6c48a'],
+  night: ['#060913', '#16213d'],
+};
+
+/** A small live preview of the matchday: sky for the time, floodlights, rain. */
+function MatchdayPreview({ venue, tod, rain }: { venue: string; tod: Tod; rain: boolean }) {
+  const [a, b] = SKY[tod];
+  const lit = tod === 'night' || tod === 'golden' || tod === 'auto';
+  return (
+    <div className={`md-prev ${rain ? 'rain' : ''} ${lit ? 'lit' : ''}`} style={{ '--s1': a, '--s2': b } as React.CSSProperties}>
+      <svg viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden>
+        <path d="M0 90 L0 52 Q75 30 150 28 Q225 30 300 52 L300 90 Z" fill="#0b1220" opacity="0.92" />
+        <path d="M18 90 L24 58 Q90 42 150 41 Q210 42 276 58 L282 90 Z" fill="#111b2e" />
+        <path d="M40 90 Q150 70 260 90 Z" fill="#2c6a35" />
+        {[34, 98, 202, 266].map((x) => (
+          <g key={x}>
+            <line x1={x} x2={x} y1="10" y2="44" stroke="#2a3346" strokeWidth="2" />
+            <rect x={x - 9} y="6" width="18" height="6" rx="1" className="md-lamp" />
+          </g>
+        ))}
+      </svg>
+      <span className="md-venue">{venue}</span>
+    </div>
+  );
+}
+
+/** Broadcast-style VS card before kick-off (tap to skip). */
+function VsScreen({ home, away, venue, onDone }: { home: string; away: string; venue: string; onDone: () => void }) {
+  const H = nationById(home);
+  const A = nationById(away);
+  const done = useRef(false);
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    onDone();
+  };
+  useEffect(() => {
+    audio.slam(0.25);
+    const t = setTimeout(finish, 2200);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="vs-screen" onPointerDown={finish} role="button" aria-label="Kick off">
+      <div className="vs-half h" style={{ '--c': H.kit.primary } as React.CSSProperties}>
+        <TeamLogo id={home} size={110} />
+        <b>{H.name}</b>
+        <small>OVR {nationOvr(home)}</small>
+      </div>
+      <div className="vs-mid">
+        <span>VS</span>
+        <small>{venue}</small>
+      </div>
+      <div className="vs-half a" style={{ '--c': A.kit.primary } as React.CSSProperties}>
+        <TeamLogo id={away} size={110} />
+        <b>{A.name}</b>
+        <small>OVR {nationOvr(away)}</small>
       </div>
     </div>
   );

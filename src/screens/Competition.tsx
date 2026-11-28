@@ -10,6 +10,45 @@ import { COMP_INFO, compUserFixture, createComp, finishComp, type CompKind } fro
 import { finishCompMatch } from '../state/outcomes';
 import { FixtureRow, StandingsTable } from './Championship';
 import { audio } from '../util/audio';
+import { venueFor } from '../data/venues';
+
+/** The six nations' colours as a thin broadcast strip. */
+function NationsStrip({ teams }: { teams: string[] }) {
+  return (
+    <div className="comp-strip" aria-hidden>
+      {teams.map((id) => (
+        <i key={id} style={{ background: nationById(id).kit.primary }} />
+      ))}
+    </div>
+  );
+}
+
+/** The trophy on a slow turntable (CSS 3D, no WebGL needed). */
+export function Trophy3D({ size = 120, gold = true }: { size?: number; gold?: boolean }) {
+  return (
+    <div className="trophy3d" style={{ width: size, height: size * 1.25 }} aria-hidden>
+      <div className="trophy3d-spin">
+        {[0, 60, 120].map((r) => (
+          <svg key={r} viewBox="0 0 100 125" style={{ transform: `rotateY(${r}deg)` }}>
+            <defs>
+              <linearGradient id={`tg${r}`} x1="0" x2="1">
+                <stop offset="0" stopColor={gold ? '#8a6a2a' : '#7c8796'} />
+                <stop offset="0.45" stopColor={gold ? '#f1d892' : '#eef2f8'} />
+                <stop offset="1" stopColor={gold ? '#9b7630' : '#8994a3'} />
+              </linearGradient>
+            </defs>
+            <path d="M28 8h44v22c0 14-10 26-22 26S28 44 28 30z" fill={`url(#tg${r})`} />
+            <path d="M28 14H16c0 14 6 22 14 24M72 14h12c0 14-6 22-14 24" stroke={`url(#tg${r})`} strokeWidth="5" fill="none" />
+            <path d="M44 56h12v22H44z" fill={`url(#tg${r})`} />
+            <path d="M32 78h36l4 14H28z" fill={`url(#tg${r})`} />
+            <rect x="24" y="92" width="52" height="16" rx="2" fill="#1d1a16" stroke={`url(#tg${r})`} strokeWidth="2" />
+          </svg>
+        ))}
+      </div>
+      <span className="trophy3d-floor" />
+    </div>
+  );
+}
 
 const STAGE_LABEL: Record<string, string> = { SF: 'SEMI-FINALS', Final: 'FINAL', FW: 'FINALS WEEKEND (2nd v 2nd … 6th v 6th)' };
 
@@ -25,13 +64,15 @@ export function Competition({ go, kind }: { go: Go; kind: CompKind }) {
     return (
       <div className="screen">
         <TopBar title={info.title} accent={info.accent} onBack={() => go({ name: 'menu' })} />
+        {kind === 'six' && <NationsStrip teams={info.teams} />}
         <p className="muted italic" style={{ margin: 0 }}>{info.blurb} Pick your team.</p>
         <div className="scroll">
-          <div className="nation-grid">
+          <div className={`nation-grid ${kind === 'six' ? 'six-pick' : ''}`}>
             {info.teams.map((id) => (
               <button
                 key={id}
                 className="nation-btn"
+                style={{ '--tc': nationById(id).kit.primary } as React.CSSProperties}
                 onClick={() => {
                   audio.click();
                   update((x) => (x.comps[kind] = createComp(kind, id)));
@@ -83,7 +124,7 @@ export function Competition({ go, kind }: { go: Go; kind: CompKind }) {
   const tabs = [...c.groups.map((g, i) => ({ id: `table${i}`, label: c.groups.length > 1 ? g.name : 'Table' })), { id: 'fixtures', label: 'Fixtures' }];
 
   return (
-    <div className="screen">
+    <div className={`screen comp-hub comp-${kind}`}>
       <TopBar
         title={`${info.title} ${info.accent}`}
         accent={stageText}
@@ -94,6 +135,7 @@ export function Competition({ go, kind }: { go: Go; kind: CompKind }) {
           </button>
         }
       />
+      {kind === 'six' && <NationsStrip teams={info.teams} />}
       <div className="row" style={{ flex: 1, minHeight: 0, alignItems: 'stretch' }}>
         <div className="card" style={{ flex: 1.3, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <div className="tabs">
@@ -138,7 +180,7 @@ export function Competition({ go, kind }: { go: Go; kind: CompKind }) {
         <div className="card" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center', textAlign: 'center', justifyContent: 'center' }}>
           {c.stage === 'done' ? (
             <>
-              <div className="trophy">🏆</div>
+              <Trophy3D size={110} />
               <h2>{c.champion === c.user ? 'Champions!' : `${nationById(c.champion!).name} win`}</h2>
               <button className="btn primary" onClick={() => update((x) => (x.comps[kind] = null))}>
                 Play again
@@ -154,13 +196,39 @@ export function Competition({ go, kind }: { go: Go; kind: CompKind }) {
             </>
           ) : (
             <>
-              <TeamLogo id={c.user} size={56} />
-              <h3>{nationById(c.user).name}</h3>
-              {next && (
-                <p className="muted">
-                  {next.stage.startsWith('R') ? `Round ${next.stage.slice(1)}` : next.stage === 'SF' ? 'Semi-final' : next.stage === 'FW' ? 'Finals weekend' : 'Final'} ·{' '}
-                  {next.home === c.user ? 'Home' : 'Away'} v {nationById(next.home === c.user ? next.away : next.home).name}
-                </p>
+              <Trophy3D size={84} />
+              {next ? (
+                <div className="fx-card">
+                  <div className="fx-stadium" aria-hidden>
+                    <svg viewBox="0 0 200 60" preserveAspectRatio="none">
+                      <path d="M0 60 L0 34 Q40 14 100 12 Q160 14 200 34 L200 60 Z" fill="rgba(255,255,255,0.05)" />
+                      <path d="M10 60 L14 38 Q60 24 100 23 Q140 24 186 38 L190 60 Z" fill="rgba(255,255,255,0.05)" />
+                      {[22, 62, 138, 178].map((x) => (
+                        <g key={x}>
+                          <line x1={x} x2={x} y1="6" y2="30" stroke="rgba(255,255,255,0.2)" />
+                          <rect x={x - 6} y="2" width="12" height="5" rx="1" fill="rgba(255,250,230,0.55)" />
+                        </g>
+                      ))}
+                    </svg>
+                  </div>
+                  <small className="fx-round">
+                    {next.stage.startsWith('R') ? `Round ${next.stage.slice(1)}` : next.stage === 'SF' ? 'Semi-final' : next.stage === 'FW' ? 'Finals weekend' : 'Final'}
+                  </small>
+                  <div className="fx-teams">
+                    <span>
+                      <TeamLogo id={next.home} size={40} />
+                      <b>{nationById(next.home).short}</b>
+                    </span>
+                    <em>v</em>
+                    <span>
+                      <TeamLogo id={next.away} size={40} />
+                      <b>{nationById(next.away).short}</b>
+                    </span>
+                  </div>
+                  <small className="fx-venue">{venueFor(next.home).name}</small>
+                </div>
+              ) : (
+                <h3>{nationById(c.user).name}</h3>
               )}
               <button className="btn primary" style={{ minHeight: 54, fontSize: 19, width: '100%' }} disabled={!next} onClick={play}>
                 Play match
