@@ -90,6 +90,8 @@ const flipResult = (r: EngineResult): EngineResult => ({
 
 export class LiveMatch {
   view: LiveView;
+  /** debug: snapshot tick, buffer size, lost snapshots (guest), resyncs */
+  dbg = { tick: 0, buffer: 0, lost: 0, got: 0 };
   private subs = new Set<() => void>();
   constructor(
     public link: LiveLink,
@@ -126,6 +128,7 @@ export class LiveMatch {
   }
 
   attach(eng: MatchEngine, emit: (e: EngineEvent) => void): () => void {
+    if (import.meta.env.DEV) Object.assign(window, { __live: this });
     return this.role === 'host' ? this.attachHost(eng) : this.attachGuest(eng, emit);
   }
 
@@ -195,6 +198,7 @@ export class LiveMatch {
       const fr: ReplayFrame | null = eng.netOut;
       const b = eng.ball;
       f[0] = ++seq;
+      this.dbg.tick = seq;
       f[1] = b.x;
       f[2] = b.y;
       f[3] = b.z;
@@ -279,9 +283,13 @@ export class LiveMatch {
     link.onBin = (b) => {
       const f = new Float32Array(b);
       if (f[0] <= lastSeq) return; // late / out of order
+      if (lastSeq && f[0] > lastSeq + 1) this.dbg.lost += f[0] - lastSeq - 1;
+      this.dbg.got++;
+      this.dbg.tick = f[0];
       lastSeq = f[0];
       snaps.push({ at: performance.now(), f });
       if (snaps.length > 12) snaps.shift();
+      this.dbg.buffer = snaps.length;
     };
     link.onMsg = (m: Msg) => {
       if (m.k === 'emo') this.set({ emote: { e: String(m.e), at: performance.now(), mine: false } });

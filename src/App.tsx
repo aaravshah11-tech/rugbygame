@@ -14,6 +14,8 @@ import { OnlineHub } from './online/Hub';
 import { OnlineOverlay } from './online/Overlay';
 import { installOnlineHooks } from './online/hooks';
 import { setActivity } from './online/api';
+import { DebugOverlay } from './ui/DebugOverlay';
+const DEBUG = import.meta.env.DEV && new URLSearchParams(location.search).has('debug');
 installOnlineHooks();
 import './online/online.css';
 import { Settings } from './screens/Settings';
@@ -183,6 +185,7 @@ export function App() {
     <DeviceGate>
       {screen}
       <OnlineOverlay inMatch={route.name === 'match' || route.name === 'tutorial'} />
+      {DEBUG && <DebugOverlay />}
     </DeviceGate>
   );
 }

@@ -36,6 +36,10 @@ export class LiveLink {
   transport: Transport = 'connecting';
   /** ms round trip, smoothed */
   rtt = 0;
+  /** debug stats: rtt jitter (ms), messages in/out */
+  jitter = 0;
+  sent = 0;
+  recvd = 0;
   lastHeard = 0;
   peerHere = false;
   closed = false;
@@ -179,10 +183,13 @@ export class LiveLink {
 
   // ---------------------------------------------------------------- game traffic
   private recv(m: Msg) {
+    if (import.meta.env.DEV && (window as unknown as { __netcut?: boolean }).__netcut) return;
+    this.recvd++;
     this.lastHeard = performance.now();
     if (m.k === 'ping') return this.send({ k: 'pong', t: m.t });
     if (m.k === 'pong') {
       const d = performance.now() - (m.t as number);
+      if (this.rtt) this.jitter = this.jitter * 0.8 + Math.abs(d - this.rtt) * 0.2;
       this.rtt = this.rtt ? this.rtt * 0.7 + d * 0.3 : d;
       return this.onChange();
     }
@@ -190,18 +197,56 @@ export class LiveLink {
     this.onMsg(m);
   }
   private recvBin(b: ArrayBuffer) {
+    if (import.meta.env.DEV && (window as unknown as { __netcut?: boolean }).__netcut) return;
+    this.recvd++;
     this.lastHeard = performance.now();
     this.onBin(b);
   }
 
+  /** dev: ?netsim=latency,jitter,loss% adds a fake bad network to everything this phone sends */
+  private sim = (() => {
+    if (!import.meta.env.DEV) return null;
+    const q = new URLSearchParams(location.search).get('netsim');
+    if (!q) return null;
+    const [lat, jit, loss] = q.split(',').map(Number);
+    return { lat: lat || 0, jit: jit || 0, loss: (loss || 0) / 100 };
+  })();
+  private relDue = 0;
+  private out(f: () => void, reliable: boolean) {
+    this.sent++;
+    const w = window as unknown as { __netcut?: boolean };
+    if (import.meta.env.DEV && w.__netcut) return;
+    const sim = this.sim;
+    if (!sim) return f();
+    // lost packets: unreliable ones vanish; reliable ones arrive a round trip later (a resend)
+    const lost = Math.random() < sim.loss;
+    if (lost && !reliable) return;
+    let d = sim.lat / 2 + Math.random() * sim.jit + (lost ? sim.lat : 0);
+    // a reliable channel never reorders: each message waits for the one before it
+    if (reliable) {
+      const now = performance.now();
+      d = Math.max(d, this.relDue - now);
+      this.relDue = now + d;
+    }
+    setTimeout(f, d);
+  }
+
   /** reliable message */
   send(m: Msg) {
+    if (this.closed) return;
+    this.out(() => this.sendNow(m), true);
+  }
+  private sendNow(m: Msg) {
     if (this.closed) return;
     if (this.transport === 'p2p' && this.r?.readyState === 'open') this.r.send(JSON.stringify(m));
     else void this.ch?.send({ type: 'broadcast', event: 'g', payload: m });
   }
   /** fast, droppable message (snapshots, joystick). Over the relay it is rate-limited by the caller. */
   sendFast(m: Msg | ArrayBuffer) {
+    if (this.closed) return;
+    this.out(() => this.sendFastNow(m), false);
+  }
+  private sendFastNow(m: Msg | ArrayBuffer) {
     if (this.closed) return;
     if (this.transport === 'p2p' && this.u?.readyState === 'open') {
       if (m instanceof ArrayBuffer) this.u.send(m);
