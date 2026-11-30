@@ -453,6 +453,24 @@ export class LiveMatch {
           case 'scrumPush':
             r = { t: 'push' };
             break;
+          case 'catch':
+            r = { t: 'catch' };
+            break;
+          case 'addPlayer':
+            r = { t: 'addPlayer' };
+            break;
+          case 'ruckContest':
+            r = { t: 'ruckContest' };
+            break;
+          case 'ruckFan':
+            r = { t: 'ruckFan' };
+            break;
+          case 'pickGo':
+            r = { t: 'pickGo' };
+            break;
+          case 'diveTry':
+            r = { t: 'diveTry' };
+            break;
         }
         if (r) link.send({ k: 'act', a: r });
       }

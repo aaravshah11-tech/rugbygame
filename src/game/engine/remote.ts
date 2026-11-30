@@ -17,7 +17,13 @@ export type RemoteAction =
   | { t: 'dive' }
   | { t: 'switch' }
   | { t: 'push' }
-  | { t: 'kickq'; id: number; q: number };
+  | { t: 'kickq'; id: number; q: number }
+  | { t: 'catch' }
+  | { t: 'addPlayer' }
+  | { t: 'ruckContest' }
+  | { t: 'ruckFan' }
+  | { t: 'pickGo' }
+  | { t: 'diveTry' };
 
 export interface RemoteInput {
   /** world-space joystick, length 0..1 */
@@ -33,9 +39,14 @@ export interface RemoteState {
   actions: RemoteAction[];
   /** a goal kick waiting for the guest's timing tap */
   kick: { id: number; p: number; resolve: (q: number) => void } | null;
+  /** last CATCH press (engine time) */
+  catchT: number;
+  /** the guest at the current ruck: contest strength (0..1) or fan out */
+  ruckContest: number;
+  ruckFan: boolean;
 }
 
-export const newRemote = (): RemoteState => ({ inp: { mx: 0, mz: 0, sprint: false, tackle: false }, p: null, actions: [], kick: null });
+export const newRemote = (): RemoteState => ({ inp: { mx: 0, mz: 0, sprint: false, tackle: false }, p: null, actions: [], kick: null, catchT: -9, ruckContest: 0, ruckFan: false });
 
 /** Pick the side-1 player the guest controls: the carrier, the pass target, or the best defender. */
 export function remoteControl(eng: MatchEngine) {
@@ -114,6 +125,31 @@ export function remoteActions(eng: MatchEngine) {
       case 'push':
         if (eng.scrum && eng.scrum.stage === 'push') eng.scrum.cpu = Math.min(3.2, eng.scrum.cpu + 0.42);
         if (eng.maul) eng.maul.cpuPush = Math.min(3.4, eng.maul.cpuPush + 0.12);
+        break;
+      case 'catch':
+        r.catchT = eng.time;
+        break;
+      case 'addPlayer':
+        if (eng.ruck) eng.addToRuck(1);
+        break;
+      case 'ruckContest':
+        if (eng.ruck && eng.ruck.att === 0 && !r.ruckFan) {
+          if (r.ruckContest === 0) eng.addToRuck(1); // a jackal goes in over the ball
+          r.ruckContest = Math.min(1, r.ruckContest + 0.09);
+        }
+        break;
+      case 'ruckFan':
+        if (eng.ruck && eng.ruck.att === 0 && r.ruckContest === 0) r.ruckFan = true;
+        break;
+      case 'pickGo':
+        if (hasBall && eng.atBaseT >= 0) eng.pickAndGo(c!);
+        break;
+      case 'diveTry':
+        if (hasBall && live && c!.diveT <= 0) {
+          c!.diveT = 0.55;
+          c!.vx = dirOf(c!.side) * 8.5;
+          c!.fx = 'dive';
+        }
         break;
       case 'kickq':
         if (r.kick && r.kick.id === a.id) {

@@ -108,7 +108,7 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
   let tx = target.x + target.vx * T + d * Math.min(1.2, run * 0.15);
   let tz = target.z + target.vz * T;
   let err = (1 - passer.r.passing / 100) * (long ? 1.8 : 0.9);
-  if (passer.side === 0) err *= CFG.difficulty.userPassError[eng.cfg.difficulty];
+  if (passer.side === 0 || eng.cfg.live) err *= CFG.difficulty.userPassError[eng.cfg.difficulty];
   tx += rand.range(-err, err) * 0.5;
   // A pass always travels slightly backwards: aim at the receiver's line, never in front of the passer.
   if ((tx - passer.x) * d > -0.3) tx = passer.x - d * 0.3;
@@ -182,7 +182,7 @@ export function updatePass(eng: MatchEngine, dt: number) {
     return;
   }
   const pressure = eng.nearestOpponent(recv, 2) ? 0.06 : 0;
-  let pc = (recv.side === 0 ? 0.985 : 0.96) + (recv.r.handling - 75) / 400 - (f.long ? 0.02 : 0) - pressure * 0.5;
+  let pc = (recv.side === 0 || eng.cfg.live ? 0.985 : 0.96) + (recv.r.handling - 75) / 400 - (f.long ? 0.02 : 0) - pressure * 0.5;
   if (recv.side === 0) pc += eng.userAssist();
   if (rand.chance(clamp(pc, 0.7, 0.995)) || eng.cfg.drill === 'passing') {
     if (recv.side === 0) eng.stats.passes++;
@@ -569,32 +569,39 @@ export function updateBallPhysics(eng: MatchEngine, dt: number) {
   }
   // catch / gather
   // a timed swipe/CATCH = your player leaps: higher and further reach, and he wins the contest
-  const leap = b.state === 'air' && eng.time - eng.catchPressT < 0.5;
+  const leap0 = b.state === 'air' && eng.time - eng.catchPressT < 0.5;
+  // live: the guest's CATCH works exactly like the host's
+  const leap1 = !!eng.remote && b.state === 'air' && eng.time - eng.remote.catchT < 0.5;
+  const leap = leap0 || leap1;
+  const leaps = (p: P) => (p.side === 0 ? leap0 : leap1);
   const catchH = b.state === 'ground' ? 0.6 : leap ? 3.3 : 2.6;
   if (b.y > catchH) return;
   let best: P | null = null;
   let bd = 1.3;
   for (const p of eng.players) {
     if (p.state !== 'free' || p.catchCD > 0) continue;
-    const d = dist(p.x, p.z, b.x, b.z) - (leap && p.side === 0 ? 0.9 : 0);
+    const d = dist(p.x, p.z, b.x, b.z) - (leaps(p) ? 0.9 : 0);
     if (d < bd) {
       bd = d;
       best = p;
     }
   }
-  if (best && leap && best.side === 0) {
+  if (best && leaps(best)) {
     best.fx = 'catch';
-    if (b.kicker && b.kicker.side !== 0) eng.pop('TAKEN IN THE AIR!', 'good');
-    else eng.pop('CONTESTED — WON!', 'good');
+    if (best.side === 0) {
+      if (b.kicker && b.kicker.side !== 0) eng.pop('TAKEN IN THE AIR!', 'good');
+      else eng.pop('CONTESTED — WON!', 'good');
+    }
   }
   if (!best) return;
   const p = best;
   if (b.state === 'air') {
     let pc = 0.92 + (p.r.handling - 70) / 250;
-    if (p.side === 0) {
-      pc += eng.userAssist();
+    const human = p.side === 0 || !!eng.remote;
+    if (human) {
+      if (p.side === 0) pc += eng.userAssist();
       // CATCH timing: a press in the last moment = clean take, mashing early = fumble risk.
-      const since = eng.time - eng.catchPressT;
+      const since = eng.time - (p.side === 0 ? eng.catchPressT : eng.remote!.catchT);
       if (since < 0.45) pc = 0.995;
       else if (since < 1.2) pc -= 0.06;
     }

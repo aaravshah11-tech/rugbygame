@@ -85,9 +85,11 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
   if (c.sidestepT > 0) p -= 0.2 * (c.r.pace / 90);
   p += eng.cfg.live ? 0 : t.side === 0 ? eng.userAssist() + 0.08 : -eng.userAssist() - 0.12;
   // Sprinting carriers are harder to bring down.
-  if (c.side === 0 && Math.hypot(c.vx, c.vz) > 6.2) p -= 0.08;
+  const human = c.side === 0 || (eng.cfg.live && c === eng.remote?.p);
+  if (human && Math.hypot(c.vx, c.vz) > 6.2) p -= 0.08;
   // Automatic fend: strong carriers driving through contact can bump tacklers off.
   if (c.side === 0 && c === eng.controlled && Math.hypot(eng.input.moveX, eng.input.moveY) > 0.5) p -= Math.max(0, (c.r.strength - t.r.strength) / 160);
+  if (eng.remote && c === eng.remote.p && Math.hypot(eng.remote.inp.mx, eng.remote.inp.mz) > 0.5) p -= Math.max(0, (c.r.strength - t.r.strength) / 160);
   p = clamp(p, 0.15, 0.95);
   if (rand.chance(p)) {
     eng.tackleMade(t, c);

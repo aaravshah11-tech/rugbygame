@@ -702,12 +702,13 @@ export class MatchEngine {
     this.render(this.paused ? 0 : sdt);
   }
 
-  catchPrompt(): boolean {
+  catchPrompt(side: Side = 0): boolean {
     const b = this.ball;
-    if (b.state !== 'air' || b.vy > 0 || b.y > 9 || b.kicker?.side === 0 && b.kicker === this.controlled) return false;
+    const mine = side === 0 ? this.controlled : this.remote?.p;
+    if (b.state !== 'air' || b.vy > 0 || b.y > 9 || (b.kicker?.side === side && b.kicker === mine)) return false;
     const land = this.predictLanding();
     if (!land) return false;
-    return this.teams[0].some((p) => p.state === 'free' && dist(p.x, p.z, land.x, land.z) < 3.5);
+    return this.teams[side].some((p) => p.state === 'free' && dist(p.x, p.z, land.x, land.z) < 3.5);
   }
 
   windHud() {
@@ -858,8 +859,8 @@ export class MatchEngine {
       controlledNum: c ? c.num : 0,
       stamina: c ? c.stamina : 1,
       ruck: this.ruck ? (this.ruck.att === 1 ? 'attack' : 'defend') : null,
-      ruckDef: 'none',
-      ruckBall: null,
+      ruckDef: this.remote?.ruckFan ? 'fan' : this.remote && this.remote.ruckContest > 0 ? 'contest' : 'none',
+      ruckBall: this.ruck ? this.ruckBall(this.ruck) : null,
       canDrop: false,
       nearDef: !!(hasBall && this.nearestOpponent(c!, 3.2)),
       offload: false,
@@ -867,10 +868,10 @@ export class MatchEngine {
       maulDefend: !!(this.maul && this.maul.att === 0),
       kickoffAim: false,
       chargePrompt: null,
-      canDiveTry: false,
+      canDiveTry: !!(hasBall && FIELD.tryX - c!.x * dirOf(1) < 6 && FIELD.tryX - c!.x * dirOf(1) > 0),
       atBase: !!(c && this.atBaseT >= 0 && this.ball.carrier === c && this.phase === 'play'),
       nineWait: false,
-      catchPrompt: false,
+      catchPrompt: this.catchPrompt(1),
       advantage: h.advantage === 'user' ? 'cpu' : h.advantage === 'cpu' ? 'user' : null,
       call: null,
       isNine: !!(c && c.num === 9),
@@ -915,8 +916,8 @@ export class MatchEngine {
   }
 
   /** ADD PLAYER at a ruck: bind the nearest free team-mate in. */
-  addToRuck() {
-    return SetPieces.addToRuck(this);
+  addToRuck(side: Side = 0) {
+    return SetPieces.addToRuck(this, side);
   }
 
   /** How the ball is coming: quick (green), slow (amber) or turnover danger (red). */

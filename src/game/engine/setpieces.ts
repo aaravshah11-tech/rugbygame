@@ -13,21 +13,22 @@ import { G, dirOf, dist, line, other } from './shared';
 import type { P, Side } from './shared';
 
 /** ADD PLAYER at a ruck: bind the nearest free team-mate in. */
-export function addToRuck(eng: MatchEngine) {
+export function addToRuck(eng: MatchEngine, side: Side = 0) {
   const r = eng.ruck;
   if (!r) return;
-  const mine = r.att === 0 ? r.addAtt : r.addDef;
+  const attacking = r.att === side;
+  const mine = attacking ? r.addAtt : r.addDef;
   if (mine >= 2) return;
   const d = dirOf(r.att);
-  const cand = eng.teams[0]
-    .filter((p) => p.state === 'free' && p.num !== 9 && p !== eng.controlled)
+  const cand = eng.teams[side]
+    .filter((p) => p.state === 'free' && p.num !== 9 && p !== eng.controlled && p !== eng.remote?.p)
     .sort((p, q) => dist(p.x, p.z, r.x, r.z) - dist(q.x, q.z, r.x, r.z))[0];
   if (!cand) return;
   cand.state = 'bound';
-  cand.tx = r.x + (r.att === 0 ? -d : d) * (1.6 + mine * 0.6);
+  cand.tx = r.x + (attacking ? -d : d) * (1.6 + mine * 0.6);
   cand.tz = r.z + (mine ? 0.5 : -0.5);
   cand.urgency = 1;
-  if (r.att === 0) r.addAtt++;
+  if (attacking) r.addAtt++;
   else r.addDef++;
   audio.thud(0.4);
   haptic('light');
@@ -422,7 +423,7 @@ export function resolveRuck(eng: MatchEngine) {
   const att = r.att;
   const def = other(att);
   let pTurn = 0.06;
-  if (def === 1) pTurn += CFG.difficulty.cpuRuckSteal[eng.cfg.difficulty];
+  if (def === 1 && !eng.cfg.live) pTurn += CFG.difficulty.cpuRuckSteal[eng.cfg.difficulty];
   // ADD PLAYER: attackers secure the ball, defenders committing make a steal likelier
   if (att === 0) pTurn *= Math.pow(0.45, r.addAtt);
   else pTurn = Math.min(0.55, pTurn + r.addDef * 0.16);
@@ -438,6 +439,23 @@ export function resolveRuck(eng: MatchEngine) {
         return;
       }
     }
+  }
+  // live: the guest defending the host's ruck contests or fans out exactly like the host does
+  const rm = eng.remote;
+  if (att === 0 && rm) {
+    if (rm.ruckFan) pTurn = 0;
+    else if (rm.ruckContest > 0) {
+      pTurn = Math.min(0.6, pTurn + rm.ruckContest * 0.32);
+      if (rand.chance(rm.ruckContest * 0.22)) {
+        rm.ruckContest = 0;
+        eng.whistle();
+        eng.say('Hands in the ruck!', 'good', `Penalty ${eng.teamShort(0)}`);
+        eng.stoppage(() => eng.awardPenalty(0, r.x, r.z));
+        return;
+      }
+    }
+    rm.ruckContest = 0;
+    rm.ruckFan = false;
   }
   if (att === 0 && q !== null) pTurn = q > 0.7 ? 0.01 : q < 0.3 ? pTurn + 0.12 : pTurn;
   if (att === 1 && q !== null) pTurn = q > 0.7 ? 0.38 : q < 0.3 ? 0.03 : pTurn;

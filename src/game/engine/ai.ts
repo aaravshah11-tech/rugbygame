@@ -27,7 +27,7 @@ export function maxSpeed(eng: MatchEngine, p: P) {
   if (eng.ball.carrier === p) s *= R.carrierMult;
   // Tired legs: below half stamina players lose some pace.
   s *= R.tiredFloor + (1 - R.tiredFloor) * Math.min(1, p.stamina * 2);
-  if (p === eng.controlled && p.side === 0) s *= R.userMult;
+  if ((p === eng.controlled && p.side === 0) || (eng.remote && p === eng.remote.p)) s *= R.userMult;
   return s;
 }
 
@@ -345,11 +345,16 @@ export function updateAI(eng: MatchEngine, dt: number) {
     const reach = CFG.tackle.userHold[eng.cfg.difficulty];
     if (dist(uc.x, uc.z, carrier.x, carrier.z) <= reach) eng.attemptTackle(uc, carrier, false);
   }
+  // live: the guest's player tackles like the host's: hold TACKLE, same reach
+  const rp = eng.remote?.p;
+  if (rp && carrier && eng.phase === 'play' && eng.atBaseT < 0 && eng.remote!.inp.tackle && rp.side !== carrier.side && rp.state === 'free' && rp.tackleCD <= 0) {
+    if (dist(rp.x, rp.z, carrier.x, carrier.z) <= CFG.tackle.userHold[eng.cfg.difficulty]) eng.attemptTackle(rp, carrier, false);
+  }
   // CPU tackles (the user's controlled defender only tackles when the button is pressed)
   // The ball at the base of a ruck is still part of it: nobody may tackle the 9 until he plays it.
   if (carrier && eng.phase === 'play' && eng.atBaseT < 0) {
     for (const p of eng.teams[def]) {
-      if (p.state !== 'free' || p.tackleCD > 0 || p === eng.controlled) continue;
+      if (p.state !== 'free' || p.tackleCD > 0 || p === eng.controlled || p === rp) continue;
       const d = dist(p.x, p.z, carrier.x, carrier.z);
       // Only tackle from in front or the side, not by catching up from behind on a sprinter.
       const fromBehind = (carrier.x - p.x) * dirOf(carrier.side) > 0.4 && Math.hypot(carrier.vx, carrier.vz) > 5;
