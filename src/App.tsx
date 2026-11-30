@@ -15,7 +15,13 @@ import { OnlineOverlay } from './online/Overlay';
 import { installOnlineHooks } from './online/hooks';
 import { setActivity } from './online/api';
 import { DebugOverlay } from './ui/DebugOverlay';
-const DEBUG = import.meta.env.DEV && new URLSearchParams(location.search).has('debug');
+const DEBUG = (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) || (() => {
+  try {
+    return localStorage.getItem('tl-dev-overlay') === '1';
+  } catch {
+    return false;
+  }
+})();
 installOnlineHooks();
 import './online/online.css';
 import { Settings } from './screens/Settings';

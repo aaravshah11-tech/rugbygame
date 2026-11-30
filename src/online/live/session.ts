@@ -128,7 +128,7 @@ export class LiveMatch {
   }
 
   attach(eng: MatchEngine, emit: (e: EngineEvent) => void): () => void {
-    if (import.meta.env.DEV) Object.assign(window, { __live: this });
+    Object.assign(window, { __live: this });
     return this.role === 'host' ? this.attachHost(eng) : this.attachGuest(eng, emit);
   }
 

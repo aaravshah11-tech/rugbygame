@@ -206,7 +206,13 @@ export class MatchEngine {
   ended = false;
   resizeObs: ResizeObserver;
   /** Dev builds only: `?fast` runs the match clock 20x faster for testing. */
-  clockScale = import.meta.env.DEV && new URLSearchParams(location.search).has('fast') ? 20 : 1;
+  clockScale = (import.meta.env.DEV && new URLSearchParams(location.search).has('fast')) || (() => {
+    try {
+      return localStorage.getItem('tl-dev-fast') === '1';
+    } catch {
+      return false;
+    }
+  })() ? 20 : 1;
   // replay: ring buffer of recent frames, sampled at 30Hz
   history: ReplayFrame[] = [];
   /** the last 10 seconds when the user last scored (for "Save clip") */

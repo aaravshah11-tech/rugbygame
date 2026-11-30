@@ -6,6 +6,27 @@ import { cardPool } from '../ut/pool';
 import { newCard, updateUT, useUT } from '../ut/store';
 import { UTCard } from '../ut/Card';
 import { packName } from '../ut/progress';
+import { devRank, PASS_LEVELS, PASS_XP, TIERS, useRank } from '../online/rank';
+import { ACHIEVEMENTS } from '../online/achievements';
+import { getOnline } from '../online/api';
+import { PLAYBOOK } from '../screens/SetPlays';
+import { MASTER_AT } from '../state/mastery';
+
+const flag = (k: string) => {
+  try {
+    return localStorage.getItem(k) === '1';
+  } catch {
+    return false;
+  }
+};
+const setFlag = (k: string, on: boolean) => {
+  try {
+    if (on) localStorage.setItem(k, '1');
+    else localStorage.removeItem(k);
+  } catch {
+    /* private mode */
+  }
+};
 
 /**
  * Admin panel (owner only): opened by double-tapping the ball on the menu and entering the
@@ -75,6 +96,15 @@ function Admin({ onClose }: { onClose: () => void }) {
   const say = (m: string) => {
     setMsg(m);
     audio.coin();
+  };
+  const rank = useRank();
+  const on = getOnline();
+  const [, refresh] = useState(0);
+  const toggle = (k: string, label: string) => {
+    const v = !flag(k);
+    setFlag(k, v);
+    refresh((x) => x + 1);
+    say(`${label} ${v ? 'on' : 'off'} (reopen the game to apply)`);
   };
   const results = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -167,6 +197,90 @@ function Admin({ onClose }: { onClose: () => void }) {
           </button>
           <button className="btn ghost" onClick={() => (update((x) => (x.daily.pendingReward = 1000)), say('Daily reward ready to claim'))}>
             Daily reward ready
+          </button>
+        </div>
+        <h3 className="admin-h">Online · {on.me ? `${on.me.username} · code ${on.me.friend_code}` : on.status} · {rank.rp} RP · season {rank.season}</h3>
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          {TIERS.map((t) => (
+            <button key={t.id} className="btn ghost" onClick={() => (devRank({ rp: t.at + 10 }), say(`Rank set to ${t.id}`))}>
+              {t.id}
+            </button>
+          ))}
+          <button className="btn ghost" onClick={() => (devRank({ rp: rank.rp + 100 }), say('+100 RP'))}>
+            +100 RP
+          </button>
+          <button className="btn ghost" onClick={() => (devRank({ xp: PASS_LEVELS * PASS_XP }), say('Online season pass maxed: claim in Season'))}>
+            Max online pass
+          </button>
+          <button className="btn ghost" onClick={() => (devRank({ pendingTier: 'Gold' }), say('Fake finished season (Gold) waiting in Season'))}>
+            Test season rewards
+          </button>
+          <button className="btn ghost" onClick={() => confirm('Reset online rank, pass and head-to-heads?') && (devRank({ reset: true }), say('Online rank reset'))}>
+            Reset rank
+          </button>
+        </div>
+
+        <h3 className="admin-h">Your record · {p.stats.matches} matches · {p.stats.wins} wins · {p.stats.tries} tries</h3>
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          <button className="btn ghost" onClick={() => (update((x) => ((x.stats.matches += 10), (x.stats.wins += 10), (x.stats.tries += 40), (x.stats.tackles += 100))), say('+10 wins, +40 tries (levels up)'))}>
+            +10 wins
+          </button>
+          <button className="btn ghost" onClick={() => (update((x) => (x.daily.streak = 7)), say('Daily streak: day 7'))}>
+            Streak day 7
+          </button>
+          <button className="btn ghost" onClick={() => (update((x) => (x.tutorial = { done: false, rewarded: !!x.tutorial?.rewarded, offered: false })), say('Tutorial will be offered again'))}>
+            Re-offer tutorial
+          </button>
+          <button className="btn ghost" onClick={() => (update((x) => (x.trophies.championship += 1)), say('+1 trophy'))}>
+            +1 trophy
+          </button>
+        </div>
+
+        <h3 className="admin-h">Modes</h3>
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          <button className="btn ghost" onClick={() => (update((x) => (x.kickLevels = Object.fromEntries(['easy', 'medium', 'hard', 'vhard', 'extreme'].map((k) => [k, { best: 10, passed: true }])))), say('All kicking levels unlocked'))}>
+            Unlock all kicking
+          </button>
+          <button className="btn ghost" onClick={() => (update((x) => ['passing', 'tackling', 'kicking', 'setpieces'].forEach((d) => (x.trainingDone[d] = true))), say('All training drills cleared'))}>
+            Clear all drills
+          </button>
+          <button
+            className="btn ghost"
+            onClick={() => {
+              const u = Object.fromEntries([...PLAYBOOK.map((x) => x.id), ...(p.settings.customPlays ?? []).map((c) => 'custom:' + c.id)].map((id) => [id, MASTER_AT]));
+              localStorage.setItem('tl-play-uses', JSON.stringify(u));
+              say('All set plays mastered');
+            }}
+          >
+            Master all set plays
+          </button>
+          <button
+            className="btn ghost"
+            onClick={() => {
+              localStorage.setItem('tl-achievements', JSON.stringify({ counters: {}, unlocked: Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, 'gold'])) }));
+              say('All achievements gold (reopen the game)');
+            }}
+          >
+            All achievements
+          </button>
+          <button className="btn ghost" onClick={() => confirm('Reset Six Nations, Nations League, The Prem and the World Cup?') && (update((x) => ((x.comps = {}), (x.worldCup = null))), say('Tournaments reset'))}>
+            Reset tournaments
+          </button>
+        </div>
+
+        <h3 className="admin-h">Tools</h3>
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+          <button className={`btn ${flag('tl-dev-overlay') ? 'primary' : 'ghost'}`} onClick={() => toggle('tl-dev-overlay', 'Performance overlay')}>
+            FPS / ping overlay
+          </button>
+          <button className={`btn ${flag('tl-dev-fast') ? 'primary' : 'ghost'}`} onClick={() => toggle('tl-dev-fast', 'Fast match clock')}>
+            Fast match clock (20x)
+          </button>
+          <button className="btn ghost" onClick={() => say(`${navigator.userAgent.match(/iPhone|iPad|Android|Mac|Windows/)?.[0] ?? 'Device'} · ${innerWidth}x${innerHeight} @${devicePixelRatio}x · graphics ${document.documentElement.dataset.gfx} · ${(navigator as unknown as { deviceMemory?: number }).deviceMemory ?? '?'} GB`)}>
+            Device info
+          </button>
+          <button className="btn ghost" onClick={() => location.reload()}>
+            Reload game
           </button>
         </div>
         <p className="muted" style={{ fontSize: 11, marginTop: 10 }}>Changes only affect this device's save.</p>

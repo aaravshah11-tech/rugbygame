@@ -150,3 +150,20 @@ export function noteH2h(id: string, us: number, them: number) {
     /* private mode */
   }
 }
+
+/** Dev panel: set rank / pass XP, fake a finished season, reset everything online-rank related. */
+export function devRank(patch: { rp?: number; xp?: number; pendingTier?: Tier; reset?: boolean }) {
+  if (patch.reset) {
+    st = fresh(seasonNow());
+    try {
+      localStorage.removeItem(H2H);
+    } catch {
+      /* private mode */
+    }
+  }
+  if (patch.rp !== undefined) st = { ...st, rp: Math.max(0, Math.min(6000, patch.rp)) };
+  if (patch.xp !== undefined) st = { ...st, xp: Math.max(0, patch.xp) };
+  if (patch.pendingTier) st = { ...st, pending: [...st.pending, { season: st.season - 1 || 1, tier: patch.pendingTier, rp: TIERS.find((t) => t.id === patch.pendingTier)!.at }] };
+  save();
+  void submitRp(st.rp, st.season);
+}

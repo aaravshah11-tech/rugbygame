@@ -230,7 +230,9 @@ export function MatchScreen({
       eng = new MatchEngine(host.current!, cfg, input.current, onEvent, asset);
       engine.current = eng;
       setSp(eng.sponsors);
-      if (import.meta.env.DEV) Object.assign(window, { __engine: eng, __rand: rand });
+      // the dev panel's FPS overlay reads the engine (and tests use it)
+      Object.assign(window, { __engine: eng });
+      if (import.meta.env.DEV) Object.assign(window, { __rand: rand });
       setLoading(false);
       let seen = false;
       try {
