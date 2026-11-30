@@ -134,18 +134,22 @@ export function openPack(def: PackDef, seed = Date.now() ^ Math.floor(Math.rando
     if (!b) break;
     cards.push(newCard(b.id));
   }
-  // BGS U16 boost: a school player in place of the weakest card
-  if (def.guarantee !== 'icon' && def.count > 1 && rng.chance(BGS_PULL.chance)) {
+  // BGS U16 boost: a school player in place of the weakest card (big packs get a second roll)
+  const rolls = [BGS_PULL.chance, def.count >= BGS_PULL.secondMinCount ? BGS_PULL.secondChance : 0];
+  for (const chance of rolls) {
+    if (def.guarantee === 'icon' || def.count <= 1 || !chance || !rng.chance(chance)) continue;
     const bgs = cardPool().filter((c) => c.team === BGS_PULL.team && !used.has(c.id));
     const shah = bgs.find((c) => c.id === BGS_PULL.shahId);
     const others = bgs.filter((c) => c.id !== BGS_PULL.shahId);
     const pickB = shah && (rng.chance(BGS_PULL.shahShare) || !others.length) ? shah : others.length ? rng.pick(others) : null;
-    if (pickB) {
-      used.add(pickB.id);
-      cards.sort((a, b) => view(b).ovr - view(a).ovr);
-      if (cards.length >= def.count) cards[cards.length - 1] = newCard(pickB.id);
-      else cards.push(newCard(pickB.id));
-    }
+    if (!pickB) continue;
+    used.add(pickB.id);
+    cards.sort((a, b) => view(b).ovr - view(a).ovr);
+    // replace the weakest card that isn't already a BGS player
+    let i = cards.length - 1;
+    while (i > 0 && view(cards[i]).team === BGS_PULL.team) i--;
+    if (cards.length >= def.count) cards[i] = newCard(pickB.id);
+    else cards.push(newCard(pickB.id));
   }
   const sorted = cards.sort((a, b) => view(b).ovr - view(a).ovr);
   const top = sorted[0];
