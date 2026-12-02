@@ -33,7 +33,7 @@ const setFlag = (k: string, on: boolean) => {
  * passcode. Coins, packs, any player card, season pass XP and a few resets.
  * The code only stops casual players on this device: it is in the game's code, not a real lock.
  */
-const PASSCODE = '0000';
+const PASSCODE = '0022';
 
 export function AdminPanel({ onClose }: { onClose: () => void }) {
   // the code is asked for every time the panel opens
