@@ -297,3 +297,6 @@
 .ut-gold .ut-coins {
   border-color: rgba(226, 189, 98, 0.35);
 }
+
+.ut-pack { position: relative; }
+.ut-pack-new { position: absolute; top: 4px; left: 4px; z-index: 2; padding: 2px 7px; border-radius: 999px; background: #eb8f48; color: #1e2640; font: 900 10px var(--font-body); letter-spacing: 0.1em; }

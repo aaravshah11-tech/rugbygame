@@ -22,6 +22,7 @@ export const REAL_SQUADS: Record<string, string> = {
   // Ratings are spread by role so each player plays differently: Searle the big carrier, Webber
   // the leader in midfield, Hargreaves and Reavley the tacklers, Davis and Ketterer the kickers.
   // Ratings set with the player who knows them (Nov 2026). C Ellis is the liability; E Nagata (pace 75) is a bench back.
+  // R Armoogum is rated 1 and comes in every Ultimate Team pack (Dec 2026).
   BGS: `
 MA Wright|72|pace=58 strength=84 passing=55 kicking=32 tackling=68 handling=58
 GL Collinson|72|pace=66 strength=72 passing=74 kicking=20 tackling=72 handling=74||VC
@@ -42,7 +43,8 @@ MP Medwell|76|pace=66 strength=78 passing=68 kicking=25 tackling=80 handling=72
 T Garner|71|pace=64 strength=72 passing=58 kicking=30 tackling=82 handling=66|6
 OF Ketterer|78|pace=88 strength=64 passing=66 kicking=74 tackling=62 handling=82|15
 C Ellis|32|pace=34 strength=40 passing=28 kicking=20 tackling=26 handling=28|4
-E Nagata|70|pace=75 strength=64 passing=70 kicking=50 tackling=70 handling=74|13`,
+E Nagata|70|pace=75 strength=64 passing=70 kicking=50 tackling=70 handling=74|13
+R Armoogum|1|pace=1 strength=1 passing=1 kicking=1 tackling=1 handling=1|11`,
   ENG: `
 Fin Baxter|81|
 Jamie George|83|

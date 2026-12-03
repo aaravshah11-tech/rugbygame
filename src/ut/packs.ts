@@ -3,7 +3,7 @@
  * adds the 5% walkout, and works out duplicates.
  */
 import { makeRng, hashString, type Rng } from '../util/rng';
-import { BGS_PULL, PACKS, QUICK_SELL, WALKOUT, type PackDef, type SpecialType } from './config';
+import { ARMOOGUM_ID, BGS_PULL, PACKS, QUICK_SELL, WALKOUT, type PackDef, type SpecialType } from './config';
 import { cardPool, view, type BaseCard, type OwnedCard } from './pool';
 import { newCard, weekKey, type UTState } from './store';
 import { marketPrice } from './market';
@@ -100,10 +100,31 @@ function pickSpecial(rng: Rng, lo: number, hi: number, used: Set<string>, type?:
   return null;
 }
 
+const SPECIAL_KINDS: SpecialType[] = ['hero', 'tots', 'fs', 'totw', 'potm', 'showdown'];
+/** BGS U16 players (not R Armoogum, who comes separately), shuffled, Shah first when asked. */
+function bgsCards(rng: Rng, used: Set<string>, n: number, shahFirst: boolean): BaseCard[] {
+  const pool = cardPool().filter((c) => c.team === BGS_PULL.team && c.id !== ARMOOGUM_ID && !used.has(c.id));
+  const out: BaseCard[] = [];
+  const shah = pool.find((c) => c.id === BGS_PULL.shahId);
+  if (shahFirst && shah) out.push(shah);
+  const rest = pool.filter((c) => c !== shah || !shahFirst);
+  while (out.length < n && rest.length) out.push(rest.splice(Math.floor(rng.next() * rest.length), 1)[0]);
+  out.forEach((c) => used.add(c.id));
+  return out;
+}
+
 export function openPack(def: PackDef, seed = Date.now() ^ Math.floor(Math.random() * 1e9)): PackResult {
   const rng = makeRng(seed >>> 0);
-  const used = new Set<string>();
+  const used = new Set<string>([ARMOOGUM_ID]);
   const cards: OwnedCard[] = [];
+  // the BGS U16 special packs: every card a BGS player
+  if (def.guarantee === 'bgs' || def.guarantee === 'bgsSpecial') {
+    const special = def.guarantee === 'bgsSpecial';
+    for (const c of bgsCards(rng, used, def.count, !special)) cards.push(special ? newCard(c.id, { special: rng.pick(SPECIAL_KINDS) }) : newCard(c.id));
+    cards.push(newCard(ARMOOGUM_ID));
+    const sorted = cards.sort((a, b) => view(b).ovr - view(a).ovr);
+    return { cards: sorted, best: sorted[0], walkout: true, items: def.items ?? 0 };
+  }
   // 1. the best card
   const [lo, hi] = roll(rng, def.best);
   let best: OwnedCard | null = null;
@@ -151,6 +172,10 @@ export function openPack(def: PackDef, seed = Date.now() ^ Math.floor(Math.rando
     if (cards.length >= def.count) cards[i] = newCard(pickB.id);
     else cards.push(newCard(pickB.id));
   }
+  // the Mega Pack: two BGS U16 specials on top
+  if (def.id === 'mega') for (const c of bgsCards(rng, used, 2, false)) cards.push(newCard(c.id, { special: rng.pick(SPECIAL_KINDS) }));
+  // R Armoogum (1 OVR) comes in every pack in the game
+  cards.push(newCard(ARMOOGUM_ID));
   const sorted = cards.sort((a, b) => view(b).ovr - view(a).ovr);
   const top = sorted[0];
   const tv = view(top);

@@ -110,6 +110,7 @@ export function Store({ nav }: { nav: UTNav }) {
               <button className="info" aria-label={`${d.name} odds`} onClick={() => setInfo(d)}>
                 i
               </button>
+              {d.isNew && <span className="ut-pack-new">NEW</span>}
               <button style={{ border: 0, background: 'none', padding: 0 }} onClick={() => buy(d)} aria-label={`Buy ${d.name}`}>
                 <PackArt d={d} />
               </button>

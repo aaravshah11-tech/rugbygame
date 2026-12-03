@@ -57,7 +57,9 @@ export interface PackDef {
   /** chance the best card is a special (TOTW, Hero, Future Stars, TOTS, current promo) */
   special?: number;
   /** a guaranteed card of this kind */
-  guarantee?: 'icon' | 'promo';
+  guarantee?: 'icon' | 'promo' | 'bgs' | 'bgsSpecial';
+  /** 'NEW' badge in the store */
+  isNew?: boolean;
   /** position-change items included */
   items?: number;
   /** pack art colours */
@@ -74,6 +76,9 @@ export const WALKOUT = { chance: 0.05, minOvr: 88 };
  * weakest card, and big packs (8+ cards) get a second roll. A Shah (95) is rarer: when a BGS
  * player drops, this share of the time it's him.
  */
+/** R Armoogum (1 OVR): one in every pack in the game. */
+export const ARMOOGUM_ID = 'BGS-b5';
+
 export const BGS_PULL = { team: 'BGS', chance: 0.7, secondChance: 0.45, secondMinCount: 8, shahShare: 0.08, shahId: 'BGS-14' };
 
 export const PACKS: PackDef[] = [
@@ -86,6 +91,10 @@ export const PACKS: PackDef[] = [
   { id: 'ultimate', name: 'Ultimate Pack', price: 100_000, count: 12, rares: 12, best: [[90, 99, 0.2], [85, 89, 1]], fill: [80, 87], special: 0.5, items: 2, colors: ['#1d1d1d', '#ffcf3a'], blurb: 'Guaranteed 85+ · 50% special · 20% 90+', inStore: true },
   { id: 'icon', name: 'Icon Pack', price: 150_000, count: 1, rares: 1, best: [[86, 99, 1]], fill: [86, 99], guarantee: 'icon', colors: ['#ffffff', '#d4b25a'], blurb: 'One guaranteed Icon', inStore: true },
   { id: 'promo', name: 'Promo Pack', price: 40_000, count: 6, rares: 6, best: [[80, 92, 1]], fill: [78, 85], guarantee: 'promo', colors: ['#0b0f1a', '#2ee6ff'], blurb: 'Guaranteed card from the current promo', inStore: true },
+  // special packs (new, Dec 2026)
+  { id: 'bgs-squad', name: 'BGS U16 Squad Pack', price: 500_000, count: 10, rares: 0, best: [[90, 99, 1]], fill: [1, 99], guarantee: 'bgs', colors: ['#1e2640', '#eb8f48'], blurb: '10 BGS U16 players · A Shah guaranteed', inStore: true, isNew: true },
+  { id: 'bgs-special', name: 'BGS U16 Specials', price: 500_000, count: 5, rares: 5, best: [[90, 99, 1]], fill: [1, 99], guarantee: 'bgsSpecial', colors: ['#3a2044', '#eb8f48'], blurb: '5 special-version BGS U16 cards (Hero, TOTS, Future Stars…)', inStore: true, isNew: true },
+  { id: 'mega', name: 'Mega Pack', price: 500_000, count: 20, rares: 20, best: [[92, 99, 0.6], [88, 91, 1]], fill: [84, 90], special: 1, items: 3, colors: ['#274245', '#dfd6ae'], blurb: '20 Rare players 84+ · special best card · 2 BGS U16 specials', inStore: true, isNew: true },
   { id: 'starter', name: 'Starter Pack', price: 0, count: 10, rares: 2, best: [[82, 86, 0.5], [78, 81, 1]], fill: [66, 78], items: 1, colors: ['#eb8f48', '#1b5e20'], blurb: 'Welcome to Try Line Ultimate Team' },
 ];
 

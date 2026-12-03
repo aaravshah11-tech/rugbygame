@@ -136,7 +136,7 @@ function realPlayer(nation: Nation, line: RealLine, position: number, id: string
   }
   tuneToOvr(p, line.ovr);
   // exact overrides after tuning, e.g. "pace=87"
-  for (const m of line.traits.matchAll(/(pace|strength|passing|kicking|tackling|handling)=(\d+)/g)) p.ratings[m[1] as Rating] = clamp(Number(m[2]), 5, 99);
+  for (const m of line.traits.matchAll(/(pace|strength|passing|kicking|tackling|handling)=(\d+)/g)) p.ratings[m[1] as Rating] = clamp(Number(m[2]), 1, 99);
   const size = /size=([\d.]+)/.exec(line.traits);
   if (size) p.size = clamp(Number(size[1]), 0.8, 1.25);
   return p;
