@@ -29,5 +29,21 @@ Mixamo clips are baked at load into the same keyframe format the game already pl
 9.0 ms per frame before and 9.4 ms after in the same headless test (16.7 ms is the 60 fps budget).
 The cost is download and load time instead: 13 MB of FBX files, loaded once and cached.
 
-## Shannon
-Not swapped in yet: her FBX (52 MB) is over the Google Drive connector's 10 MB download limit. The loader already recognises Mixamo bone names, including numbered ones like `mixamorig5Hips`.
+## Shannon (new player model)
+Every player is now Shannon, the Mixamo character, in place of the low-poly man.
+
+![Before and after](shannon-before-after.jpg)
+![In a match](shannon-match.jpg)
+
+- **Converted** with `scripts/shannon_to_glb.py` (Blender) to `public/models/shannon.glb`.
+  - Detail: 52 MB FBX → 600 KB GLB, 11.6k vertices.
+  - Textures: 1024 px skin texture and 512 px hair texture (WebP), with meshopt compression.
+- **Kits:** the shirt, shorts, socks (with hoops) and boots all take the team colours and patterns, as before. Shirt numbers and sponsors are unchanged.
+- **Variety:**
+  - Skin tones: the painted face and hands are tinted to five skin tones.
+  - Hair: six hair colours, and about one player in four has a cropped head with no hair.
+  - Builds: forwards are bigger and broader than backs, and locks are the tallest.
+- **Proportions:** the old cartoon big head and hands are turned off for this realistic model.
+- **Fallback:** if `shannon.glb` can't load, the game uses the old model.
+- **Bug fixed:** the T-pose reset ignored the armature node in the Blender export, which laid every player flat. Root bones now keep their rest transform from the file.
+- **Performance:** in the same in-match test, 7.7 ms per frame (old model 9.0 ms), well inside the 16.7 ms budget for 60fps.

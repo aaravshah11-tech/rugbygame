@@ -5,13 +5,15 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /**
- * Player model: Quaternius stylised low-poly man (Male_Shirt), exported from the
- * uploaded .blend to GLB with all actions baked. To swap models, point MODEL_URL at
+ * Player model: Shannon (Mixamo), converted with scripts/shannon_to_glb.py: textured skin and
+ * hair, plain Shirt / Shorts / Socks / Shoes parts the kit recolours, and an Idle action.
+ * LEGACY_MODEL_URL (the Quaternius low-poly man) is used if it fails to load. To swap models, point MODEL_URL at
  * another rigged GLB and map its clip names below. Clips are retargeted by bone name;
  * anything missing is generated from the Idle pose, and anything that can't be matched
  * falls back to Idle, so a player never T-poses.
  */
-export const MODEL_URL = './models/rugby_player.glb';
+export const MODEL_URL = './models/shannon.glb';
+export const LEGACY_MODEL_URL = './models/rugby_player.glb';
 
 export type AnimName =
   | 'idle'
@@ -146,6 +148,11 @@ export interface PlayerAsset {
   headCenter: THREE.Vector3;
   headRadius: number;
   eyes: THREE.Vector3[];
+  /** realistic textured model (face painted in the skin texture): no cartoon proportions or eyebrows */
+  textured: boolean;
+  /** rest (T-pose) transform of root bones, as stored in the file (skeleton.pose() can't rebuild these
+   * when the armature node above them is scaled or rotated, as in Blender exports) */
+  rootRest: Map<THREE.Object3D, [THREE.Vector3, THREE.Quaternion]>;
   /** ground speed (m/s) of the walk / run clips at normal playback */
   gaitSpeed?: Partial<Record<AnimName, number>>;
 }
@@ -158,27 +165,33 @@ export function loadPlayerAsset(renderer?: THREE.WebGLRenderer): Promise<PlayerA
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
     if (renderer) loader.setKTX2Loader(new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer));
-    loader.load(
-      MODEL_URL,
-      (gltf) => {
-        try {
-          const asset = prepare(gltf.scene, gltf.animations);
-          // optional Mixamo clips from public/models/anims (see docs/core-actions-after.md)
-          import('./mixamo')
-            .then((m) => m.loadExtraClips(asset))
-            .catch((e) => console.warn('Extra animations skipped', e))
-            .finally(() => resolve(asset));
-        } catch (e) {
-          console.warn('Player model could not be prepared, using fallback', e);
-          resolve(null);
-        }
-      },
-      undefined,
-      (err) => {
-        console.warn('Player model failed to load, using fallback', err);
-        resolve(null);
-      },
-    );
+    const tryLoad = (url: string, fallback?: string) =>
+      loader.load(
+        url,
+        (gltf) => {
+          try {
+            const asset = prepare(gltf.scene, gltf.animations);
+            // optional Mixamo clips from public/models/anims (see docs/anims/REPORT.md)
+            import('./mixamo')
+              .then((m) => m.loadExtraClips(asset))
+              .catch((e) => console.warn('Extra animations skipped', e))
+              .finally(() => resolve(asset));
+          } catch (e) {
+            console.warn('Player model could not be prepared', e);
+            if (fallback) tryLoad(fallback);
+            else resolve(null);
+          }
+        },
+        undefined,
+        (err) => {
+          console.warn('Player model failed to load', err);
+          if (fallback) tryLoad(fallback);
+          else resolve(null);
+        },
+      );
+    // dev: ?legacymodel shows the old low-poly player (before / after comparisons)
+    if (import.meta.env.DEV && new URLSearchParams(location.search).has('legacymodel')) tryLoad(LEGACY_MODEL_URL);
+    else tryLoad(MODEL_URL, LEGACY_MODEL_URL);
   });
   return pending;
 }
@@ -301,6 +314,10 @@ function prepare(gltfScene: THREE.Object3D, animations: THREE.AnimationClip[]): 
     if ((o as THREE.SkinnedMesh).isSkinnedMesh) meshes.push(o as THREE.SkinnedMesh);
   });
   if (!meshes.length) throw new Error('No skinned meshes in player model');
+  const rootRest = new Map<THREE.Object3D, [THREE.Vector3, THREE.Quaternion]>();
+  scene.traverse((o) => {
+    if ((o as THREE.Bone).isBone && !(o.parent as THREE.Bone | null)?.isBone) rootRest.set(o, [o.position.clone(), o.quaternion.clone()]);
+  });
 
   // Retarget the source clips by bone name.
   const clips = new Map<AnimName, THREE.AnimationClip>();
@@ -366,6 +383,13 @@ function prepare(gltfScene: THREE.Object3D, animations: THREE.AnimationClip[]): 
         const collar = p.y > top - height * 0.035 && Math.hypot(p.x - neck.x, p.z - neck.z) < height * 0.06;
         const cuff = armDist[i] > 0 && armDist[i] > maxArm - height * 0.022;
         trim[i] = collar || cuff ? 1 : 0;
+      });
+    } else if (/^socks?$/i.test(name)) {
+      // separate sock mesh: two hoops near the top
+      const top = Math.max(...pts.map((p) => p.y));
+      pts.forEach((p, i) => {
+        const u = (top - p.y) / (height * 0.2);
+        trim[i] = u < 0.08 || (u > 0.16 && u < 0.26) ? 1 : 0;
       });
     } else if (/^pants$/i.test(name)) {
       // The model wears long trousers: cut them into rugby shorts, bare knees and long socks.
@@ -437,7 +461,7 @@ function prepare(gltfScene: THREE.Object3D, animations: THREE.AnimationClip[]): 
   // shorts: front of the +x thigh, a little below the waistband
   let shorts = new THREE.Vector3(height * 0.08, height * 0.45, height * 0.06);
   {
-    const pants = byMat.get('Pants') ?? [];
+    const pants = byMat.get('Pants') ?? byMat.get('Shorts') ?? [];
     if (pants.length) {
       const top = Math.max(...pants.map((p) => p.y));
       const y = top - height * 0.09;
@@ -484,7 +508,8 @@ function prepare(gltfScene: THREE.Object3D, animations: THREE.AnimationClip[]): 
   mixer.update(0);
   mixer.uncacheRoot(scene);
   scene.updateMatrixWorld(true);
-  return { scene, clips, height, backZ, backY, frontZ, sleeve, shorts, headCenter, headRadius, eyes, gaitSpeed };
+    const textured = meshes.some((m) => /^skin$/i.test((m.material as THREE.Material).name) && !!(m.material as THREE.MeshStandardMaterial).map);
+  return { scene, clips, height, backZ, backY, frontZ, sleeve, shorts, headCenter, headRadius, eyes, textured, rootRest, gaitSpeed };
 }
 
 // ------------------------------------------------------------------ procedural clips

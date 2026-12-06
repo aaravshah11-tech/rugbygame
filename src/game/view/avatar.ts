@@ -15,6 +15,32 @@ const eyeMat = new THREE.MeshStandardMaterial({ color: '#111114', roughness: 0.3
 const bootMat = new THREE.MeshStandardMaterial({ color: '#16181d', roughness: 0.45 });
 const bootCache = new Map<string, THREE.MeshStandardMaterial>();
 
+/** average skin colour painted in the textured model's skin map: each tone is a tint relative to it */
+const TEX_SKIN = new THREE.Color('#a27867');
+const texCache = new Map<string, THREE.MeshStandardMaterial>();
+/** Textured skin (face, hands, knees painted in) tinted to a skin tone; one material per tone. */
+function texturedSkin(map: THREE.Texture, tone: number) {
+  const key = `skin|${map.uuid}|${tone}`;
+  let m = texCache.get(key);
+  if (!m) {
+    const c = new THREE.Color(SKIN_TONES[tone % SKIN_TONES.length]);
+    m = new THREE.MeshStandardMaterial({ map, color: new THREE.Color(c.r / TEX_SKIN.r, c.g / TEX_SKIN.g, c.b / TEX_SKIN.b), roughness: 0.7 });
+    texCache.set(key, m);
+  }
+  return m;
+}
+/** Hair cards: greyscale strands with alpha, tinted to the hair colour. */
+function texturedHair(map: THREE.Texture, hair: number) {
+  const key = `hair|${map.uuid}|${hair}`;
+  let m = texCache.get(key);
+  if (!m) {
+    const c = new THREE.Color(HAIR[hair % HAIR.length]).multiplyScalar(1.7);
+    m = new THREE.MeshStandardMaterial({ map, color: c, roughness: 0.85, alphaTest: 0.45, side: THREE.DoubleSide });
+    texCache.set(key, m);
+  }
+  return m;
+}
+
 /** Flat colour material whose `aTrim` vertices (collar, cuffs, sock hoops) use the second colour. */
 function trimmedMaterial(main: string, trim: string, roughness: number) {
   const m = new THREE.MeshStandardMaterial({ color: main, roughness });
@@ -245,9 +271,11 @@ export class Avatar {
     this.inner.traverse((obj) => {
       const m = obj as THREE.SkinnedMesh;
       if (!m.isSkinnedMesh) return;
-      const name = (m.material as THREE.Material).name.toLowerCase();
+      const orig = m.material as THREE.MeshStandardMaterial;
+      const name = orig.name.toLowerCase();
       let mat: THREE.Material | THREE.Material[];
-      if (name === 'pants' && m.userData.legSplit) mat = [team.shorts, skinMats[o.skin % skinMats.length], team.socks];
+      const skin = asset.textured && orig.map && name === 'skin' ? texturedSkin(orig.map, o.skin) : skinMats[o.skin % skinMats.length];
+      if (name === 'pants' && m.userData.legSplit) mat = [team.shorts, skin, team.socks];
       else if (name === 'shirt') {
         mat = team.shirt;
         fitShirt(team.shirt, m.geometry);
@@ -255,16 +283,17 @@ export class Avatar {
         mat = team.panel;
         fitShirt(team.panel, m.geometry);
       }
-      else if (name === 'pants') mat = team.shorts;
+      else if (name === 'pants' || name === 'shorts') mat = team.shorts;
       else if (name.startsWith('sock')) mat = team.socks;
       else if (name.startsWith('shoe')) mat = team.kit.boots ? (bootCache.get(team.kit.boots) ?? bootCache.set(team.kit.boots, new THREE.MeshStandardMaterial({ color: team.kit.boots, roughness: 0.4 })).get(team.kit.boots)!) : bootMat;
-      else if (name.startsWith('hair')) mat = hairMats[o.hair % hairMats.length];
+      else if (name.startsWith('hair')) mat = asset.textured && orig.map ? texturedHair(orig.map, o.hair) : hairMats[o.hair % hairMats.length];
       else if (name.startsWith('eye')) mat = eyeMat;
-      else mat = skinMats[o.skin % skinMats.length];
+      else mat = skin;
       m.material = mat;
       m.castShadow = false;
       m.frustumCulled = false;
-      if (name.startsWith('hair') && o.scrumCap) m.visible = false;
+      // under a scrum cap, and on some players (cropped / shaved heads), no hair cards
+      if (name.startsWith('hair') && (o.scrumCap || (asset.textured && (o.num * 7 + o.hair) % 4 === 0))) m.visible = false;
       this.meshes.push(m);
     });
 
@@ -361,10 +390,12 @@ export class Avatar {
       }
     }
 
-    // Stylised athletic proportions: big head + hands, broad shoulders, stocky build.
-    head?.scale.multiplyScalar(1.12);
-    findBone(this.inner, 'LHand')?.scale.multiplyScalar(1.18);
-    findBone(this.inner, 'RHand')?.scale.multiplyScalar(1.18);
+    // Athletic proportions: broad shoulders, stocky build (and, on the stylised model, a big head + hands).
+    const headK = asset.textured ? 1.03 : 1.12;
+    const handK = asset.textured ? 1.06 : 1.18;
+    head?.scale.multiplyScalar(headK);
+    findBone(this.inner, 'LHand')?.scale.multiplyScalar(handK);
+    findBone(this.inner, 'RHand')?.scale.multiplyScalar(handK);
     for (const key of ['LShoulder', 'RShoulder']) {
       const b = findBone(this.inner, key);
       if (!b?.parent) continue;

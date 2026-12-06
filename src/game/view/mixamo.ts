@@ -117,6 +117,11 @@ export async function loadExtraClips(asset: PlayerAsset): Promise<void> {
   const saved = sk.bones.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()] as const);
   sk.pose();
   sk.bones.forEach((b, i) => b.scale.copy(saved[i][2]));
+  // root bones keep the rest transform from the file (pose() ignores the armature node above them)
+  if (asset.textured) for (const [b, [p, q]] of asset.rootRest) {
+    b.position.copy(p);
+    b.quaternion.copy(q);
+  }
   asset.scene.updateMatrixWorld(true);
   const builder = new ClipBuilder(asset.scene);
   const tHips = findBone(asset.scene, 'Hips');
