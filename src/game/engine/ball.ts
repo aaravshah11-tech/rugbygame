@@ -115,6 +115,8 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
   if ((tx - passer.x) * d > -0.3) tx = passer.x - d * 0.3;
   tz += rand.range(-err, err);
   const forward = (tx - passer.x) * d > 1.2;
+  const fromBase = eng.atBaseT >= 0;
+  eng.ball.spin = 'spiral';
   eng.ball.state = 'pass';
   eng.ball.carrier = null;
   eng.ball.pass = { fx: passer.x, fz: passer.z, tx, tz, t: 0, T, peak: long ? 0.9 : 0.35, target, passer, long, forward };
@@ -123,7 +125,12 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
   eng.ball.lastSide = passer.side;
   eng.atBaseT = -1;
   passer.kickT = 0.2;
-  passer.fx = 'pass';
+  audio.slap(0.45, 1400);
+  // from the base of a ruck the 9 sweeps it off the floor; otherwise a pass off the hands
+  if (fromBase) {
+    const left = (tx - passer.x) * Math.sin(passer.face) - (tz - passer.z) * Math.cos(passer.face);
+    passer.fx = left > 0 ? 'basePassL' : 'basePassR';
+  } else passer.fx = 'pass';
   if (passer.side === 0) eng.controlled = target;
   return true;
 }
@@ -209,7 +216,12 @@ export function giveBall(eng: MatchEngine, p: P) {
   if (changed) eng.phaseCount = 0;
   b.grubber = false;
   b.penTouch = false;
-  if (b.state === 'pass' || b.state === 'air') p.fx = 'catch';
+  if (b.state === 'pass' || b.state === 'air') {
+    // already reaching (hands up early): the hands close on it, no second catch animation
+    if (!p.reach && !p.calling) p.fx = 'catch';
+    p.reach = false;
+    audio.slap(0.8, 1700);
+  }
   b.state = 'held';
   b.carrier = p;
   b.pass = null;
@@ -233,6 +245,9 @@ export function knockOn(eng: MatchEngine, p: P) {
   b.carrier = null;
   const x = p.x;
   const z = p.z;
+  // knocked on: it pops off the hands and bobbles forward (drawn only; the scrum is already given)
+  eng.spill = { t: 0, x, z: z, d: dirOf(p.side), side: rand.range(-0.6, 0.6) };
+  audio.slap(0.6, 1300);
   eng.phase = 'dead';
   if (eng.cfg.drill) {
     eng.after(1.2, () => eng.drillNext());
@@ -307,7 +322,8 @@ export function kickTo(eng: MatchEngine, p: P, dist: number, aim: number, type: 
   b.goalCheck = type === 'drop' ? { side: p.side, kind: 'drop' } : null;
   eng.kickCurl = 0;
   p.kickT = 0.4;
-  p.fx = 'kick';
+  p.fx = type === 'grubber' ? 'grubber' : type === 'chip' ? 'chip' : 'punt';
+  b.spin = type === 'grubber' || type === 'chip' || type === 'drop' ? 'tumble' : 'spiral';
   eng.atBaseT = -1;
   audio.kick();
   for (const pl of eng.players) pl.catchCD = pl === p ? 1.2 : 0.35;
@@ -390,12 +406,24 @@ export function updateLineoutThrow(eng: MatchEngine, dt: number) {
   const lift = (k: number) => 1.4 * Math.min(1, Math.max(0, (u - k) / 0.45));
   lt.jumper.lift = lift(0.05);
   lt.rival.lift = lift(0.2) * 0.85;
+  // lifters: one in front, one behind, hands under the jumper's thighs; they dip then drive up
+  for (const [j, ls] of [[lt.jumper, lt.lifters?.[0]], [lt.rival, lt.lifters?.[1]]] as const) {
+    if (!ls) continue;
+    const k = (j.lift ?? 0) / 1.4;
+    ls.forEach((l, i) => {
+      l.lifting = u < 0.08 ? 0.2 : Math.max(0.2, k);
+      l.x = j.x;
+      l.z = j.z + (i ? 0.55 : -0.55);
+      l.vx = l.vz = 0;
+    });
+  }
   const b = eng.ball;
   b.state = 'dead';
   b.carrier = null;
   b.x = lt.from.x + (lt.to.x - lt.from.x) * u + (lt.wobble ? Math.sin(u * 9) * 0.25 : 0);
   b.z = lt.from.z + (lt.to.z - lt.from.z) * u;
-  b.y = 2 + (3.1 - 2) * u + Math.sin(u * Math.PI) * 2.2;
+  // a flat, quick arc that meets the jumper's hands at full stretch
+  b.y = 2.1 + (3.45 - 2.1) * u + Math.sin(u * Math.PI) * 1.6;
 }
 
 export function penaltyTouchKick(eng: MatchEngine, a: Extract<InputAction, { type: 'kick' }>) {
@@ -482,15 +510,21 @@ export function updateBallPhysics(eng: MatchEngine, dt: number) {
       b.y = 0.12;
       if (b.grubber && Math.abs(b.vy) > 1.2) {
         // grubber: low skidding bounces, slightly unpredictable
-        b.vy = -b.vy * GRUB_REST;
+        // the point of an oval ball lands differently every time: some bounces sit up, some skid
+        b.vy = -b.vy * GRUB_REST * rand.range(0.65, 1.35);
         b.vx *= GRUB_KEEP;
         b.vz = b.vz * GRUB_KEEP + rand.range(-0.8, 0.8);
         b.bounced = true;
+        audio.bounce(Math.abs(b.vy) / 4);
       } else if (!b.grubber && Math.abs(b.vy) > 2.5) {
-        b.vy = -b.vy * 0.42;
-        b.vx *= 0.6;
-        b.vz = b.vz * 0.6 + rand.range(-2, 2);
+        // oval bounce: height, speed and line all vary (it can sit up or shoot off sideways)
+        const sitUp = rand.chance(0.25);
+        b.vy = -b.vy * (sitUp ? rand.range(0.5, 0.65) : rand.range(0.25, 0.45));
+        const keep = sitUp ? rand.range(0.3, 0.5) : rand.range(0.5, 0.75);
+        b.vx *= keep;
+        b.vz = b.vz * keep + rand.range(-2.4, 2.4);
         b.bounced = true;
+        audio.bounce(Math.abs(b.vy) / 4);
         b.wind = false;
       } else {
         b.state = 'ground';

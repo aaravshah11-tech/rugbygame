@@ -63,6 +63,14 @@ export class MatchEngine {
   teams: [P[], P[]] = [[], []];
   ball: Ball;
   ballMesh: THREE.Mesh;
+  /** camera shake strength 0..1, decays */
+  camShake = 0;
+  /** knock-on: the ball bobbling forward off the hands (drawn only) */
+  spill: null | { t: number; x: number; z: number; d: number; side: number } = null;
+  /** place kick run-up in progress */
+  placeRun: null | { t: number; sx: number; sz: number; ex: number; ez: number; launch: () => void; fired: boolean } = null;
+  /** ball rendering state: release blend, spin and flight orientation */
+  ballVis = { last: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Quaternion(), r: new THREE.Quaternion(), axis: new THREE.Vector3(1, 0, 0), side: new THREE.Vector3(0, 0, 1), spin: 0, rel: 0, held: false, flying: false };
   targetRing: THREE.Mesh;
   kickRing: THREE.Mesh;
   passMarks: [THREE.Sprite, THREE.Sprite];
@@ -172,7 +180,7 @@ export class MatchEngine {
     if (am && !am.done && this.blockingResolve) this.blockingResolve(0.3);
     else this.waitingBlocking = false;
   }
-  ruck: null | { x: number; z: number; att: Side; t: number; dur: number; progress: number; addAtt: number; addDef: number; contest: number; fan: boolean; userDef: 'none' | 'contest' | 'fan'; nineWait?: boolean } = null;
+  ruck: null | { x: number; z: number; att: Side; t: number; dur: number; progress: number; addAtt: number; addDef: number; contest: number; fan: boolean; userDef: 'none' | 'contest' | 'fan'; nineWait?: boolean; tackled?: P; jackal?: P } = null;
   ruckArc: THREE.Mesh | null = null;
   ruckArcBg: THREE.Mesh | null = null;
   pendingSetPlay: SetPlayId | null = null;
@@ -755,6 +763,7 @@ export class MatchEngine {
     this.tickCall(dt);
     this.tickReferee(dt);
     this.tickCharge(dt);
+    SetPieces.tickPlaceRun(this, dt);
     this.tickStats(dt);
     // Once the 9 has played the ball, the ruck breaks up and those players rejoin the game.
     if (this.phase === 'play' && this.atBaseT < 0) this.releaseRuck();
@@ -1131,7 +1140,7 @@ export class MatchEngine {
     return BallPlay.kickoffKick(this);
   }
   loGeo = { x: 0, s: 1 };
-  loThrow: null | { t: number; dur: number; from: { x: number; z: number }; to: { x: number; z: number }; jumper: P; rival: P; wobble: boolean } = null;
+  loThrow: null | { t: number; dur: number; from: { x: number; z: number }; to: { x: number; z: number }; jumper: P; rival: P; wobble: boolean; lifters?: [P[], P[]] } = null;
   /** Lineout throw in flight: jumpers lifted, ball arcing in from touch. */
   updateLineoutThrow(dt: number) {
     return BallPlay.updateLineoutThrow(this, dt);

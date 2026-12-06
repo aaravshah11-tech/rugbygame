@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CORE_POSES } from './poses';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -30,7 +31,53 @@ export type AnimName =
   | 'bind'
   | 'lying'
   | 'carry'
-  | 'base';
+  | 'base'
+  | 'carryR'
+  | 'carryL'
+  | 'carry2'
+  | 'passR'
+  | 'passL'
+  | 'longR'
+  | 'longL'
+  | 'catchChest'
+  | 'catchHigh'
+  | 'catchLow'
+  | 'callBall'
+  | 'punt'
+  | 'grubber'
+  | 'chip'
+  | 'placeKick'
+  | 'tackleSide'
+  | 'tackleFront'
+  | 'tackleBehind'
+  | 'ankleTap'
+  | 'smother'
+  | 'hitBack'
+  | 'hitFwd'
+  | 'hitSideR'
+  | 'stumble'
+  | 'lieFront'
+  | 'lieBack'
+  | 'lieFrontPlace'
+  | 'lieBackPlace'
+  | 'lieWrap'
+  | 'getupFront'
+  | 'getupBack'
+  | 'scrumCrouch'
+  | 'scrumBind'
+  | 'scrumPush'
+  | 'ruckBind'
+  | 'jackal'
+  | 'clearout'
+  | 'maulBind'
+  | 'maulCarry'
+  | 'basePassR'
+  | 'lineoutJump'
+  | 'lift'
+  | 'liftDip'
+  | 'lineoutThrow'
+  | 'hitSideL'
+  | 'basePassL';
 
 /** Source clip for each game animation (first match wins). */
 export const CLIP_SOURCES: Partial<Record<AnimName, string[]>> = {
@@ -166,14 +213,6 @@ function reverseClip(clip: THREE.AnimationClip, name: string): THREE.AnimationCl
   return new THREE.AnimationClip(name, clip.duration, tracks);
 }
 
-function holdLastFrame(clip: THREE.AnimationClip, name: string): THREE.AnimationClip {
-  const tracks = clip.tracks.map((t) => {
-    const size = t.getValueSize();
-    const last = Array.from(t.values.slice(t.values.length - size));
-    return new (t.constructor as TrackCtor)(t.name, new Float32Array([0, 1]), new Float32Array([...last, ...last]));
-  });
-  return new THREE.AnimationClip(name, 1, tracks);
-}
 
 // ------------------------------------------------------------------ preparation
 
@@ -363,10 +402,7 @@ function prepare(gltfScene: THREE.Object3D, animations: THREE.AnimationClip[]): 
 
   // Generated / derived clips, then fill any gaps with Idle so nothing can T-pose.
   const fall = clips.get('fall');
-  if (fall) {
-    clips.set('lying', holdLastFrame(fall, 'lying'));
-    clips.set('getup', reverseClip(fall, 'getup'));
-  }
+  if (fall) clips.set('getup', reverseClip(fall, 'getup'));
   const synth = new ClipBuilder(scene);
   for (const [name, frames] of Object.entries(POSES) as [AnimName, KeyPose[]][]) {
     if (!clips.has(name)) {
@@ -379,7 +415,7 @@ function prepare(gltfScene: THREE.Object3D, animations: THREE.AnimationClip[]): 
   }
   if (!clips.has('walk')) clips.set('walk', clips.get('run') ?? idle);
   if (!clips.has('run')) clips.set('run', clips.get('walk') ?? idle);
-  const all: AnimName[] = ['idle', 'walk', 'run', 'sidestepL', 'sidestepR', 'pass', 'catch', 'kick', 'tackle', 'dive', 'fall', 'getup', 'celebrate', 'handoff', 'bind', 'lying', 'carry', 'base'];
+  const all = ['idle', 'walk', 'run', 'sidestepL', 'sidestepR', 'pass', 'catch', 'kick', 'tackle', 'dive', 'fall', 'getup', 'celebrate', 'handoff', 'bind', 'lying', 'carry', 'base', ...Object.keys(CORE_POSES)] as AnimName[];
   for (const n of all) if (!clips.has(n)) clips.set(n, idle);
 
   // Measure how fast each gait really travels (stride length / cycle time), so playback can be
@@ -530,6 +566,9 @@ const POSES: Partial<Record<AnimName, KeyPose[]>> = {
   ],
 };
 
+// the core-actions library replaces the older poses with the same names (base, lying, dive)
+Object.assign(POSES, CORE_POSES);
+
 const POSED = ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'LArm', 'LForeArm', 'LHand', 'RArm', 'RForeArm', 'RHand', 'LUpLeg', 'LLeg', 'RUpLeg', 'RLeg'];
 /** In this rig the feet are IK targets parented at the root; they must follow the shins. */
 const FOLLOWERS: [string, string][] = [
@@ -611,4 +650,21 @@ class ClipBuilder {
     for (const [n, vals] of Object.entries(p)) tracks.push(new THREE.VectorKeyframeTrack(`${n}.position`, times, vals));
     return new THREE.AnimationClip(name, -1, tracks);
   }
+}
+
+/** Dev builds: build pose clips live from the page (pose tuning tool). */
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  (window as unknown as { __poseKit: unknown }).__poseKit = {
+    build: (asset: PlayerAsset, name: string, frames: KeyPose[]) => {
+      // pose the template in Idle frame 0 first: every pose is an offset from it
+      const mixer = new THREE.AnimationMixer(asset.scene);
+      mixer.clipAction(asset.clips.get('idle')!).play();
+      mixer.update(0);
+      asset.scene.updateMatrixWorld(true);
+      const clip = new ClipBuilder(asset.scene).build(name, frames);
+      mixer.stopAllAction();
+      mixer.uncacheRoot(asset.scene);
+      return clip;
+    },
+  };
 }

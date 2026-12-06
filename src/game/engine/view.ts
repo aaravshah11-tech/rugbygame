@@ -5,14 +5,30 @@ import { clamp } from '../../util/rng';
 import { FIELD } from '../field';
 import type { AnimName } from '../view/assets';
 import { ANIMS, G, GRUB_FRICTION, GRUB_KEEP, GRUB_REST, REPLAY_SPEED, dirOf, dist } from './shared';
+import { RELEASE_AT } from '../view/poses';
 import type { P, ReplayFrame } from './shared';
 
 // ---------------------------------------------------------------- rendering
+/** The lying pose each fall ends in (get-ups are chosen to match). */
+const LIE_AFTER: Partial<Record<AnimName, AnimName>> = {
+  tackleSide: 'lieWrap', tackleFront: 'lieWrap', tackleBehind: 'lieWrap', ankleTap: 'lieFront', dive: 'lieFront', tackle: 'lieWrap',
+  hitBack: 'lieBackPlace', hitSideL: 'lieBackPlace', hitSideR: 'lieBackPlace', hitFwd: 'lieFrontPlace', fall: 'lieBack',
+};
+const FACE_UP = new Set<AnimName>(['lieBack', 'lieBackPlace']);
+
 export function animFor(eng: MatchEngine, p: P, speed: number): [AnimName, number] {
-  if (p.state === 'down') return ['lying', 1];
-  if (p.state === 'bound') return ['bind', 1];
+  if (p.state === 'down') return [p.lie ?? 'lieFront', 1];
+  if (p.state === 'bound') {
+    if (eng.phase === 'scrum') return !eng.scrum ? ['scrumCrouch', 1] : eng.scrum && eng.scrum.stage === 'push' && eng.scrum.t > 0.9 ? ['scrumPush', 0.8 + Math.min(0.7, Math.abs(eng.scrum.bal) * 0.4)] : eng.scrum && eng.scrum.t < 0.45 ? ['scrumCrouch', 1] : ['scrumBind', 1];
+    if (eng.maul) return [eng.ball.carrier === p ? 'maulCarry' : 'maulBind', 0.7 + Math.min(1, speed * 0.6)];
+    if (p.jackal) return ['jackal', 1];
+    return ['ruckBind', 1];
+  }
   if (eng.atBaseT >= 0 && eng.ball.carrier === p && eng.phase === 'play') return ['base', 1];
   if (eng.phase === 'scrum' && p.num === 9 && p.state === 'free' && eng.ball.state === 'dead') return ['base', 1];
+  if (eng.maul && eng.ball.carrier === p) return ['maulCarry', 0.8 + Math.min(0.8, speed * 0.5)];
+  if ((p.lift ?? 0) > 0.15) return ['lineoutJump', 1];
+  if (p.lifting) return [p.lifting > 0.5 ? 'lift' : 'liftDip', 1];
   if (p.celebrateT > 0) return ['celebrate', 1];
   // Hysteresis: a player has to clearly speed up or slow down before the clip changes.
   const l = p.loco;
@@ -27,6 +43,63 @@ export function animFor(eng: MatchEngine, p: P, speed: number): [AnimName, numbe
   return ['run', clamp(speed / (gs.run ?? 6.4), 0.65, 1.6)];
 }
 
+/** Ball carrying: two hands when running at a defender, otherwise tucked away from the nearest one. */
+function carryFor(eng: MatchEngine, p: P): number {
+  const b = eng.ball;
+  if (b.carrier !== p || b.state !== 'held' || p.state !== 'free' || (eng.atBaseT >= 0 && eng.phase === 'play') || eng.maul) return 0;
+  let best = 1e9;
+  let dx = 0;
+  let dz = 0;
+  for (const o of eng.teams[p.side === 0 ? 1 : 0]) {
+    if (o.state === 'off') continue;
+    const d2 = (o.x - p.x) ** 2 + (o.z - p.z) ** 2;
+    if (d2 < best) [best, dx, dz] = [d2, o.x - p.x, o.z - p.z];
+  }
+  const d = Math.sqrt(best);
+  const fwd = dx * Math.cos(p.face) + dz * Math.sin(p.face);
+  // in contact range and in front: both hands, ready to pass or take the hit
+  if (d < 6 && fwd > -1) return 3;
+  if (p.carry === 3 && d < 7.5 && fwd > -1.5) return 3;
+  // player's left is (sin h, -cos h) in pitch space
+  const left = dx * Math.sin(p.face) - dz * Math.cos(p.face);
+  const cur = p.carry === 1 || p.carry === 2 ? p.carry : left > 0 ? 1 : 2;
+  if (d > 16) return cur;
+  if (cur === 1 && left < -0.8) return 2;
+  if (cur === 2 && left > 0.8) return 1;
+  return cur;
+}
+const CARRY_MODES = [null, 'R', 'L', 'two'] as const;
+
+/** Map the engine's generic action names to the right variant for this moment. */
+function variantFor(eng: MatchEngine, p: P, trig: AnimName): AnimName {
+  const b = eng.ball;
+  if (trig === 'pass') {
+    const tg = b.pass?.target;
+    if (!tg) return 'passR';
+    const left = (tg.x - p.x) * Math.sin(p.face) - (tg.z - p.z) * Math.cos(p.face);
+    return b.pass?.long ? (left > 0 ? 'longL' : 'longR') : left > 0 ? 'passL' : 'passR';
+  }
+  if (trig === 'catch') return b.y > 1.75 ? 'catchHigh' : b.y < 0.75 ? 'catchLow' : 'catchChest';
+  if (trig === 'kick') return eng.phase === 'placekick' ? 'placeKick' : 'punt';
+  if (trig === 'tackle') return 'tackleSide';
+  return trig;
+}
+
+/** Hands up before the ball arrives: reach for a pass, call for a high kick. */
+function reachFor(eng: MatchEngine, p: P): AnimName | null {
+  const b = eng.ball;
+  if (p.state !== 'free') return null;
+  if (b.state === 'pass' && b.pass && b.pass.target === p && !p.reach) {
+    const left = b.pass.T - b.pass.t;
+    if (left < 0.24) {
+      p.reach = true;
+      // height the ball will arrive at: long passes drop in higher
+      return b.pass.long && b.pass.peak > 0.7 ? 'catchHigh' : 'catchChest';
+    }
+  }
+  return null;
+}
+
 export function render(eng: MatchEngine, dt: number) {
   const b = eng.ball;
   const m4 = new THREE.Matrix4();
@@ -38,6 +111,21 @@ export function render(eng: MatchEngine, dt: number) {
   const rec: ReplayFrame | null = record ? { p: new Float32Array(eng.players.length * 6), bx: b.x, by: b.y, bz: b.z, flying: b.state === 'air' || b.state === 'pass' } : null;
   if (record) eng.recordAcc = 0;
   const animDt = rf ? dt * REPLAY_SPEED : dt;
+  // under a high kick: who is getting under it, and how long until it comes down
+  let catcher: P | null = null;
+  let tLand = 0;
+  if (!rf && b.state === 'air' && !b.grubber && !b.goalCheck && b.y > 2.2) {
+    const disc = b.vy * b.vy + 2 * G * (b.y - 1.6);
+    tLand = disc > 0 ? (b.vy + Math.sqrt(disc)) / G : 0;
+    const lx = b.x + b.vx * tLand;
+    const lz = b.z + b.vz * tLand;
+    let best = 16;
+    for (const q of eng.players) {
+      if (q.state !== 'free' || q === b.kicker) continue;
+      const d2 = (q.x - lx) ** 2 + (q.z - lz) ** 2;
+      if (d2 < best) [best, catcher] = [d2, q];
+    }
+  }
   let si = 0;
   eng.players.forEach((p, i) => {
     const off = p.state === 'off';
@@ -48,19 +136,26 @@ export function render(eng: MatchEngine, dt: number) {
       return;
     }
     let x: number, z: number, heading: number, base: AnimName, ts: number, trig: AnimName | null;
+    let carry = 0;
     if (rf) {
       const o = i * 6;
       [x, z, heading] = [rf.p[o], rf.p[o + 1], rf.p[o + 2]];
       base = ANIMS[rf.p[o + 3]];
-      ts = rf.p[o + 4];
-      trig = rf.p[o + 5] >= 0 ? ANIMS[rf.p[o + 5]] : null;
+      // the carry mode rides in the tens of the time scale (keeps replay / online frames the same size)
+      carry = Math.floor(rf.p[o + 4] / 10);
+      ts = rf.p[o + 4] - carry * 10;
+      trig = rf.p[o + 5] >= 0 ? ANIMS[rf.p[o + 5]] ?? null : null;
     } else {
       const speed = Math.hypot(p.vx, p.vz);
       const atBase = eng.atBaseT >= 0 && eng.ball.carrier === p;
       if (atBase || p.state === 'down') {
         // keep facing as set
       } else if (speed > 1.1) p.heading = Math.atan2(p.vz, p.vx);
-      else if (speed > 0.4 && p.state === 'bound') p.heading = Math.atan2(p.vz, p.vx);
+      else if (p.state === 'bound') {
+        // bound in a ruck, maul or scrum: square on to the opposition once there
+        if (speed > 1.2 && !eng.scrum && !eng.maul) p.heading = Math.atan2(p.vz, p.vx);
+        else p.heading = p.side === 0 ? 0 : Math.PI;
+      }
       else if (p.state === 'free' && eng.phase !== 'play' && eng.phase !== 'kickoff') p.heading = p.side === 0 ? 0 : Math.PI;
       else if (p.state === 'free' && eng.ball.carrier !== p) {
         // standing or shuffling: look at the ball rather than flicking with every small step
@@ -74,19 +169,50 @@ export function render(eng: MatchEngine, dt: number) {
       dh = Math.atan2(Math.sin(dh), Math.cos(dh));
       p.face += dh * Math.min(1, dt * (speed > 3 ? 10 : 6));
       heading = p.face;
-      [base, ts] = eng.animFor(p, speed);
-      trig = p.fx;
+      trig = p.fx ? variantFor(eng, p, p.fx) : null;
       p.fx = null;
       if (dt > 0) {
         const down = p.state === 'down';
-        if (down && !p.wasDown && !p.av.busy && !trig) trig = 'fall';
-        if (!down && p.wasDown && p.state === 'free') trig = trig ?? 'getup';
+        // went down without a specific action: a ball carrier is knocked back, anyone else goes to ground forwards
+        if (trig && LIE_AFTER[trig]) p.lie = LIE_AFTER[trig];
+        if (down && !p.wasDown && !trig && !p.av.busy) {
+          trig = 'dive';
+          p.lie = 'lieFront';
+        }
+        if (down && !p.lie) p.lie = 'lieFront';
+        if (!down && p.wasDown) {
+          if (p.state === 'free' && (!trig || trig === 'getup')) trig = p.lie && FACE_UP.has(p.lie) ? 'getupBack' : 'getupFront';
+          p.lie = undefined;
+        }
         p.wasDown = down;
         p.celebrateT = Math.max(0, p.celebrateT - dt);
+        if (!trig) trig = reachFor(eng, p);
+        // the catcher calls for it (arm up), then goes up for it when it's dropping in high
+        const calling = p === catcher && tLand > 0.4;
+        if (calling && !p.calling && !trig) trig = 'callBall';
+        if (!calling && p.calling) {
+          if (p === catcher && tLand > 0 && !trig) {
+            trig = 'catchHigh';
+            p.reach = true;
+          } else p.av.clearUpper?.();
+        }
+        p.calling = calling;
+        if (eng.ball.state !== 'pass' || eng.ball.pass?.target !== p) p.reach = false;
+      }
+      [base, ts] = eng.animFor(p, speed);
+      carry = carryFor(eng, p);
+      p.carry = carry;
+      // render-only alignment offset (contact): eases away over ~0.25s
+      if (p.visDx || p.visDz) {
+        x += p.visDx ?? 0;
+        z += p.visDz ?? 0;
+        const k = Math.exp(-dt * 12);
+        p.visDx = Math.abs((p.visDx ?? 0) * k) < 0.01 ? 0 : (p.visDx ?? 0) * k;
+        p.visDz = Math.abs((p.visDz ?? 0) * k) < 0.01 ? 0 : (p.visDz ?? 0) * k;
       }
     }
     if (rec || capture) {
-      const row = [x, z, heading, ANIMS.indexOf(base), ts, trig ? ANIMS.indexOf(trig) : -1];
+      const row = [x, z, heading, ANIMS.indexOf(base), ts + carry * 10, trig ? ANIMS.indexOf(trig) : -1];
       rec?.p.set(row, i * 6);
       capture?.p.set(row, i * 6);
     }
@@ -116,7 +242,15 @@ export function render(eng: MatchEngine, dt: number) {
       if (p.spinT) p.av.root.rotation.y = -heading - (1 - p.spinT / 0.6) * Math.PI * 2;
     }
     p.av.setBase(base, ts);
-    if (trig) p.av.trigger(trig, trig === 'getup' ? 1.8 : trig === 'fall' ? 1.3 : 1);
+    p.av.setCarry?.(CARRY_MODES[carry] ?? null);
+    if (trig) {
+      // impacts cut in fast; throws and kicks start just before the release so the ball leaves on the right frame
+      const hit = trig.startsWith('hit') || trig.startsWith('tackle') || trig === 'ankleTap' || trig === 'dive' || trig === 'stumble';
+      const rel = RELEASE_AT[trig];
+      const from = rel !== undefined && trig !== 'placeKick' ? Math.max(0, rel - 0.09) : 0;
+      const tsc = trig === 'getup' ? 1.8 : trig === 'fall' ? 1.3 : trig === 'getupFront' || trig === 'getupBack' ? 1.15 : 1;
+      p.av.trigger(trig, tsc, { fade: hit ? 0.07 : trig.startsWith('getup') ? 0.22 : undefined, from });
+    }
     p.av.update(animDt);
     m4.makeTranslation(x, 0.02, z);
     eng.shadows.setMatrixAt(si++, m4);
@@ -132,14 +266,58 @@ export function render(eng: MatchEngine, dt: number) {
   else if (b.state === 'held' && b.carrier && eng.atBaseT >= 0 && eng.phase === 'play') {
     const c = b.carrier;
     ballPos.set(c.x + Math.cos(c.face) * 0.62, 0.14, c.z + Math.sin(c.face) * 0.62);
+  } else if (!rf && eng.spill && b.state === 'dead' && eng.spill.t < 1.3) {
+    const s = eng.spill;
+    s.t += dt;
+    const u = Math.min(1, s.t / 1.3);
+    const ease = 1 - (1 - u) * (1 - u);
+    ballPos.set(s.x + s.d * 2.6 * ease, 0.13 + Math.abs(Math.sin(s.t * 8)) * 0.7 * (1 - u) ** 2 + (1 - Math.min(1, s.t * 6)) * 0.9, s.z + s.side * ease);
+  } else if (eng.phase === 'ruck' && b.state === 'dead' && eng.ruck?.tackled?.state === 'down') {
+    // placed back: under the tackled player's hand, on the grass
+    eng.ruck.tackled.av.handPosition(ballPos);
+    ballPos.y = 0.13;
+    if (dist(ballPos.x, ballPos.z, b.x, b.z) > 1.6) ballPos.set(b.x, b.y, b.z);
   } else if (b.state === 'held' && b.carrier && b.carrier.state !== 'down') {
-    b.carrier.av.handPosition(ballPos);
+    (b.carrier.av.ballAnchor ? b.carrier.av.ballAnchor(ballPos) : b.carrier.av.handPosition(ballPos));
     ballPos.y = Math.max(0.3, ballPos.y);
   } else ballPos.set(b.x, b.y, b.z);
+  if (eng.spill && (b.state !== 'dead' || eng.spill.t >= 1.3)) eng.spill = null;
+  const flying = rf ? rf.flying : b.state === 'air' || b.state === 'pass' || !!eng.spill;
+  const bv = eng.ballVis;
+  if (!rf) {
+    // release: ease from the hands / boot onto the flight path instead of jumping
+    if (flying && !bv.flying && bv.held) bv.rel = 0.13;
+    if (bv.rel > 0 && flying) {
+      bv.rel = Math.max(0, bv.rel - dt);
+      const u = 1 - bv.rel / 0.13;
+      const s = u * u * (3 - 2 * u);
+      ballPos.lerpVectors(bv.last, ballPos, s);
+    } else bv.rel = 0;
+    bv.held = b.state === 'held' && !!b.carrier;
+  }
+  bv.flying = flying;
   eng.ballMesh.position.copy(ballPos);
-  const flying = rf ? rf.flying : b.state === 'air' || b.state === 'pass';
-  if (flying) eng.ballMesh.rotation.z += dt * (b.state === 'air' ? 10 : 4);
-  else if (b.carrier) eng.ballMesh.rotation.set(0, -b.carrier.heading, 0.3);
+  if (flying && dt > 0) {
+    // long axis along the flight; spiral spins about it, a kicked "end over end" ball tumbles across it
+    const vel = bv.vel.subVectors(ballPos, bv.last);
+    if (vel.lengthSq() > 1e-6) {
+      vel.normalize();
+      bv.q.setFromUnitVectors(bv.axis, vel);
+      const spiral = (rf ? true : b.spin !== 'tumble');
+      bv.spin += dt * (spiral ? (b.state === 'pass' ? 14 : 18) : 11);
+      bv.r.setFromAxisAngle(spiral ? bv.axis : bv.side, bv.spin);
+      eng.ballMesh.quaternion.copy(bv.q).multiply(bv.r);
+    }
+  } else if (b.carrier && b.state === 'held') {
+    // tucked: nose up and forward; in two hands: across the body
+    const two = b.carrier.carry === 3;
+    eng.ballMesh.rotation.set(0, -b.carrier.face + (two ? Math.PI / 2 : 0), two ? 0.15 : 0.55);
+  } else if (b.state === 'ground' || b.state === 'dead') {
+    // settle on its side
+    eng.ballMesh.rotation.x *= 0.9;
+    eng.ballMesh.rotation.z *= 0.9;
+  }
+  bv.last.copy(ballPos);
   m4.makeScale(0.45, 1, 0.45);
   m4.setPosition(ballPos.x, 0.021, ballPos.z);
   eng.shadows.setMatrixAt(si, m4);
@@ -549,8 +727,13 @@ export function updateCamera(eng: MatchEngine, dt: number, rf: ReplayFrame | nul
     look = eng.clook.set(lx + 1, 1.8, sg * 26);
     rate = 3.5;
   } else if (eng.camMode === 'setpiece' && eng.phase === 'scrum') {
-    pos = eng.cpos.set(b.x - 9, 4.5, b.z + (b.z > 0 ? -5 : 5));
-    look = eng.clook.set(b.x + 2, 0.8, b.z);
+    // low, side-on broadcast angle on the tunnel, easing in once the packs engage
+    const sx = eng.scrum ? eng.scrum.x : b.x;
+    const sz = eng.scrum ? eng.scrum.z : b.z - 0.8;
+    const near = eng.scrum ? 6.2 : 8;
+    pos = eng.cpos.set(sx - 1.2, eng.scrum ? 1.9 : 2.6, sz + (sz > 0 ? -near : near));
+    look = eng.clook.set(sx, 0.55, sz);
+    rate = 2.2;
   } else if (eng.phase === 'halftime' || eng.phase === 'fulltime') {
     // establishing shot: a slow, high orbit of the whole ground
     const { radius: R, top } = eng.stadium.bounds;
@@ -591,6 +774,14 @@ export function updateCamera(eng: MatchEngine, dt: number, rf: ReplayFrame | nul
   eng.camLook.lerp(look, k);
   eng.camera.position.copy(eng.camPos);
   eng.camera.lookAt(eng.camLook);
+  // small impact shake (big hits, scrum engage): a few centimetres, gone in ~0.3s
+  if (eng.camShake > 0.001 && !rf) {
+    const s = eng.camShake * eng.camShake * 0.09;
+    eng.camera.position.x += Math.sin(eng.time * 71) * s;
+    eng.camera.position.y += Math.sin(eng.time * 53 + 1) * s;
+    eng.camera.rotation.z += Math.sin(eng.time * 37 + 2) * s * 0.06;
+    eng.camShake = Math.max(0, eng.camShake - dt * 3.2);
+  }
 }
 
 /** Right/up axes of the shadow light, for snapping the shadow map to whole texels. */

@@ -107,12 +107,13 @@ export class Particles {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = 1 + Math.random() * 2.5 * strength;
-      const green = Math.random() < 0.55;
+      // a low puff of earth and grass bits: muted, short-lived, stays near the ground
+      const grass = Math.random() < 0.3;
       this.add({
-        x: x + Math.cos(a) * 0.3, y: 0.15, z: z + Math.sin(a) * 0.3,
-        vx: Math.cos(a) * s, vy: 0.8 + Math.random() * 2, vz: Math.sin(a) * s,
-        life: 0, max: 0.7 + Math.random() * 0.6, size: 0.25 + Math.random() * 0.35,
-        r: green ? 0.32 : 0.55, g: green ? 0.5 : 0.45, b: green ? 0.2 : 0.3, kind: 0,
+        x: x + Math.cos(a) * 0.3, y: 0.1, z: z + Math.sin(a) * 0.3,
+        vx: Math.cos(a) * s * 0.7, vy: 0.4 + Math.random() * 1.1, vz: Math.sin(a) * s * 0.7,
+        life: 0, max: 0.35 + Math.random() * 0.35, size: 0.12 + Math.random() * 0.18,
+        r: grass ? 0.24 : 0.42, g: grass ? 0.36 : 0.37, b: grass ? 0.16 : 0.3, kind: 0,
       });
     }
   }
@@ -214,7 +215,7 @@ export class BallFx {
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
         vertexShader: `attribute float aAlpha; varying float vA; void main(){ vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-        fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(vec3(1.0, 1.0, 0.95) * 1.6, vA * 0.55); }`,
+        fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(vec3(1.0, 1.0, 0.95), vA * 0.22); }`,
       }),
     );
     this.trail.frustumCulled = false;
@@ -224,8 +225,9 @@ export class BallFx {
   update(ball: THREE.Vector3, flying: boolean, camera: THREE.Camera, time: number) {
     this.glow.position.copy(ball);
     const mat = this.glow.material as THREE.SpriteMaterial;
-    mat.opacity += ((flying ? 0.95 : 0.35) - mat.opacity) * 0.2;
-    this.glow.scale.setScalar(flying ? 1.3 : 0.8 + Math.sin(time * 4) * 0.06);
+    // a soft hint so the ball reads on a phone screen, not a comet
+    mat.opacity += ((flying ? 0.4 : 0.14) - mat.opacity) * 0.2;
+    this.glow.scale.setScalar(flying ? 0.75 : 0.6 + Math.sin(time * 4) * 0.04);
     if (flying) this.pts.unshift(ball.clone());
     else if (this.pts.length) this.pts.pop();
     if (this.pts.length > this.N) this.pts.length = this.N;
@@ -237,7 +239,7 @@ export class BallFx {
       const dir = new THREE.Vector3().subVectors(p, q);
       const toCam = new THREE.Vector3().subVectors(camPos, p);
       side.crossVectors(dir, toCam).normalize();
-      const w = 0.09 * (1 - i / this.N);
+      const w = 0.045 * (1 - i / this.N);
       this.positions.set([p.x + side.x * w, p.y + side.y * w, p.z + side.z * w, p.x - side.x * w, p.y - side.y * w, p.z - side.z * w], i * 6);
       const a = i < this.pts.length ? 1 - i / this.N : 0;
       this.alphas[i * 2] = this.alphas[i * 2 + 1] = a;

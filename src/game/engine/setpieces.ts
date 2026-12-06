@@ -109,6 +109,9 @@ export function resetStates(eng: MatchEngine) {
     p.diveT = 0;
     p.celebrateT = 0;
     p.vx = p.vz = 0;
+    p.jackal = false;
+    p.lifting = 0;
+    p.visDx = p.visDz = 0;
   }
   eng.ruck = null;
   eng.maul = null;
@@ -172,7 +175,8 @@ export function setupKickoff(eng: MatchEngine, kickSide: Side, atX: number) {
       b.grubber = false;
       b.goalCheck = null;
       kicker.kickT = 0.4;
-      kicker.fx = 'kick';
+      kicker.fx = 'punt';
+      b.spin = 'tumble';
       eng.camMode = 'game';
       for (const pl of eng.players) pl.catchCD = kickSide === pl.side ? 0.8 : 0;
       audio.kick();
@@ -233,6 +237,7 @@ export function pickAndGo(eng: MatchEngine, nine: P) {
 
 export function releaseRuck(eng: MatchEngine) {
   let n = 0;
+  for (const p of eng.players) p.jackal = false;
   for (const p of eng.players) if (p.state === 'bound') {
     p.state = 'free';
     p.urgency = 0.7 + (n++ % 3) * 0.1; // peel off at slightly different speeds
@@ -311,6 +316,30 @@ export function startRuck(eng: MatchEngine, c: P, t: P) {
   };
   join(att, -d * 1.1, clamp(Math.round(eng.customTac(att).ruck), 1, 3));
   join(other(att), d * 1.1);
+  eng.ruck.tackled = c;
+  // the first defender in often goes for the ball (jackal) until an attacker clears him out
+  const firstDef = eng.teams[other(att)].find((p) => p.state === 'bound' && p !== t);
+  const firstAtt = eng.teams[att].find((p) => p.state === 'bound');
+  if (firstDef && firstAtt && rand.chance(0.55)) {
+    const r = eng.ruck;
+    r.jackal = firstDef;
+    firstDef.jackal = true;
+    firstDef.tx = x - d * 0.35;
+    firstDef.tz = z + 0.15;
+    eng.after(0.55, () => {
+      if (eng.ruck !== r || firstAtt.state !== 'bound') return;
+      firstAtt.fx = 'clearout';
+      audio.thud(0.5);
+      eng.after(0.25, () => {
+        if (eng.ruck !== r) return;
+        firstDef.jackal = false;
+        firstDef.fx = 'stumble';
+        firstDef.tx = x + d * 1.4;
+        firstDef.tz = z - 0.5;
+        firstAtt.tx = x - d * 0.6;
+      });
+    });
+  }
   void t;
   eng.offsideLine.visible = true;
   // User line is always the user's team hindmost foot.
@@ -557,14 +586,21 @@ export function updateMaul(eng: MatchEngine, dt: number) {
       p.tx = m.x;
       p.tz = m.z;
     } else if (p.side === m.att) {
-      p.tx = m.x - d * (0.7 + (ia >> 1) * 0.6);
-      p.tz = m.z + (ia % 2 ? 0.5 : -0.5);
+      // two bound on the carrier's hips, the rest driving in behind them
+      const spot = ia < 2 ? [-0.3, ia ? 0.62 : -0.62] : [-0.95 - ((ia - 2) >> 1) * 0.7, (ia - 2) % 2 ? 0.36 : -0.36];
+      p.tx = m.x + d * spot[0];
+      p.tz = m.z + spot[1];
       ia++;
     } else {
-      p.tx = m.x + d * (0.7 + (idf >> 1) * 0.6);
-      p.tz = m.z + (idf % 2 ? 0.5 : -0.5);
+      // defenders: chests on the carrier, the next ones binding on behind
+      const spot = idf < 2 ? [0.72, idf ? 0.38 : -0.38] : [1.45 + ((idf - 2) >> 1) * 0.7, (idf - 2) % 2 ? 0.4 : -0.4];
+      p.tx = m.x + d * spot[0];
+      p.tz = m.z + spot[1];
       idf++;
     }
+    // the whole maul steps along together
+    p.vx = d * v;
+    p.vz = 0;
     p.urgency = 1;
     p.x += (p.tx - p.x) * Math.min(1, dt * 6);
     p.z += (p.tz - p.z) * Math.min(1, dt * 6);
@@ -650,14 +686,17 @@ export function setupScrum(eng: MatchEngine, x: number, z: number, feed: Side) {
   for (const side of [0, 1] as Side[]) {
     const d = dirOf(side);
     const t = eng.teams[side];
+    // 3-2-2-1: front row heads meet in the middle, locks' heads between the front row's hips,
+    // flankers on the props' outside hips, the 8 between the locks. Packs crouch 0.6m apart until the engage.
     const pack: [number, number][] = [
-      [-0.7, -0.6], [-0.7, 0], [-0.7, 0.6], [-1.8, -0.3], [-1.8, 0.3], [-1.9, -1.0], [-1.9, 1.0], [-2.9, 0],
+      [-0.95, -0.62], [-0.95, 0], [-0.95, 0.62], [-1.85, -0.31], [-1.85, 0.31], [-1.8, -1.05], [-1.8, 1.05], [-2.75, 0],
     ];
+    const gap = 0.6;
     // sevens: three forwards, all in the front row
     const forwards = eng.cfg.sevens ? [1, 3, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
     forwards.forEach((idx, i) => {
       const [ox, oz] = pack[i];
-      eng.place(t[idx], mx + d * ox, mz + oz);
+      eng.place(t[idx], mx + d * (ox - gap), mz + oz);
       t[idx].state = 'bound';
       t[idx].heading = t[idx].face = d > 0 ? 0 : Math.PI; // packs face each other
     });
@@ -689,15 +728,23 @@ export function resolveScrum(eng: MatchEngine, feed: Side, x: number, z: number,
     eng.after(1.6, () => eng.drillNext());
     return;
   }
+  eng.camShake = Math.max(eng.camShake, 0.45);
   // A badly mistimed engage gives the penalty away straight off.
   if (q < 0.1 && rand.chance(0.5)) {
+    // the front rows go down
+    for (const side of [0, 1] as Side[]) for (const p of eng.teams[side].slice(0, 3)) {
+      p.fx = 'hitFwd';
+      p.state = 'down';
+      p.timer = 1.4;
+    }
     eng.whistle();
     eng.say(feed === 0 ? 'Early engagement' : 'Collapsed scrum', 'bad', `Penalty ${eng.teamShort(1)}`);
     eng.stoppage(() => eng.awardPenalty(1, x, z));
     return;
   }
   // Push battle: the feeding side has a small edge, a good engage adds to the user's.
-  const base = eng.players.filter((p) => p.state === 'bound').map((p) => ({ p, x: p.x, z: p.z }));
+  // engage: both packs close the gap they crouched at (they surge in over ~0.3s)
+  const base = eng.players.filter((p) => p.state === 'bound').map((p) => ({ p, x: p.x + dirOf(p.side) * 0.6, z: p.z }));
   const cpu = (eng.remote ? 0.35 : CFG.difficulty.cpuScrumPush[eng.cfg.difficulty]) + (eng.teamStrength(1) - eng.teamStrength(0)) / 45;
   eng.scrum = {
     x, z, feed, bal: (q - 0.5) * 0.35, t: 0, dur: 4.2, user: 0, cpu, bias: feed === 0 ? 0.12 : -0.12,
@@ -733,9 +780,13 @@ export function updateScrum(eng: MatchEngine, dt: number) {
     b.p.z += (b.p.tz - b.p.z) * Math.min(1, dt * 5);
     b.p.vx = b.p.vz = 0;
   }
-  eng.ball.x = sc.x + off - dirOf(sc.winner) * (sc.stage === 'choose' ? 1.6 : 0);
-  eng.ball.z = sc.z + (sc.stage === 'choose' ? 0 : 0.8);
-  eng.ball.y = 0.15;
+  // put in at the tunnel, hooked, then rolled back through the locks to the No.8's feet
+  const back = sc.stage === 'choose' ? 1 : clamp((sc.t - 0.5) / 1.3, 0, 1);
+  const ease = back * back * (3 - 2 * back);
+  const feed = sc.stage === 'choose' ? sc.winner : sc.feed;
+  eng.ball.x = sc.x + off - dirOf(feed) * 2.2 * ease;
+  eng.ball.z = sc.z + 0.8 * (1 - Math.min(1, back * 2.5));
+  eng.ball.y = 0.12;
 }
 
 export function endScrumPush(eng: MatchEngine) {
@@ -869,9 +920,11 @@ export function resolveLineout(eng: MatchEngine, throwSide: Side, x: number, s: 
   const distToLine = FIELD.tryX - x * d;
   // the throw: ball flies from the hooker to the lifted jumper
   const hooker = eng.teams[throwSide][1];
-  eng.loThrow = { t: 0, dur: 0.7, from: { x: hooker.x, z: hooker.z }, to: { x: jumper.x, z: jumper.z }, jumper, rival, wobble: q < 0.5 };
-  hooker.fx = 'pass';
+  const lifters: [P[], P[]] = [[eng.teams[winner][2], eng.teams[winner][4]], [eng.teams[other(winner)][2], eng.teams[other(winner)][4]]];
+  eng.loThrow = { t: 0, dur: 0.7, from: { x: hooker.x, z: hooker.z }, to: { x: jumper.x, z: jumper.z }, jumper, rival, wobble: q < 0.5, lifters };
+  hooker.fx = 'lineoutThrow';
   eng.after(0.85, () => {
+    for (const l of [...lifters[0], ...lifters[1]]) l.lifting = 0;
     eng.camMode = 'game';
     eng.loThrow = null;
     jumper.lift = 0;
@@ -938,6 +991,7 @@ export function setupPlaceKick(eng: MatchEngine, side: Side, kind: 'conversion' 
   eng.resetStates();
   eng.phase = 'placekick';
   eng.camMode = 'placekick';
+  eng.placeRun = null;
   eng.placeKind = kind;
   eng.placeSide = side;
   const d = dirOf(side);
@@ -1004,7 +1058,7 @@ export function setPlaceAim(eng: MatchEngine, deg: number) {
 
 /** Swing meter result: power 0..1 (≈0.55 is ideal), accuracy -1..1 (0 = perfect). */
 export function shootPlaceKick(eng: MatchEngine, aimDeg: number, power: number, accuracy: number, curl = 0) {
-  if (eng.phase !== 'placekick') return;
+  if (eng.phase !== 'placekick' || eng.placeRun) return;
   // curl: -1..1 from the swipe; + bends right on screen
   eng.kickCurl = curl * 2.2 * (eng.placeSide === 0 ? 1 : -1);
   const side = eng.placeSide;
@@ -1043,25 +1097,34 @@ export function shootPlaceKick(eng: MatchEngine, aimDeg: number, power: number, 
   const h = 5.5;
   const vReq = Math.sqrt((G * D * D) / (2 * Math.cos(elev) ** 2 * Math.max(0.5, D * Math.tan(elev) - h)));
   const v = vReq * (0.8 + power * 0.36); // needs a firm strike (power ~0.6+) to get there
-  b.state = 'air';
-  b.grubber = false;
-  b.vx = Math.cos(ang) * Math.cos(elev) * v;
-  b.vz = Math.sin(ang) * Math.cos(elev) * v;
-  b.vy = Math.sin(elev) * v;
-  b.y = 0.2;
-  b.wind = true;
-  b.bounced = false;
-  b.kicker = kicker;
-  b.goalCheck = { side, kind: eng.placeKind === 'drill' ? 'drill' : eng.placeKind };
-  kicker.kickT = 0.5;
-  kicker.fx = 'kick';
-  audio.kick();
+  const launch = () => {
+    b.state = 'air';
+    b.grubber = false;
+    b.spin = 'tumble';
+    b.vx = Math.cos(ang) * Math.cos(elev) * v;
+    b.vz = Math.sin(ang) * Math.cos(elev) * v;
+    b.vy = Math.sin(elev) * v;
+    b.y = 0.2;
+    b.wind = true;
+    b.bounced = false;
+    b.kicker = kicker;
+    b.goalCheck = { side, kind: eng.placeKind === 'drill' ? 'drill' : eng.placeKind };
+    kicker.kickT = 0.5;
+    audio.kick();
+    eng.arc.visible = false;
+  };
+  // run-up: from the kicker's mark (3m back, 1.2m across) to plant beside the ball, strike, follow through
+  const sx = kicker.x;
+  const sz = kicker.z;
+  const ex = b.x - d * 0.55;
+  const ez = b.z - 0.35;
+  eng.placeRun = { t: 0, sx, sz, ex, ez, launch, fired: false };
   eng.arc.visible = false;
   // Safety: if the ball never reaches the posts (short), resolve as a miss.
-  const myKick = b.goalCheck;
-  eng.after(4.6, () => (eng.kickCurl = 0));
-  eng.after(4.5, () => {
-    if (eng.ball.goalCheck === myKick && myKick) {
+  eng.after(5.3, () => (eng.kickCurl = 0));
+  eng.after(5.2, () => {
+    const myKick = eng.ball.goalCheck;
+    if (myKick && eng.ball.kicker === kicker) {
       eng.ball.goalCheck = null;
       eng.goalResult(myKick.side, myKick.kind, false);
     }
@@ -1171,4 +1234,36 @@ export function startSetPlay(eng: MatchEngine, id: SetPlayId) {
     }
   }
   eng.setPlay = { id, targets, routes, until: eng.time + 7 };
+}
+
+/** Place-kick run-up: walk in, plant, strike on the right frame. Called every frame. */
+export function tickPlaceRun(eng: MatchEngine, dt: number) {
+  const r = eng.placeRun;
+  const k = eng.placeKicker;
+  if (!r || !k) return;
+  r.t += dt;
+  const RUN = 0.72;
+  const u = Math.min(1, r.t / RUN);
+  const s = u * u * (3 - 2 * u);
+  const nx = r.sx + (r.ex - r.sx) * s;
+  const nz = r.sz + (r.ez - r.sz) * s;
+  if (dt > 0 && u < 1) {
+    k.vx = (nx - k.x) / dt;
+    k.vz = (nz - k.z) / dt;
+  } else {
+    k.vx = 0;
+    k.vz = 0;
+  }
+  k.x = nx;
+  k.z = nz;
+  k.heading = Math.atan2(eng.ball.z - r.sz, eng.ball.x - r.sx);
+  // the strike clip starts 0.12s before the foot meets the ball
+  if (!r.fired && r.t >= RUN - 0.12) {
+    r.fired = true;
+    k.fx = 'placeKick';
+  }
+  if (r.t >= RUN) {
+    eng.placeRun = null;
+    r.launch();
+  }
 }

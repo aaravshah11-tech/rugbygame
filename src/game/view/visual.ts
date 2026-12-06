@@ -9,7 +9,14 @@ export interface Visual {
   readonly height: number;
   readonly busy: AnimName | null;
   setBase(name: AnimName, timeScale?: number): void;
-  trigger(name: AnimName, timeScale?: number): void;
+  trigger(name: AnimName, timeScale?: number, opts?: { fade?: number; from?: number }): void;
+  /** Hold the ball tucked under one arm or in two hands (rigged players only). */
+  setCarry?(mode: 'R' | 'L' | 'two' | null): void;
+  /** Where a held ball sits / the kicking foot (rigged players only). */
+  ballAnchor?(out: THREE.Vector3): THREE.Vector3;
+  footPosition?(out: THREE.Vector3): THREE.Vector3;
+  /** drop any upper-body layer (e.g. stop calling for the ball) */
+  clearUpper?(): void;
   update(dt: number): void;
   setShadow(cast: boolean): void;
   handPosition(out: THREE.Vector3): THREE.Vector3;
@@ -52,7 +59,7 @@ export class LegacyVisual implements Visual {
     if (this.shot && (this.shotLeft -= dt) <= 0) this.shot = null;
     const n = this.shot ?? this.base;
     const pose: Pose =
-      n === 'lying' || n === 'fall' ? 'down' : n === 'dive' || n === 'tackle' ? 'dive' : n === 'bind' ? 'bound' : n === 'kick' ? 'kick' : n === 'idle' ? 'idle' : 'run';
+      n === 'lying' || n === 'fall' || n.startsWith('lie') || n.startsWith('hit') ? 'down' : n === 'dive' || n.startsWith('tackle') || n === 'ankleTap' ? 'dive' : n === 'bind' || n.endsWith('Bind') || n === 'scrumPush' || n === 'jackal' ? 'bound' : n === 'kick' || n === 'punt' || n === 'grubber' || n === 'chip' || n === 'placeKick' ? 'kick' : n === 'idle' ? 'idle' : 'run';
     animateModel(this.m, this.speed, dt, pose);
   }
   setShadow() {}

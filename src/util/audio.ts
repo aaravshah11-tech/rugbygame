@@ -324,6 +324,41 @@ class AudioEngine {
     n.start(t);
   }
 
+  /** Ball meeting hands: a short, bright leather slap (passes, catches). */
+  slap(strength = 1, freq = 1600) {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const n = ctx.createBufferSource();
+    n.buffer = this.noiseBuffer(0.06);
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = freq;
+    f.Q.value = 1.4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.5 * strength, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    n.connect(f).connect(g).connect(this.sfx);
+    n.start(t);
+  }
+  /** Oval ball bouncing on turf: a dull knock, pitch varies with the bounce. */
+  bounce(strength = 1) {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    const f0 = 160 + Math.random() * 90;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f0 * 0.45, t + 0.07);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.35 * Math.min(1, strength), t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    o.connect(g).connect(this.sfx);
+    o.start(t);
+    o.stop(t + 0.1);
+  }
+
   kick() {
     if (!this.ctx) return;
     const ctx = this.ctx;

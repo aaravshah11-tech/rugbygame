@@ -64,6 +64,21 @@ export interface P {
   leanX?: number;
   /** current locomotion animation, kept with hysteresis so it doesn't flicker */
   loco: 'idle' | 'walk' | 'run';
+  /** core actions: how the ball is carried (0 none, 1 right arm, 2 left arm, 3 two hands) */
+  carry?: number;
+  /** the lying pose to hold after the current fall, and the get-up that matches it */
+  lie?: AnimName;
+  /** hands already reaching for an incoming pass / kick */
+  reach?: boolean;
+  /** render-only offset (metres) that eases out: lines bodies up at contact without a pop */
+  visDx?: number;
+  visDz?: number;
+  /** first defender over the ball at a ruck */
+  jackal?: boolean;
+  /** under a high kick, arm up calling for it */
+  calling?: boolean;
+  /** lineout lifter: 0..1 how far into the lift */
+  lifting?: number;
 }
 
 export interface PassFlight {
@@ -100,6 +115,8 @@ export interface Ball {
   wind: boolean;
   grubber: boolean;
   hopT: number;
+  /** how the ball turns in flight: spiral (passes, punts) or end over end (place, drop, grubber, chip) */
+  spin?: 'spiral' | 'tumble';
 }
 
 export const G = 9.81;
@@ -172,7 +189,9 @@ export function simulateGrubber(vh: number): number {
   }
   return x;
 }
-export const ANIMS: AnimName[] = ['idle', 'walk', 'run', 'sidestepL', 'sidestepR', 'pass', 'catch', 'kick', 'tackle', 'dive', 'fall', 'getup', 'celebrate', 'bind', 'lying', 'carry', 'base'];
+// append only: replays and online frames store indices into this list
+export const ANIMS: AnimName[] = ['idle', 'walk', 'run', 'sidestepL', 'sidestepR', 'pass', 'catch', 'kick', 'tackle', 'dive', 'fall', 'getup', 'celebrate', 'bind', 'lying', 'carry', 'base',
+  'carryR', 'carryL', 'carry2', 'passR', 'passL', 'longR', 'longL', 'catchChest', 'catchHigh', 'catchLow', 'callBall', 'punt', 'grubber', 'chip', 'placeKick', 'tackleSide', 'tackleFront', 'tackleBehind', 'ankleTap', 'smother', 'hitBack', 'hitFwd', 'hitSideR', 'stumble', 'lieFront', 'lieBack', 'lieFrontPlace', 'lieBackPlace', 'lieWrap', 'getupFront', 'getupBack', 'scrumCrouch', 'scrumBind', 'scrumPush', 'ruckBind', 'jackal', 'clearout', 'maulBind', 'maulCarry', 'basePassR', 'lineoutJump', 'lift', 'liftDip', 'lineoutThrow', 'hitSideL', 'basePassL', 'handoff'];
 
 export interface ReplayFrame {
   p: Float32Array; // per player: x, z, heading, base anim, time scale, triggered anim

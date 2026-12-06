@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Kit } from '../../data/nations';
 import { findBone, type AnimName, type PlayerAsset } from './assets';
+import { UPPER_BODY } from './poses';
 import type { Sponsor } from '../../data/sponsors';
 import { drawLogo, luminance as lumHex } from '../../sponsors/logo';
 
@@ -161,7 +162,25 @@ function attachKeepWorld(bone: THREE.Object3D, obj: THREE.Object3D, worldPos: TH
   bone.add(obj);
 }
 
-const LOOPING: AnimName[] = ['idle', 'walk', 'run', 'bind', 'lying', 'carry', 'celebrate', 'base'];
+const LOOPING: AnimName[] = ['idle', 'walk', 'run', 'bind', 'lying', 'carry', 'celebrate', 'base', 'lieFront', 'lieBack', 'lieFrontPlace', 'lieBackPlace', 'lieWrap', 'scrumCrouch', 'scrumBind', 'scrumPush', 'ruckBind', 'jackal', 'maulBind', 'maulCarry', 'callBall', 'lineoutJump', 'lift', 'liftDip'];
+/** Bones an upper-body layer may drive (the legs and hips keep the base motion). */
+const UPPER_KEYS = ['Spine', 'Chest', 'Neck', 'Head', 'LArm', 'LForeArm', 'LHand', 'RArm', 'RForeArm', 'RHand'];
+/** How a carrier holds the ball: tucked in one arm or in two hands. */
+export type CarryMode = 'R' | 'L' | 'two' | null;
+
+/** A clip sampled by hand and laid over the mixer's result for a few bones (a true override, not a blend). */
+interface Layer {
+  name: AnimName;
+  bones: THREE.Object3D[];
+  interps: THREE.Interpolant[];
+  dur: number;
+  t: number;
+  ts: number;
+  w: number;
+  target: number;
+  fade: number;
+  loop: boolean;
+}
 
 export interface AvatarOptions {
   num: number;
@@ -206,7 +225,15 @@ export class Avatar {
   private oneShot: AnimName | null = null;
   private oneShotLeft = 0;
   private hand: THREE.Object3D | null;
+  private lhand: THREE.Object3D | null;
+  private foot: THREE.Object3D | null;
   private head: THREE.Object3D | null;
+  private upperBones = new Map<string, THREE.Object3D>();
+  private clips = new Map<AnimName, THREE.AnimationClip>();
+  private upper: Layer | null = null;
+  private carryLayer: Layer | null = null;
+  private carry: CarryMode = null;
+  private tq = new THREE.Quaternion();
   readonly height: number;
 
   constructor(asset: PlayerAsset, team: TeamKit, o: AvatarOptions) {
@@ -245,6 +272,12 @@ export class Avatar {
     const chest = findBone(this.inner, 'Chest') ?? findBone(this.inner, 'Spine');
     this.head = head;
     this.hand = findBone(this.inner, 'RHand');
+    this.lhand = findBone(this.inner, 'LHand');
+    this.foot = findBone(this.inner, 'RFoot');
+    for (const k of UPPER_KEYS) {
+      const b = findBone(this.inner, k);
+      if (b) this.upperBones.set(b.name, b);
+    }
 
     // Shirt number: a clean decal on the back, riding on the chest bone.
     if (chest) {
@@ -351,6 +384,7 @@ export class Avatar {
 
     this.mixer = new THREE.AnimationMixer(this.inner);
     for (const [name, clip] of asset.clips) {
+      this.clips.set(name, clip);
       const a = this.mixer.clipAction(clip);
       if (!LOOPING.includes(name)) {
         a.setLoop(THREE.LoopOnce, 1);
@@ -386,13 +420,78 @@ export class Avatar {
   }
 
   /** One-off action (pass, kick, tackle…), returning to the base motion afterwards. */
-  trigger(name: AnimName, timeScale = 1) {
+  trigger(name: AnimName, timeScale = 1, opts?: { fade?: number; from?: number }) {
+    if ((UPPER_BODY as readonly string[]).includes(name)) return this.triggerUpper(name, timeScale, opts?.from);
     const a = this.actions.get(name);
     if (!a) return;
     a.timeScale = timeScale;
     this.oneShot = name;
-    this.oneShotLeft = a.getClip().duration / timeScale;
-    this.fadeTo(a, 0.12);
+    const from = opts?.from ?? 0;
+    this.oneShotLeft = (a.getClip().duration - from) / timeScale;
+    this.fadeTo(a, opts?.fade ?? 0.15);
+    a.time = from;
+    if (this.upper) this.upper.target = 0; // a full-body action takes the arms too
+  }
+
+  private makeLayer(name: AnimName, loop: boolean): Layer | null {
+    const clip = this.clips.get(name);
+    if (!clip) return null;
+    const bones: THREE.Object3D[] = [];
+    const interps: THREE.Interpolant[] = [];
+    for (const tr of clip.tracks) {
+      if (!tr.name.endsWith('.quaternion')) continue;
+      const bone = this.upperBones.get(tr.name.slice(0, -'.quaternion'.length));
+      if (!bone) continue;
+      bones.push(bone);
+      interps.push(tr.createInterpolant());
+    }
+    return { name, bones, interps, dur: clip.duration, t: 0, ts: 1, w: 0, target: 1, fade: 0.1, loop };
+  }
+
+  /** Upper-body action (pass, catch…) over whatever the legs are doing. */
+  triggerUpper(name: AnimName, timeScale = 1, from = 0) {
+    const l = this.makeLayer(name, name === 'callBall');
+    if (!l) return;
+    l.ts = timeScale;
+    l.t = from;
+    // carry on from the arms' current pose: start part-way in if a layer was already showing
+    if (this.upper && this.upper.w > 0.3) l.w = 0.35;
+    this.upper = l;
+  }
+  /** Hold the ball tucked (R / L) or in two hands; null = arms free. */
+  setCarry(mode: CarryMode) {
+    if (mode === this.carry) return;
+    this.carry = mode;
+    if (!mode) {
+      if (this.carryLayer) this.carryLayer.target = 0;
+      return;
+    }
+    const l = this.makeLayer(mode === 'two' ? 'carry2' : mode === 'L' ? 'carryL' : 'carryR', true);
+    if (!l) return;
+    l.fade = 0.18;
+    l.w = this.carryLayer ? Math.min(0.6, this.carryLayer.w) : 0;
+    this.carryLayer = l;
+  }
+  /** Stop any arm layer at once (e.g. a full-body clip at kick-off). */
+  clearUpper() {
+    if (this.upper) this.upper.target = 0;
+  }
+
+  private applyLayer(l: Layer, dt: number) {
+    l.t += dt * l.ts;
+    if (!l.loop && l.t >= l.dur - l.fade) l.target = 0;
+    const rate = dt / Math.max(0.01, l.fade);
+    l.w = l.target > l.w ? Math.min(l.target, l.w + rate) : Math.max(l.target, l.w - rate);
+    if (l.w <= 0) return false;
+    const time = l.loop ? l.t % l.dur : Math.min(l.t, l.dur);
+    // smoothstep the weight so the arms ease in and out
+    const w = l.w * l.w * (3 - 2 * l.w);
+    for (let i = 0; i < l.bones.length; i++) {
+      const v = l.interps[i].evaluate(time);
+      this.tq.set(v[0], v[1], v[2], v[3]);
+      l.bones[i].quaternion.slerp(this.tq, w);
+    }
+    return true;
   }
 
   get busy() {
@@ -409,6 +508,52 @@ export class Avatar {
       }
     }
     this.mixer.update(dt);
+    if (this.carryLayer) {
+      // the carry hold gives way to full-body actions (tackles, kicks, falls)
+      this.carryLayer.target = this.carry && !this.oneShot ? 1 : 0;
+      if (!this.applyLayer(this.carryLayer, dt) && !this.carry) this.carryLayer = null;
+    }
+    if (this.upper && !this.applyLayer(this.upper, dt)) this.upper = null;
+  }
+
+  /** Where the ball sits when this player holds it. */
+  ballAnchor(out: THREE.Vector3) {
+    const two = this.carry === 'two' || (this.upper !== null && this.upper.w > 0.4);
+    if (two && this.hand && this.lhand) {
+      this.hand.getWorldPosition(out);
+      const l = this.lhand.getWorldPosition(this.tmpL);
+      return out.add(l).multiplyScalar(0.5);
+    }
+    if (this.carry === 'L' && this.lhand) return this.lhand.getWorldPosition(out);
+    return this.handPosition(out);
+  }
+  private tmpL = new THREE.Vector3();
+  /** Kicking foot (right). */
+  footPosition(out: THREE.Vector3) {
+    if (this.foot) return this.foot.getWorldPosition(out);
+    return out.copy(this.root.position).setY(0.2);
+  }
+
+  /** Dev tool: swap in a clip built live (pose tuning). */
+  devSetClip(name: AnimName, clip: THREE.AnimationClip) {
+    const old = this.actions.get(name);
+    if (old) {
+      old.stop();
+      this.mixer.uncacheAction(old.getClip());
+    }
+    this.actions.set(name, this.mixer.clipAction(clip));
+  }
+
+  /** Dev tool: freeze on one clip at time t (pose tuning). */
+  debugPose(name: AnimName, t: number) {
+    this.mixer.stopAllAction();
+    this.oneShot = null;
+    this.base = null;
+    const a = this.actions.get(name);
+    if (!a) return;
+    a.reset().setEffectiveWeight(1).play();
+    a.time = t;
+    this.mixer.update(0);
   }
 
   setShadow(cast: boolean) {
