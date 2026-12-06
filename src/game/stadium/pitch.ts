@@ -23,7 +23,7 @@ function pitchCanvas(pxPerM: number, style: PitchStyle) {
   const Z = (z: number) => (z + H / 2) * pxPerM;
 
   // Base grass and the ground's mowing pattern (artificial pitches: flat, brighter, faint bands)
-  const [dark, light] = style.snow ? ['#e7ecf0', '#f2f5f7'] : style.artificial ? ['#3b8a39', '#409240'] : ['#356f2a', '#3f8132'];
+  const [dark, light] = style.snow ? ['#cfd6dd', '#dbe1e6'] : style.artificial ? ['#3b8a39', '#409240'] : ['#356f2a', '#3f8132'];
   g.fillStyle = dark;
   g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = light;

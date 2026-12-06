@@ -110,6 +110,26 @@ export function setupFunScene(eng: MatchEngine) {
     eng.scene.fog = new THREE.Fog(col, 6, 30);
   }
   if (f.mod === 'rain') eng.cfg.weather = 'rain';
+  // Tiny Pitch: new white lines and the old space shaded out
+  if (f.mod === 'tiny') {
+    const line = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+    const shade = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.45, depthWrite: false });
+    const strip = (w: number, d: number, x: number, z: number, m: THREE.Material) => {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(x, 0.03, z);
+      eng.scene.add(mesh);
+    };
+    const { tryX: X, halfW: W } = FIELD;
+    for (const s of [-1, 1]) {
+      strip(X * 2, 0.25, 0, s * W, line); // touchlines
+      strip(0.25, W * 2, s * X, 0, line); // try lines
+      strip(160, 40, 0, s * (W + 20), shade); // outside the touchlines
+      strip(40, W * 2, s * (FIELD.deadX + 20), 0, shade); // beyond the dead-ball line
+    }
+  }
+  // snow pitch: keep the falling snow but thin the haze so the play stays readable
+  if (eng.cfg.snow && eng.scene.fog instanceof THREE.FogExp2) eng.scene.fog.density = 0.0012;
   // ON FIRE glows: one soft sprite under each player, hidden until a team catches fire
   const tex = glowTexture();
   for (let i = 0; i < eng.players.length; i++) {
@@ -392,7 +412,7 @@ export function funTick(eng: MatchEngine, dt: number) {
       eng.particles.puff(h.x + Math.cos(c.face) * 0.25, h.y - 0.05, h.z + Math.sin(c.face) * 0.25, 0.95, 0.97, 1, 3, 0.4, 0.18, 0.4);
     }
   }
-  if (!f.rumble || eng.phase !== 'play') return;
+  if (!f.rumble || !['play', 'ruck', 'kickoff', 'maul'].includes(eng.phase)) return;
   // power-ups: one on the pitch at a time, every ~30 s
   if (eng.time >= f.nextSpawn && f.pickups.length === 0) {
     const kinds = Object.keys(POWERS) as PowerKind[];

@@ -410,12 +410,14 @@ html[data-gfx='low'] .actions .abtn {
 .fun-hud {
   position: absolute;
   z-index: 6;
-  top: calc(var(--sat) + 56px);
-  left: calc(var(--sal) + 12px);
+  top: calc(var(--sat) + 74px);
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 4px;
-  max-width: 45%;
+  max-width: 50%;
   pointer-events: none;
 }
 .fun-chip {
