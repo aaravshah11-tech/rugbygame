@@ -67,7 +67,7 @@ export interface P {
   leanZ?: number;
   leanX?: number;
   /** current locomotion animation, kept with hysteresis so it doesn't flicker */
-  loco: 'idle' | 'walk' | 'run';
+  loco: 'idle' | 'walk' | 'jog' | 'run';
   /** core actions: how the ball is carried (0 none, 1 right arm, 2 left arm, 3 two hands) */
   carry?: number;
   /** the lying pose to hold after the current fall, and the get-up that matches it */
@@ -197,7 +197,7 @@ export function simulateGrubber(vh: number): number {
 }
 // append only: replays and online frames store indices into this list
 export const ANIMS: AnimName[] = ['idle', 'walk', 'run', 'sidestepL', 'sidestepR', 'pass', 'catch', 'kick', 'tackle', 'dive', 'fall', 'getup', 'celebrate', 'bind', 'lying', 'carry', 'base',
-  'carryR', 'carryL', 'carry2', 'passR', 'passL', 'longR', 'longL', 'catchChest', 'catchHigh', 'catchLow', 'callBall', 'punt', 'grubber', 'chip', 'placeKick', 'tackleSide', 'tackleFront', 'tackleBehind', 'ankleTap', 'smother', 'hitBack', 'hitFwd', 'hitSideR', 'stumble', 'lieFront', 'lieBack', 'lieFrontPlace', 'lieBackPlace', 'lieWrap', 'getupFront', 'getupBack', 'scrumCrouch', 'scrumBind', 'scrumPush', 'ruckBind', 'jackal', 'clearout', 'maulBind', 'maulCarry', 'basePassR', 'lineoutJump', 'lift', 'liftDip', 'lineoutThrow', 'hitSideL', 'basePassL', 'handoff'];
+  'carryR', 'carryL', 'carry2', 'passR', 'passL', 'longR', 'longL', 'catchChest', 'catchHigh', 'catchLow', 'callBall', 'punt', 'grubber', 'chip', 'placeKick', 'tackleSide', 'tackleFront', 'tackleBehind', 'ankleTap', 'smother', 'hitBack', 'hitFwd', 'hitSideR', 'stumble', 'lieFront', 'lieBack', 'lieFrontPlace', 'lieBackPlace', 'lieWrap', 'getupFront', 'getupBack', 'scrumCrouch', 'scrumBind', 'scrumPush', 'ruckBind', 'jackal', 'clearout', 'maulBind', 'maulCarry', 'basePassR', 'lineoutJump', 'lift', 'liftDip', 'lineoutThrow', 'hitSideL', 'basePassL', 'handoff', 'jog', 'defend'];
 
 export interface ReplayFrame {
   p: Float32Array; // per player: x, z, heading, base anim, time scale, triggered anim

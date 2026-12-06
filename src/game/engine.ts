@@ -75,7 +75,7 @@ export class MatchEngine {
   /** place kick run-up in progress */
   placeRun: null | { t: number; sx: number; sz: number; ex: number; ez: number; launch: () => void; fired: boolean } = null;
   /** ball rendering state: release blend, spin and flight orientation */
-  ballVis = { last: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Quaternion(), r: new THREE.Quaternion(), axis: new THREE.Vector3(1, 0, 0), side: new THREE.Vector3(0, 0, 1), spin: 0, rel: 0, held: false, flying: false };
+  ballVis = { last: new THREE.Vector3(), vel: new THREE.Vector3(), q: new THREE.Quaternion(), r: new THREE.Quaternion(), axis: new THREE.Vector3(1, 0, 0), side: new THREE.Vector3(0, 0, 1), spin: 0, rel: 0, grab: 0, held: false, flying: false };
   targetRing: THREE.Mesh;
   kickRing: THREE.Mesh;
   passMarks: [THREE.Sprite, THREE.Sprite];

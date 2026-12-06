@@ -31,15 +31,24 @@ export function animFor(eng: MatchEngine, p: P, speed: number): [AnimName, numbe
   if (p.lifting) return [p.lifting > 0.5 ? 'lift' : 'liftDip', 1];
   if (p.celebrateT > 0) return ['celebrate', 1];
   // Hysteresis: a player has to clearly speed up or slow down before the clip changes.
+  // walk (< ~2 m/s) -> jog -> sprint (> ~5 m/s)
   const l = p.loco;
-  if (l === 'idle' && speed > 0.7) p.loco = 'walk';
-  else if (l === 'walk' && speed < 0.3) p.loco = 'idle';
-  else if (l === 'walk' && speed > 3.1) p.loco = 'run';
-  else if (l === 'run' && speed < 2.4) p.loco = speed < 0.3 ? 'idle' : 'walk';
-  if (p.loco === 'idle') return ['idle', 1];
+  if (speed < 0.3) p.loco = 'idle';
+  else if (l === 'idle' && speed > 0.7) p.loco = speed > 2.2 ? 'jog' : 'walk';
+  else if (l === 'walk' && speed > 2.2) p.loco = 'jog';
+  else if (l === 'jog' && speed < 1.7) p.loco = 'walk';
+  else if (l === 'jog' && speed > 5.2) p.loco = 'run';
+  else if (l === 'run' && speed < 4.4) p.loco = 'jog';
+  if (p.loco === 'idle') {
+    // defenders in the line sit in a ready stance while the other side has the ball
+    const c = eng.ball.carrier;
+    if (eng.phase === 'play' && c && c.side !== p.side && p.state === 'free' && Math.abs(p.x - c.x) < 25) return ['defend', 1];
+    return ['idle', 1];
+  }
   // playback matched to the measured stride so feet don't skate
   const gs = eng.asset?.gaitSpeed ?? {};
   if (p.loco === 'walk') return ['walk', clamp(speed / (gs.walk ?? 1.6), 0.55, 1.9)];
+  if (p.loco === 'jog') return ['jog', clamp(speed / (gs.jog ?? 3.6), 0.6, 1.6)];
   return ['run', clamp(speed / (gs.run ?? 6.4), 0.65, 1.6)];
 }
 
@@ -80,7 +89,7 @@ function variantFor(eng: MatchEngine, p: P, trig: AnimName): AnimName {
     return b.pass?.long ? (left > 0 ? 'longL' : 'longR') : left > 0 ? 'passL' : 'passR';
   }
   if (trig === 'catch') return b.y > 1.75 ? 'catchHigh' : b.y < 0.75 ? 'catchLow' : 'catchChest';
-  if (trig === 'kick') return eng.phase === 'placekick' ? 'placeKick' : 'punt';
+  if (trig === 'kick') return eng.phase === 'placekick' ? 'placeKick' : b.grubber ? 'grubber' : 'punt';
   if (trig === 'tackle') return 'tackleSide';
   return trig;
 }
@@ -307,7 +316,15 @@ export function render(eng: MatchEngine, dt: number) {
       const s = u * u * (3 - 2 * u);
       ballPos.lerpVectors(bv.last, ballPos, s);
     } else bv.rel = 0;
-    bv.held = b.state === 'held' && !!b.carrier;
+    // catch: the ball is gathered into the hands over a few frames rather than snapping there
+    const heldNow = b.state === 'held' && !!b.carrier;
+    if (heldNow && !bv.held && bv.flying) bv.grab = 0.1;
+    if ((bv.grab ?? 0) > 0 && heldNow) {
+      bv.grab = Math.max(0, (bv.grab ?? 0) - dt);
+      const u = 1 - (bv.grab ?? 0) / 0.1;
+      ballPos.lerpVectors(bv.last, ballPos, u * u * (3 - 2 * u));
+    } else bv.grab = 0;
+    bv.held = heldNow;
   }
   bv.flying = flying;
   eng.ballMesh.position.copy(ballPos);

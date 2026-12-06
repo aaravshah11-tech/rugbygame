@@ -1,0 +1,161 @@
+{
+  "_about": "Mixamo clips on Shannon's rig (30 fps, Without Skin). from/to = seconds kept, release = when the ball leaves the hand/boot in the kept slice, mirror = left/right swapped. See src/game/view/mixamo.ts.",
+  "idle": "idle.fbx",
+  "jog": "jog.fbx",
+  "run": "sprint.fbx",
+  "defend": {
+    "file": "defender.fbx",
+    "from": 2.9,
+    "to": 4.3
+  },
+  "passR": {
+    "file": "throw.fbx",
+    "from": 1.9,
+    "to": 2.7,
+    "release": 0.5
+  },
+  "passL": {
+    "file": "throw.fbx",
+    "from": 1.9,
+    "to": 2.7,
+    "release": 0.5,
+    "mirror": true
+  },
+  "longR": {
+    "file": "throw.fbx",
+    "from": 1.85,
+    "to": 2.75,
+    "release": 0.55
+  },
+  "longL": {
+    "file": "throw.fbx",
+    "from": 1.85,
+    "to": 2.75,
+    "release": 0.55,
+    "mirror": true
+  },
+  "catchChest": {
+    "file": "catch_leap.fbx",
+    "from": 0.55,
+    "to": 1.15
+  },
+  "catchHigh": {
+    "file": "catch_receiver.fbx",
+    "from": 0.3,
+    "to": 0.95
+  },
+  "punt": {
+    "file": "drop_kick.fbx",
+    "from": 1.55,
+    "to": 2.9,
+    "release": 0.55
+  },
+  "chip": {
+    "file": "drop_kick.fbx",
+    "from": 1.55,
+    "to": 2.9,
+    "release": 0.55
+  },
+  "placeKick": {
+    "file": "penalty_kick.fbx",
+    "from": 0.63,
+    "to": 1.45,
+    "release": 0.12
+  },
+  "grubber": {
+    "file": "grubber.fbx",
+    "release": 0.48,
+    "mirror": true
+  },
+  "tackleFront": {
+    "compose": "shoulderTackle",
+    "run": "sprint.fbx",
+    "runFrom": 0,
+    "runTo": 0.27,
+    "dive": "dive_tackle.fbx",
+    "diveFrom": 0.3,
+    "diveTo": 0.95,
+    "blend": 0.14
+  },
+  "tackleSide": {
+    "file": "dive_tackle.fbx",
+    "from": 0.15,
+    "to": 0.95
+  },
+  "tackleBehind": {
+    "file": "dive_tackle.fbx",
+    "from": 0.15,
+    "to": 0.95
+  },
+  "ankleTap": {
+    "file": "dive_tackle.fbx",
+    "from": 0.25,
+    "to": 0.95
+  },
+  "hitFwd": {
+    "file": "trip.fbx",
+    "from": 0.15,
+    "to": 0.95
+  },
+  "hitBack": {
+    "file": "falling_down.fbx",
+    "from": 0.4,
+    "to": 1.95,
+    "speed": 1.5
+  },
+  "hitSideR": {
+    "file": "fall_roll.fbx",
+    "from": 0,
+    "to": 0.8
+  },
+  "hitSideL": {
+    "file": "fall_roll.fbx",
+    "from": 0,
+    "to": 0.8,
+    "mirror": true
+  },
+  "getupFront": {
+    "file": "getting_up.fbx",
+    "from": 0.1,
+    "to": 2.7,
+    "speed": 1.3
+  },
+  "getupBack": {
+    "file": "getting_up.fbx",
+    "from": 0.1,
+    "to": 2.7,
+    "speed": 1.3
+  },
+  "scrumCrouch": {
+    "file": "stance.fbx",
+    "from": 1.9,
+    "to": 2.5
+  },
+  "scrumBind": {
+    "file": "stance.fbx",
+    "from": 1.9,
+    "to": 2.5
+  },
+  "ruckBind": {
+    "file": "stance.fbx",
+    "from": 1.9,
+    "to": 2.5
+  },
+  "dive": {
+    "file": "dive_catch.fbx",
+    "from": 1.75,
+    "to": 2.55
+  },
+  "base": {
+    "file": "hike.fbx",
+    "from": 0,
+    "to": 1.4
+  },
+  "celebrate": "cheering.fbx",
+  "lineoutThrow": {
+    "file": "throw_in.fbx",
+    "from": 1.15,
+    "to": 2.1,
+    "release": 0.45
+  }
+}

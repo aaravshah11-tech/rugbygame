@@ -1,0 +1,67 @@
+easy #1 FRA 69-3 IRE
+easy #3 RSA 56-0 NZL
+easy #2 NZL 41-0 RSA
+easy #0 IRE 63-3 FRA
+easy #5 SCO 35-0 ENG
+easy #4 ENG 112-0 SCO
+easy #8 IRE 59-5 FRA
+easy #9 FRA 38-0 IRE
+easy #7 ARG 71-0 AUS
+easy #6 AUS 66-5 ARG
+easy #10 NZL 75-0 RSA
+easy #11 RSA 70-0 NZL
+easy #13 SCO 31-3 ENG
+easy #12 ENG 79-0 SCO
+easy #16 IRE 73-0 FRA
+easy #15 ARG 49-0 AUS
+easy #14 AUS 80-0 ARG
+easy #17 FRA 21-0 IRE
+easy #19 RSA 35-0 NZL
+easy #18 NZL 58-0 RSA
+medium #1 FRA 21-0 IRE
+medium #2 NZL 10-0 RSA
+medium #3 RSA 21-0 NZL
+medium #5 SCO 20-7 ENG
+medium #0 IRE 35-0 FRA
+medium #4 ENG 52-0 SCO
+medium #6 AUS 0-7 ARG
+medium #9 FRA 19-0 IRE
+medium #8 IRE 23-15 FRA
+medium #10 NZL 24-6 RSA
+medium #11 RSA 34-7 NZL
+medium #7 ARG 17-8 AUS
+medium #13 SCO 0-6 ENG
+medium #15 ARG 14-3 AUS
+medium #12 ENG 24-7 SCO
+medium #14 AUS 14-0 ARG
+medium #16 IRE 17-7 FRA
+medium #17 FRA 7-7 IRE
+medium #18 NZL 7-0 RSA
+medium #19 RSA 7-7 NZL
+elite #2 NZL 0-13 RSA
+elite #0 IRE 7-3 FRA
+elite #1 FRA 0-6 IRE
+elite #4 ENG 10-15 SCO
+elite #5 SCO 0-12 ENG
+elite #3 RSA 0-18 NZL
+elite #8 IRE 7-7 FRA
+elite #6 AUS 5-3 ARG
+elite #7 ARG 3-21 AUS
+elite #10 NZL 7-25 RSA
+elite #9 FRA 3-20 IRE
+elite #13 SCO 7-11 ENG
+elite #11 RSA 7-8 NZL
+elite #14 AUS 0-3 ARG
+elite #12 ENG 3-0 SCO
+elite #15 ARG 8-7 AUS
+elite #16 IRE 0-0 FRA
+elite #17 FRA 0-12 IRE
+elite #18 NZL 0-22 RSA
+elite #19 RSA 10-17 NZL
+┌─────────┬──────────┬────┬────────┬────────┬───────────┬─────────┬────────┬────────┬────────┬─────────┬─────────┬───────┬───────┬───────┬───────┬───────┬───────┬───────┐
+│ (index) │ diff     │ n  │ win    │ margin │ absMargin │ userPts │ cpuPts │ triesU │ triesC │ missedU │ missedC │ turnU │ turnC │ pensU │ pensC │ yelU  │ int   │ offl  │
+├─────────┼──────────┼────┼────────┼────────┼───────────┼─────────┼────────┼────────┼────────┼─────────┼─────────┼───────┼───────┼───────┼───────┼───────┼───────┼───────┤
+│ 0       │ 'easy'   │ 20 │ '100%' │ '58.1' │ '58.1'    │ '59.0'  │ '0.9'  │ '8.1'  │ '0.1'  │ '20.8'  │ '33.5'  │ '4.2' │ '1.5' │ '0.9' │ '3.1' │ '0.0' │ '0.1' │ '0.3' │
+│ 1       │ 'medium' │ 20 │ '85%'  │ '13.9' │ '15.3'    │ '18.3'  │ '4.3'  │ '2.3'  │ '0.5'  │ '24.1'  │ '26.4'  │ '3.0' │ '3.1' │ '3.0' │ '2.5' │ '0.4' │ '0.1' │ '1.8' │
+│ 2       │ 'elite'  │ 20 │ '25%'  │ '-7.3' │ '8.3'     │ '3.9'   │ '11.2' │ '0.5'  │ '0.9'  │ '23.5'  │ '16.3'  │ '0.7' │ '6.3' │ '7.3' │ '0.9' │ '1.4' │ '0.3' │ '2.0' │
+└─────────┴──────────┴────┴────────┴────────┴───────────┴─────────┴────────┴────────┴────────┴─────────┴─────────┴───────┴───────┴───────┴───────┴───────┴───────┴───────┘

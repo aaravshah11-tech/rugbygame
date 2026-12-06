@@ -19,7 +19,9 @@ import { installTilt } from './ui/tilt';
 installTapFeedback();
 installTilt();
 
-createRoot(document.getElementById('root')!).render(
+if (import.meta.env.DEV && new URLSearchParams(location.search).has('animsheet')) {
+  void import('./game/view/animSheet').then((m) => m.runAnimSheet(document.getElementById('root')!));
+} else createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
   </StrictMode>,

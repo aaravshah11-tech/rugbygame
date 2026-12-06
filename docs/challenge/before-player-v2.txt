@@ -1,0 +1,88 @@
+easy #0 IRE 136-3 FRA
+easy #1 FRA 84-0 IRE
+easy #2 NZL 139-0 RSA
+easy #5 SCO 108-0 ENG
+easy #3 RSA 101-0 NZL
+easy #4 ENG 154-0 SCO
+easy #6 AUS 129-3 ARG
+easy #9 FRA 115-0 IRE
+easy #7 ARG 119-3 AUS
+easy #8 IRE 161-0 FRA
+easy #10 NZL 118-0 RSA
+easy #11 RSA 122-0 NZL
+easy #12 ENG 129-0 SCO
+easy #14 AUS 136-0 ARG
+easy #13 SCO 104-3 ENG
+easy #16 IRE 175-0 FRA
+easy #15 ARG 83-0 AUS
+easy #18 NZL 136-0 RSA
+easy #17 FRA 140-3 IRE
+easy #19 RSA 112-0 NZL
+medium #2 NZL 49-0 RSA
+medium #0 IRE 56-0 FRA
+medium #4 ENG 56-0 SCO
+medium #3 RSA 24-3 NZL
+medium #5 SCO 14-0 ENG
+medium #1 FRA 28-3 IRE
+medium #6 AUS 21-0 ARG
+medium #7 ARG 28-0 AUS
+medium #8 IRE 66-3 FRA
+medium #10 NZL 24-7 RSA
+medium #9 FRA 59-0 IRE
+medium #11 RSA 35-3 NZL
+medium #13 SCO 35-0 ENG
+medium #12 ENG 59-0 SCO
+medium #14 AUS 39-0 ARG
+medium #17 FRA 14-0 IRE
+medium #16 IRE 38-0 FRA
+medium #15 ARG 52-6 AUS
+medium #18 NZL 31-3 RSA
+medium #19 RSA 49-0 NZL
+hard #1 FRA 15-0 IRE
+hard #0 IRE 40-0 FRA
+hard #3 RSA 14-3 NZL
+hard #5 SCO 0-0 ENG
+hard #2 NZL 14-3 RSA
+hard #4 ENG 47-3 SCO
+hard #7 ARG 14-7 AUS
+hard #6 AUS 28-6 ARG
+hard #8 IRE 3-0 FRA
+hard #11 RSA 42-0 NZL
+hard #9 FRA 21-3 IRE
+hard #10 NZL 35-13 RSA
+hard #12 ENG 47-16 SCO
+hard #13 SCO 14-0 ENG
+hard #14 AUS 41-6 ARG
+hard #15 ARG 10-3 AUS
+hard #16 IRE 38-6 FRA
+hard #17 FRA 24-3 IRE
+hard #19 RSA 28-6 NZL
+hard #18 NZL 19-6 RSA
+elite #2 NZL 21-21 RSA
+elite #5 SCO 12-27 ENG
+elite #0 IRE 14-33 FRA
+elite #4 ENG 14-17 SCO
+elite #1 FRA 14-9 IRE
+elite #3 RSA 7-0 NZL
+elite #6 AUS 10-6 ARG
+elite #10 NZL 14-29 RSA
+elite #8 IRE 7-10 FRA
+elite #7 ARG 7-0 AUS
+elite #11 RSA 14-9 NZL
+elite #9 FRA 14-13 IRE
+elite #12 ENG 17-22 SCO
+elite #15 ARG 7-6 AUS
+elite #17 FRA 0-6 IRE
+elite #14 AUS 0-3 ARG
+elite #16 IRE 21-23 FRA
+elite #13 SCO 7-33 ENG
+elite #18 NZL 7-20 RSA
+elite #19 RSA 7-10 NZL
+┌─────────┬──────────┬────┬────────┬─────────┬───────────┬─────────┬────────┬────────┬────────┬─────────┬─────────┬───────┬───────┬───────┬───────┬───────┬───────┬───────┐
+│ (index) │ diff     │ n  │ win    │ margin  │ absMargin │ userPts │ cpuPts │ triesU │ triesC │ missedU │ missedC │ turnU │ turnC │ pensU │ pensC │ yelU  │ int   │ offl  │
+├─────────┼──────────┼────┼────────┼─────────┼───────────┼─────────┼────────┼────────┼────────┼─────────┼─────────┼───────┼───────┼───────┼───────┼───────┼───────┼───────┤
+│ 0       │ 'easy'   │ 20 │ '100%' │ '124.3' │ '124.3'   │ '125.0' │ '0.8'  │ '17.6' │ '0.0'  │ '4.1'   │ '64.5'  │ '6.5' │ '0.7' │ '0.8' │ '2.5' │ '0.0' │ '0.0' │ '0.2' │
+│ 1       │ 'medium' │ 20 │ '100%' │ '37.5'  │ '37.5'    │ '38.9'  │ '1.4'  │ '5.3'  │ '0.1'  │ '20.9'  │ '31.6'  │ '3.5' │ '2.4' │ '1.9' │ '2.2' │ '0.1' │ '0.0' │ '0.8' │
+│ 2       │ 'hard'   │ 20 │ '98%'  │ '20.5'  │ '20.5'    │ '24.7'  │ '4.2'  │ '3.5'  │ '0.1'  │ '30.6'  │ '24.2'  │ '3.5' │ '3.5' │ '3.3' │ '1.3' │ '0.5' │ '0.0' │ '0.8' │
+│ 3       │ 'elite'  │ 20 │ '38%'  │ '-4.2'  │ '7.2'     │ '10.7'  │ '14.8' │ '1.5'  │ '1.3'  │ '53.0'  │ '13.4'  │ '3.6' │ '3.8' │ '5.2' │ '1.6' │ '0.9' │ '0.0' │ '1.5' │
+└─────────┴──────────┴────┴────────┴─────────┴───────────┴─────────┴────────┴────────┴────────┴─────────┴─────────┴───────┴───────┴───────┴───────┴───────┴───────┴───────┘

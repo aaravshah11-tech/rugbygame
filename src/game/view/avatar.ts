@@ -162,7 +162,7 @@ function attachKeepWorld(bone: THREE.Object3D, obj: THREE.Object3D, worldPos: TH
   bone.add(obj);
 }
 
-const LOOPING: AnimName[] = ['idle', 'walk', 'run', 'bind', 'lying', 'carry', 'celebrate', 'base', 'lieFront', 'lieBack', 'lieFrontPlace', 'lieBackPlace', 'lieWrap', 'scrumCrouch', 'scrumBind', 'scrumPush', 'ruckBind', 'jackal', 'maulBind', 'maulCarry', 'callBall', 'lineoutJump', 'lift', 'liftDip'];
+const LOOPING: AnimName[] = ['idle', 'walk', 'jog', 'run', 'defend', 'bind', 'lying', 'carry', 'celebrate', 'base', 'lieFront', 'lieBack', 'lieFrontPlace', 'lieBackPlace', 'lieWrap', 'scrumCrouch', 'scrumBind', 'scrumPush', 'ruckBind', 'jackal', 'maulBind', 'maulCarry', 'callBall', 'lineoutJump', 'lift', 'liftDip'];
 /** Bones an upper-body layer may drive (the legs and hips keep the base motion). */
 const UPPER_KEYS = ['Spine', 'Chest', 'Neck', 'Head', 'LArm', 'LForeArm', 'LHand', 'RArm', 'RForeArm', 'RHand'];
 /** How a carrier holds the ball: tucked in one arm or in two hands. */
@@ -415,7 +415,7 @@ export class Avatar {
     }
     const prev = this.base;
     this.base = name;
-    const gait = (n: AnimName | null) => n === 'walk' || n === 'run';
+    const gait = (n: AnimName | null) => n === 'walk' || n === 'jog' || n === 'run';
     if (!this.oneShot) this.fadeTo(a, gait(prev) && gait(name) ? 0.3 : 0.22, gait(prev) && gait(name) && prev ? this.actions.get(prev) : null);
   }
 
@@ -518,6 +518,10 @@ export class Avatar {
 
   /** Where the ball sits when this player holds it. */
   ballAnchor(out: THREE.Vector3) {
+    // a one-handed throw (Mixamo passes) carries the ball in the throwing hand until it goes
+    const u = this.upper && this.upper.w > 0.4 ? this.upper.name : null;
+    if ((u === 'passR' || u === 'longR') && this.hand) return this.hand.getWorldPosition(out);
+    if ((u === 'passL' || u === 'longL') && this.lhand) return this.lhand.getWorldPosition(out);
     const two = this.carry === 'two' || (this.upper !== null && this.upper.w > 0.4);
     if (two && this.hand && this.lhand) {
       this.hand.getWorldPosition(out);

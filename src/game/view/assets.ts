@@ -77,7 +77,10 @@ export type AnimName =
   | 'liftDip'
   | 'lineoutThrow'
   | 'hitSideL'
-  | 'basePassL';
+  | 'basePassL'
+  /** Mixamo: jogging gait between walk and sprint; defensive-line ready stance */
+  | 'jog'
+  | 'defend';
 
 /** Source clip for each game animation (first match wins). */
 export const CLIP_SOURCES: Partial<Record<AnimName, string[]>> = {
@@ -113,11 +116,19 @@ const BONES: Record<string, string[]> = {
 };
 
 export function findBone(root: THREE.Object3D, key: string): THREE.Object3D | null {
-  for (const n of BONES[key] ?? [key]) {
+  const names = BONES[key] ?? [key];
+  for (const n of names) {
     const o = root.getObjectByName(n);
     if (o) return o;
   }
-  return null;
+  // Mixamo rigs number their prefix when several characters were downloaded (mixamorig5Hips, mixamorig:Hips)
+  const want = new Set(names.filter((n) => n.startsWith('mixamorig')).map((n) => n.slice(9)));
+  if (!want.size) return null;
+  let hit: THREE.Object3D | null = null;
+  root.traverse((o) => {
+    if (!hit && /^mixamorig\d*:?/.test(o.name) && want.has(o.name.replace(/^mixamorig\d*:?/, ''))) hit = o;
+  });
+  return hit;
 }
 
 export interface PlayerAsset {
@@ -174,7 +185,7 @@ export function loadPlayerAsset(renderer?: THREE.WebGLRenderer): Promise<PlayerA
 
 // ------------------------------------------------------------------ retargeting
 
-const norm = (s: string) => s.toLowerCase().replace(/^mixamorig:?/, '').replace(/[^a-z0-9]/g, '');
+const norm = (s: string) => s.toLowerCase().replace(/^mixamorig\d*:?/, '').replace(/[^a-z0-9]/g, '');
 
 /**
  * Keeps only tracks whose bone exists in the model (matched by normalised name) and
@@ -218,6 +229,46 @@ function reverseClip(clip: THREE.AnimationClip, name: string): THREE.AnimationCl
   return new THREE.AnimationClip(name, clip.duration, tracks);
 }
 
+
+
+/** How fast each gait really travels (stride length / cycle time), so playback can be matched to
+ * the player's ground speed and the feet stop sliding. Measured from the left foot's swing. */
+export function measureGaits(scene: THREE.Object3D, clips: Map<AnimName, THREE.AnimationClip>, height: number) {
+  const mixer = new THREE.AnimationMixer(scene);
+  const gaitSpeed: Partial<Record<AnimName, number>> = {};
+  const unit = 1.83 / (height * 1.02); // model units -> metres for an average player
+  const RANGE: Partial<Record<AnimName, [number, number]>> = { walk: [0.8, 3], jog: [1.8, 6], run: [3, 9.5] };
+  for (const name of ['walk', 'jog', 'run'] as AnimName[]) {
+    const clip = clips.get(name);
+    const foot = findBone(scene, 'LFoot');
+    if (!clip || !foot || clip.duration <= 0) continue;
+    mixer.stopAllAction();
+    const act = mixer.clipAction(clip);
+    act.reset().play();
+    // a clip can hold several strides: measure one cycle's swing and how many cycles there are
+    const N = Math.max(24, Math.round(clip.duration * 60));
+    const zs: number[] = [];
+    const wp = new THREE.Vector3();
+    for (let i = 0; i <= N; i++) {
+      mixer.setTime((clip.duration * i) / N);
+      scene.updateMatrixWorld(true);
+      foot.getWorldPosition(wp);
+      zs.push(wp.z);
+    }
+    act.stop();
+    const lo = Math.min(...zs);
+    const hi = Math.max(...zs);
+    const mid = (lo + hi) / 2;
+    let cycles = 0;
+    for (let i = 1; i < zs.length; i++) if (zs[i - 1] < mid && zs[i] >= mid) cycles++;
+    const speed = (2 * (hi - lo) * unit * Math.max(1, cycles)) / clip.duration;
+    const [min, max] = RANGE[name]!;
+    if (Number.isFinite(speed) && speed >= min && speed <= max) gaitSpeed[name] = speed;
+  }
+  mixer.stopAllAction();
+  mixer.uncacheRoot(scene);
+  return gaitSpeed;
+}
 
 // ------------------------------------------------------------------ preparation
 
@@ -420,35 +471,12 @@ function prepare(gltfScene: THREE.Object3D, animations: THREE.AnimationClip[]): 
   }
   if (!clips.has('walk')) clips.set('walk', clips.get('run') ?? idle);
   if (!clips.has('run')) clips.set('run', clips.get('walk') ?? idle);
+  if (!clips.has('jog')) clips.set('jog', clips.get('run') ?? idle);
+  if (!clips.has('defend')) clips.set('defend', idle);
   const all = ['idle', 'walk', 'run', 'sidestepL', 'sidestepR', 'pass', 'catch', 'kick', 'tackle', 'dive', 'fall', 'getup', 'celebrate', 'handoff', 'bind', 'lying', 'carry', 'base', ...Object.keys(CORE_POSES)] as AnimName[];
   for (const n of all) if (!clips.has(n)) clips.set(n, idle);
 
-  // Measure how fast each gait really travels (stride length / cycle time), so playback can be
-  // matched to the player's ground speed and the feet stop sliding.
-  const gaitSpeed: Partial<Record<AnimName, number>> = {};
-  const unit = 1.83 / (height * 1.02); // model units -> metres for an average player
-  for (const name of ['walk', 'run'] as AnimName[]) {
-    const clip = clips.get(name);
-    const foot = findBone(scene, 'LFoot');
-    if (!clip || !foot || clip.duration <= 0) continue;
-    mixer.stopAllAction();
-    const act = mixer.clipAction(clip);
-    act.reset().play();
-    let lo = Infinity;
-    let hi = -Infinity;
-    const wp = new THREE.Vector3();
-    for (let i = 0; i <= 24; i++) {
-      mixer.setTime((clip.duration * i) / 24);
-      scene.updateMatrixWorld(true);
-      foot.getWorldPosition(wp);
-      lo = Math.min(lo, wp.z);
-      hi = Math.max(hi, wp.z);
-    }
-    act.stop();
-    const speed = (2 * (hi - lo) * unit) / clip.duration;
-    const [min, max] = name === 'run' ? [3, 9.5] : [0.8, 3];
-    if (Number.isFinite(speed) && speed >= min && speed <= max) gaitSpeed[name] = speed;
-  }
+  const gaitSpeed = measureGaits(scene, clips, height);
 
   // Leave the template in the Idle pose so every clone starts from it.
   mixer.stopAllAction();
