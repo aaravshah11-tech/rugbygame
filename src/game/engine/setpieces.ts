@@ -113,6 +113,7 @@ export function resetStates(eng: MatchEngine) {
     p.lifting = 0;
     p.visDx = p.visDz = 0;
   }
+  eng.loHold = null;
   eng.ruck = null;
   eng.maul = null;
   eng.setPlay = null;
@@ -924,7 +925,9 @@ export function resolveLineout(eng: MatchEngine, throwSide: Side, x: number, s: 
   eng.loThrow = { t: 0, dur: 0.7, from: { x: hooker.x, z: hooker.z }, to: { x: jumper.x, z: jumper.z }, jumper, rival, wobble: q < 0.5, lifters };
   hooker.fx = 'lineoutThrow';
   eng.after(0.85, () => {
-    for (const l of [...lifters[0], ...lifters[1]]) l.lifting = 0;
+    for (const l of lifters[1]) l.lifting = 0;
+    // the winning jumper may be held up while the call is made: the lifters stay under him
+    eng.loHold = { jumper, lifters: lifters[0] };
     eng.camMode = 'game';
     eng.loThrow = null;
     jumper.lift = 0;

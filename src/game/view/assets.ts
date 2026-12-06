@@ -151,7 +151,12 @@ export function loadPlayerAsset(renderer?: THREE.WebGLRenderer): Promise<PlayerA
       MODEL_URL,
       (gltf) => {
         try {
-          resolve(prepare(gltf.scene, gltf.animations));
+          const asset = prepare(gltf.scene, gltf.animations);
+          // optional Mixamo clips from public/models/anims (see docs/core-actions-after.md)
+          import('./mixamo')
+            .then((m) => m.loadExtraClips(asset))
+            .catch((e) => console.warn('Extra animations skipped', e))
+            .finally(() => resolve(asset));
         } catch (e) {
           console.warn('Player model could not be prepared, using fallback', e);
           resolve(null);
@@ -460,11 +465,11 @@ function prepare(gltfScene: THREE.Object3D, animations: THREE.AnimationClip[]): 
 // thigh forward = x -, knee bend = x +; bend at the waist = x +; twist = y.
 
 type Rot = [axis: 'x' | 'y' | 'z', deg: number][];
-interface PoseDef {
+export interface PoseDef {
   bones: Partial<Record<string, Rot>>;
   hips?: { dy?: number; dz?: number; rot?: Rot };
 }
-interface KeyPose {
+export interface KeyPose {
   t: number;
   p: PoseDef;
 }
@@ -576,7 +581,7 @@ const FOLLOWERS: [string, string][] = [
   ['RFoot', 'RLeg'],
 ];
 
-class ClipBuilder {
+export class ClipBuilder {
   private bones = new Map<string, { bone: THREE.Object3D; local: THREE.Quaternion; world: THREE.Quaternion; pos: THREE.Vector3; parentInv: THREE.Matrix3 }>();
   private followers: { bone: THREE.Object3D; parent: THREE.Object3D; offset: THREE.Matrix4; pos: THREE.Vector3; quat: THREE.Quaternion }[] = [];
 
@@ -605,12 +610,12 @@ class ClipBuilder {
     }
   }
 
-  private apply(pose: PoseDef) {
+  private apply(pose: PoseDef, quats?: Map<string, THREE.Quaternion>) {
     const axes = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
     const tmp = new THREE.Quaternion();
     for (const [key, b] of this.bones) {
       const rot = key === 'Hips' ? pose.hips?.rot : pose.bones[key];
-      const R = new THREE.Quaternion();
+      const R = quats?.get(key)?.clone() ?? new THREE.Quaternion();
       for (const [a, deg] of rot ?? []) R.premultiply(tmp.setFromAxisAngle(axes[a], THREE.MathUtils.degToRad(deg)));
       // local' = local * (W^-1 R W): rotate in model-space axes on top of the parent's motion
       b.bone.quaternion.copy(b.local).multiply(b.world.clone().invert().multiply(R).multiply(b.world));
@@ -629,13 +634,18 @@ class ClipBuilder {
     }
   }
 
-  build(name: string, frames: KeyPose[]): THREE.AnimationClip {
+  /** World (model-space) rest rotation of each posable bone, by generic key. */
+  restWorld(key: string) {
+    return this.bones.get(key)?.world;
+  }
+
+  build(name: string, frames: KeyPose[], quats?: Map<string, THREE.Quaternion>[]): THREE.AnimationClip {
     if (frames.length === 1) frames = [frames[0], { ...frames[0], t: 1 }];
     const times = frames.map((f) => f.t);
     const q: Record<string, number[]> = {};
     const p: Record<string, number[]> = {};
-    for (const f of frames) {
-      this.apply(f.p);
+    for (const [i, f] of frames.entries()) {
+      this.apply(f.p, quats?.[i]);
       for (const { bone } of this.bones.values()) (q[bone.name] ??= []).push(...bone.quaternion.toArray());
       const hips = this.bones.get('Hips');
       if (hips) (p[hips.bone.name] ??= []).push(...hips.bone.position.toArray());

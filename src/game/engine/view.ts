@@ -111,6 +111,20 @@ export function render(eng: MatchEngine, dt: number) {
   const rec: ReplayFrame | null = record ? { p: new Float32Array(eng.players.length * 6), bx: b.x, by: b.y, bz: b.z, flying: b.state === 'air' || b.state === 'pass' } : null;
   if (record) eng.recordAcc = 0;
   const animDt = rf ? dt * REPLAY_SPEED : dt;
+  // lineout: lifters stay under the jumper while he's up, then let him down
+  const lh = eng.loHold;
+  if (lh && !rf) {
+    const up = (lh.jumper.lift ?? 0) > 0.15 && lh.jumper.state === 'free';
+    lh.lifters.forEach((l, i) => {
+      if (up && l.state === 'free') {
+        l.lifting = 1;
+        l.x = lh.jumper.x;
+        l.z = lh.jumper.z + (i ? 0.55 : -0.55);
+        l.vx = l.vz = 0;
+      } else l.lifting = 0;
+    });
+    if (!up) eng.loHold = null;
+  }
   // under a high kick: who is getting under it, and how long until it comes down
   let catcher: P | null = null;
   let tLand = 0;

@@ -65,6 +65,8 @@ export class MatchEngine {
   ballMesh: THREE.Mesh;
   /** camera shake strength 0..1, decays */
   camShake = 0;
+  /** lineout: lifters holding the jumper up after the catch */
+  loHold: null | { jumper: P; lifters: P[] } = null;
   /** knock-on: the ball bobbling forward off the hands (drawn only) */
   spill: null | { t: number; x: number; z: number; d: number; side: number } = null;
   /** place kick run-up in progress */
