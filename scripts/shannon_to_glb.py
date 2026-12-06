@@ -3,7 +3,7 @@
 # then: npx @gltf-transform/cli resample raw.glb a.glb && npx @gltf-transform/cli prune a.glb b.glb &&
 #       npx @gltf-transform/cli webp b.glb c.glb --quality 85 && npx @gltf-transform/cli meshopt c.glb public/models/shannon.glb
 # Shannon (Mixamo, FBX with skin) -> game GLB: idle action, kit-ready material names, decimated, small textures.
-import bpy, sys, os, numpy as np
+import bpy, bmesh, sys, os, numpy as np
 src, idle, out = sys.argv[-3], sys.argv[-2], sys.argv[-1]
 RATIO = {'Ch38_Body': 0.42, 'Ch38_Hair': 0.28, 'Ch38_Shirt': 0.45, 'Ch38_Shorts': 0.4, 'Ch38_Shoes': 0.35, 'Ch38_Socks': 0.7}
 NAME = {'Ch38_Body': 'Skin', 'Ch38_Hair': 'Hair', 'Ch38_Shirt': 'Shirt', 'Ch38_Shorts': 'Shorts', 'Ch38_Shoes': 'Shoes', 'Ch38_Socks': 'Socks'}
@@ -42,6 +42,40 @@ for o in list(bpy.data.objects):
     with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o]): bpy.ops.object.modifier_apply(modifier='dec')
     print(o.name, len(o.data.vertices))
 
+
+# Far-away version ("Lite_*", same skeleton): much lighter body and clothes, and only the biggest hair cards.
+LITE = {'Ch38_Body': 0.26, 'Ch38_Shirt': 0.3, 'Ch38_Shorts': 0.3, 'Ch38_Shoes': 0.3, 'Ch38_Socks': 0.45}
+def apply_dec(o, ratio):
+    d = o.modifiers.new('dec', 'DECIMATE'); d.ratio = ratio; d.use_collapse_triangulate = True
+    while o.modifiers[0] != d:
+        with bpy.context.temp_override(object=o, active_object=o): bpy.ops.object.modifier_move_up(modifier='dec')
+    with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o]): bpy.ops.object.modifier_apply(modifier='dec')
+for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name in NAME]:
+    c = o.copy(); c.data = o.data.copy(); c.name = 'Lite_' + o.name
+    for col in o.users_collection: col.objects.link(c)
+    if o.name in LITE: apply_dec(c, LITE[o.name])
+    else:
+        # hair: keep the largest card islands (by area) up to ~35% of the faces
+        bm = bmesh.new(); bm.from_mesh(c.data); bm.faces.ensure_lookup_table()
+        seen = set(); islands = []
+        for f in bm.faces:
+            if f.index in seen: continue
+            stack = [f]; isl = []; seen.add(f.index)
+            while stack:
+                g = stack.pop(); isl.append(g)
+                for e in g.edges:
+                    for h in e.link_faces:
+                        if h.index not in seen: seen.add(h.index); stack.append(h)
+            islands.append((sum(x.calc_area() for x in isl), isl))
+        islands.sort(key=lambda t: -t[0])
+        keep = set(); n = 0; total = len(bm.faces)
+        for a, isl in islands:
+            if n > total * 0.35: break
+            keep.update(x.index for x in isl); n += len(isl)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in keep], context='FACES')
+        bm.to_mesh(c.data); bm.free()
+    print(c.name, len(c.data.vertices), len(c.data.polygons))
+
 def png_to(img, size, path, fmt):
     img.scale(size, size)
     img.filepath_raw = path; img.file_format = fmt; img.save()
@@ -57,18 +91,21 @@ px[:, 0] = px[:, 1] = px[:, 2] = g
 hair_img.pixels[:] = px.ravel()
 body_img.scale(1024, 1024)
 
+mats = {}
 for o in bpy.data.objects:
     if o.type != 'MESH': continue
-    m = bpy.data.materials.new(NAME[o.name]); m.use_nodes = True
-    nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
-    b.inputs['Roughness'].default_value = 0.8
-    img = body_img if o.name == 'Ch38_Body' else hair_img if o.name == 'Ch38_Hair' else None
-    if img:
-        t = nt.nodes.new('ShaderNodeTexImage'); t.image = img
-        nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
-        if img is hair_img:
-            nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
-            m.blend_method = 'CLIP' if hasattr(m, 'blend_method') else None
+    base = o.name.replace('Lite_', '')
+    m = mats.get(base)
+    if m is None:
+        m = bpy.data.materials.new(NAME[base]); m.use_nodes = True; mats[base] = m
+        nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+        b.inputs['Roughness'].default_value = 0.8
+        img = body_img if base == 'Ch38_Body' else hair_img if base == 'Ch38_Hair' else None
+        if img:
+            t = nt.nodes.new('ShaderNodeTexImage'); t.image = img
+            nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+            if img is hair_img:
+                nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
     o.data.materials.clear(); o.data.materials.append(m)
 body_img.file_format = 'JPEG'
 hair_img.file_format = 'PNG'

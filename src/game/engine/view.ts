@@ -120,6 +120,8 @@ export function render(eng: MatchEngine, dt: number) {
   const rec: ReplayFrame | null = record ? { p: new Float32Array(eng.players.length * 6), bx: b.x, by: b.y, bz: b.z, flying: b.state === 'air' || b.state === 'pass' } : null;
   if (record) eng.recordAcc = 0;
   const animDt = rf ? dt * REPLAY_SPEED : dt;
+  // far-away detail: on-screen pixels per metre at 1 m from the camera
+  const lodK = eng.renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(eng.camera.fov) / 2));
   // lineout: lifters stay under the jumper while he's up, then let him down
   const lh = eng.loHold;
   if (lh && !rf) {
@@ -274,6 +276,7 @@ export function render(eng: MatchEngine, dt: number) {
       const tsc = trig === 'getup' ? 1.8 : trig === 'fall' ? 1.3 : trig === 'getupFront' || trig === 'getupBack' ? 1.15 : 1;
       p.av.trigger(trig, tsc, { fade: hit ? 0.07 : trig.startsWith('getup') ? 0.22 : undefined, from });
     }
+    p.av.updateDetail?.(eng.camera, lodK);
     p.av.update(animDt);
     m4.makeTranslation(x, 0.02, z);
     eng.shadows.setMatrixAt(si++, m4);

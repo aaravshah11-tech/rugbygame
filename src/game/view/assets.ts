@@ -285,6 +285,9 @@ export function measureGaits(scene: THREE.Object3D, clips: Map<AnimName, THREE.A
 
 // ------------------------------------------------------------------ preparation
 
+/** far-away copy of a part (shown instead of the full-detail one when the player is small on screen) */
+export const isLite = (m: THREE.Object3D) => /^lite/i.test(m.name);
+
 function measure(meshes: THREE.SkinnedMesh[]) {
   const v = new THREE.Vector3();
   const box = new THREE.Box3();
@@ -293,13 +296,15 @@ function measure(meshes: THREE.SkinnedMesh[]) {
     const pos = m.geometry.attributes.position;
     const name = (m.material as THREE.Material).name;
     const list: THREE.Vector3[] = [];
+    // the far-away (Lite_*) copies get their points too, but anchors come from the full-detail parts
+    const lite = isLite(m);
     for (let i = 0; i < pos.count; i++) {
       m.getVertexPosition(i, v);
       v.applyMatrix4(m.matrixWorld);
-      box.expandByPoint(v);
+      if (!lite) box.expandByPoint(v);
       list.push(v.clone());
     }
-    byMat.set(name, (byMat.get(name) ?? []).concat(list));
+    if (!lite) byMat.set(name, (byMat.get(name) ?? []).concat(list));
     (m.userData as { pts?: THREE.Vector3[] }).pts = list;
   }
   return { box, byMat };

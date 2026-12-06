@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Kit } from '../../data/nations';
-import { findBone, type AnimName, type PlayerAsset } from './assets';
+import { findBone, isLite, type AnimName, type PlayerAsset } from './assets';
 import { UPPER_BODY } from './poses';
 import type { Sponsor } from '../../data/sponsors';
 import { drawLogo, luminance as lumHex } from '../../sponsors/logo';
@@ -260,6 +260,10 @@ export class Avatar {
   private carryLayer: Layer | null = null;
   private carry: CarryMode = null;
   private tq = new THREE.Quaternion();
+  /** full-detail and far-away parts (models without Lite_* parts have no far-away set) */
+  private full: THREE.Mesh[] = [];
+  private lite: THREE.Mesh[] = [];
+  private far = false;
   readonly height: number;
 
   constructor(asset: PlayerAsset, team: TeamKit, o: AvatarOptions) {
@@ -293,7 +297,9 @@ export class Avatar {
       m.castShadow = false;
       m.frustumCulled = false;
       // under a scrum cap, and on some players (cropped / shaved heads), no hair cards
-      if (name.startsWith('hair') && (o.scrumCap || (asset.textured && (o.num * 7 + o.hair) % 4 === 0))) m.visible = false;
+      if (name.startsWith('hair') && (o.scrumCap || (asset.textured && (o.num * 7 + o.hair) % 4 === 0))) m.userData.hidden = true;
+      (isLite(m) ? this.lite : this.full).push(m);
+      m.visible = !m.userData.hidden && !isLite(m);
       this.meshes.push(m);
     });
 
@@ -589,6 +595,21 @@ export class Avatar {
     a.reset().setEffectiveWeight(1).play();
     a.time = t;
     this.mixer.update(0);
+  }
+
+  /**
+   * Far-away detail: when the player is under ~150 px tall on screen, draw the light version (a third
+   * of the triangles). `pxPerMetre` = viewport height in device pixels / (2 tan(fov / 2)).
+   */
+  updateDetail(camera: THREE.Camera, pxPerMetre: number) {
+    if (!this.lite.length) return;
+    const d = Math.max(0.1, camera.position.distanceTo(this.root.position));
+    const px = (this.height * pxPerMetre) / d;
+    const far = this.far ? px < 170 : px < 150;
+    if (far === this.far) return;
+    this.far = far;
+    for (const m of this.full) m.visible = !far && !m.userData.hidden;
+    for (const m of this.lite) m.visible = far && !m.userData.hidden;
   }
 
   setShadow(cast: boolean) {

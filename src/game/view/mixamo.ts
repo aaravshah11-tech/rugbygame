@@ -12,6 +12,10 @@
  * rig's T-pose, so different bone axes don't matter). Only the hips' height is kept from the root
  * motion: travel across the ground is the engine's job. Anything not listed keeps its procedural
  * version, and no manifest = nothing is loaded.
+ *
+ * Phones shouldn't download and unpack 13 MB of FBX every match: `npm run bake-anims` bakes every file
+ * once into anims.json + anims.bin (a few hundred KB). When that pack is there the FBX files are never
+ * fetched; a file missing from the pack is still loaded from its FBX.
  */
 import * as THREE from 'three';
 import { ClipBuilder, findBone, measureGaits, type AnimName, type KeyPose, type PlayerAsset } from './assets';
@@ -29,6 +33,114 @@ type Spec = string | Slice | Compose;
 interface Baked {
   dy: number[];
   q: Map<string, THREE.Quaternion>[];
+}
+
+/** Pack written by scripts/bake-anims.cjs: per file, frames of [dy, then x,y,z,w per key] as int16. */
+interface PackIndex {
+  fps: number;
+  files: Record<string, { keys: string[]; frames: number; offset: number }>;
+}
+const DY_SCALE = 10000;
+const Q_SCALE = 32767;
+
+/** Bake one FBX into frames of hips height (as a fraction of the source's standing hip height) and
+ * model-space bone deltas from its T-pose. Independent of the player model, so it can be done offline. */
+async function bakeFBX(loader: { loadAsync(url: string): Promise<THREE.Group> }, file: string) {
+  const src = await loader.loadAsync(DIR + file);
+  const clip = src.animations[0];
+  if (!clip) return null;
+  src.updateMatrixWorld(true);
+  const rootInv = src.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const bones = new Map<string, { bone: THREE.Object3D; local: THREE.Quaternion; world: THREE.Quaternion }>();
+  for (const k of KEYS) {
+    const b = findBone(src, k);
+    if (b) bones.set(k, { bone: b, local: b.quaternion.clone(), world: b.getWorldQuaternion(new THREE.Quaternion()).premultiply(rootInv) });
+  }
+  const sHips = bones.get('Hips')?.bone;
+  if (!sHips || bones.size < 10) {
+    console.warn(`${file}: bones not recognised, skipped`);
+    return null;
+  }
+  const sHipY = sHips.getWorldPosition(new THREE.Vector3()).y || 1;
+  const mixer = new THREE.AnimationMixer(src);
+  mixer.clipAction(clip).play();
+  const out: Baked = { dy: [], q: [] };
+  const n = Math.max(2, Math.ceil(clip.duration * FPS) + 1);
+  const wp = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    mixer.setTime(Math.min(clip.duration, i / FPS));
+    src.updateMatrixWorld(true);
+    const m = new Map<string, THREE.Quaternion>();
+    for (const [k, b] of bones) {
+      // delta from the source T-pose, expressed in model space: R = Ws (Ls^-1 q) Ws^-1
+      const d = b.local.clone().invert().multiply(b.bone.quaternion);
+      m.set(k, b.world.clone().multiply(d).multiply(b.world.clone().invert()));
+    }
+    out.dy.push((sHips.getWorldPosition(wp).y - sHipY) / sHipY);
+    out.q.push(m);
+  }
+  mixer.stopAllAction();
+  return out;
+}
+
+/** Dev / build tool: bake every file the manifest uses into the pack format (see scripts/bake-anims.cjs). */
+export async function bakePack(): Promise<{ index: PackIndex; data: number[] }> {
+  const manifest = (await (await fetch(`${DIR}manifest.json`, { cache: 'no-cache' })).json()) as Record<string, Spec>;
+  const files = new Set<string>();
+  for (const [k, spec] of Object.entries(manifest)) {
+    if (k.startsWith('_')) continue;
+    if (typeof spec === 'string') files.add(spec);
+    else if ('compose' in spec) files.add(spec.run).add(spec.dive);
+    else files.add(spec.file);
+  }
+  const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js');
+  const loader = new FBXLoader();
+  const index: PackIndex = { fps: FPS, files: {} };
+  const data: number[] = [];
+  for (const file of [...files].sort()) {
+    const b = await bakeFBX(loader, file);
+    if (!b) continue;
+    const keys = KEYS.filter((k) => b.q[0].has(k));
+    index.files[file] = { keys, frames: b.q.length, offset: data.length };
+    b.q.forEach((m, i) => {
+      data.push(Math.round(b.dy[i] * DY_SCALE));
+      for (const k of keys) {
+        const q = m.get(k)!.normalize();
+        data.push(Math.round(q.x * Q_SCALE), Math.round(q.y * Q_SCALE), Math.round(q.z * Q_SCALE), Math.round(q.w * Q_SCALE));
+      }
+    });
+  }
+  return { index, data };
+}
+
+function fromPack(pack: { index: PackIndex; data: Int16Array }, file: string): Baked | null {
+  const f = pack.index.files[file];
+  if (!f) return null;
+  const out: Baked = { dy: [], q: [] };
+  let o = f.offset;
+  const d = pack.data;
+  for (let i = 0; i < f.frames; i++) {
+    out.dy.push(d[o++] / DY_SCALE);
+    const m = new Map<string, THREE.Quaternion>();
+    for (const k of f.keys) {
+      m.set(k, new THREE.Quaternion(d[o] / Q_SCALE, d[o + 1] / Q_SCALE, d[o + 2] / Q_SCALE, d[o + 3] / Q_SCALE).normalize());
+      o += 4;
+    }
+    out.q.push(m);
+  }
+  return out;
+}
+
+/** a real file, not a single-page host's index.html for a missing one */
+async function fetchReal(url: string, type: string) {
+  try {
+    const res = await fetch(url, { cache: 'no-cache' });
+    if (!res.ok || (res.headers.get('content-type') ?? '').includes('html')) return null;
+    if (type === 'json' && !(res.headers.get('content-type') ?? '').includes('json')) return null;
+    return res;
+  } catch {
+    return null;
+  }
 }
 
 const MIRROR_KEY = (k: string) => (k.startsWith('L') && k !== 'LHand' ? 'R' + k.slice(1) : k.startsWith('R') && k !== 'RHand' ? 'L' + k.slice(1) : k === 'LHand' ? 'RHand' : k === 'RHand' ? 'LHand' : k);
@@ -102,8 +214,27 @@ export async function loadExtraClips(asset: PlayerAsset): Promise<void> {
   }
   const entries = Object.entries(manifest).filter(([k]) => !k.startsWith('_'));
   if (!entries.length) return;
-  const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js');
-  const loader = new FBXLoader();
+  // the pre-baked pack, if there is one (anims.json + anims.bin)
+  let pack: { index: PackIndex; data: Int16Array } | null = null;
+  if (!(import.meta.env.DEV && new URLSearchParams(location.search).has('fbxanims'))) {
+    const [ri, rb] = await Promise.all([fetchReal(`${DIR}anims.json`, 'json'), fetchReal(`${DIR}anims.bin`, 'bin')]);
+    if (ri && rb) {
+      try {
+        pack = { index: (await ri.json()) as PackIndex, data: new Int16Array(await rb.arrayBuffer()) };
+        if (pack.index.fps !== FPS) pack = null;
+      } catch {
+        pack = null;
+      }
+    }
+  }
+  let fbx: { loadAsync(url: string): Promise<THREE.Group> } | null = null;
+  const fbxLoader = async () => {
+    if (!fbx) {
+      const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js');
+      fbx = new FBXLoader();
+    }
+    return fbx;
+  };
 
   // Template in its bind (T) pose: Mixamo deltas are measured from T-pose too.
   let skinned: THREE.SkinnedMesh | null = null;
@@ -133,41 +264,9 @@ export async function loadExtraClips(asset: PlayerAsset): Promise<void> {
     let p = cache.get(file);
     if (!p) {
       p = (async () => {
-        const src = await loader.loadAsync(DIR + file);
-        const clip = src.animations[0];
-        if (!clip) return null;
-        src.updateMatrixWorld(true);
-        const rootInv = src.getWorldQuaternion(new THREE.Quaternion()).invert();
-        const bones = new Map<string, { bone: THREE.Object3D; local: THREE.Quaternion; world: THREE.Quaternion }>();
-        for (const k of KEYS) {
-          const b = findBone(src, k);
-          if (b) bones.set(k, { bone: b, local: b.quaternion.clone(), world: b.getWorldQuaternion(new THREE.Quaternion()).premultiply(rootInv) });
-        }
-        const sHips = bones.get('Hips')?.bone;
-        if (!sHips || bones.size < 10) {
-          console.warn(`${file}: bones not recognised, skipped`);
-          return null;
-        }
-        const sHipY = sHips.getWorldPosition(new THREE.Vector3()).y || 1;
-        const mixer = new THREE.AnimationMixer(src);
-        mixer.clipAction(clip).play();
-        const out: Baked = { dy: [], q: [] };
-        const n = Math.max(2, Math.ceil(clip.duration * FPS) + 1);
-        const wp = new THREE.Vector3();
-        for (let i = 0; i < n; i++) {
-          mixer.setTime(Math.min(clip.duration, i / FPS));
-          src.updateMatrixWorld(true);
-          const m = new Map<string, THREE.Quaternion>();
-          for (const [k, b] of bones) {
-            // delta from the source T-pose, expressed in model space: R = Ws (Ls^-1 q) Ws^-1
-            const d = b.local.clone().invert().multiply(b.bone.quaternion);
-            m.set(k, b.world.clone().multiply(d).multiply(b.world.clone().invert()));
-          }
-          out.dy.push((sHips.getWorldPosition(wp).y - sHipY) * (tHipY / sHipY));
-          out.q.push(m);
-        }
-        mixer.stopAllAction();
-        return out;
+        const b = (pack && fromPack(pack, file)) ?? (await bakeFBX(await fbxLoader(), file));
+        if (b) b.dy = b.dy.map((d) => d * tHipY);
+        return b;
       })().catch((e) => {
         console.warn(`Animation ${file} skipped`, e);
         return null;

@@ -47,3 +47,16 @@ Every player is now Shannon, the Mixamo character, in place of the low-poly man.
 - **Fallback:** if `shannon.glb` can't load, the game uses the old model.
 - **Bug fixed:** the T-pose reset ignored the armature node in the Blender export, which laid every player flat. Root bones now keep their rest transform from the file.
 - **Performance:** in the same in-match test, 7.7 ms per frame (old model 9.0 ms), well inside the 16.7 ms budget for 60fps.
+
+## Smoothness pass
+- **Animations ship pre-baked.** `npm run bake-anims` turns the 20 Mixamo files into `anims.json` + `anims.bin`, 272 KB in place of 13 MB of FBX.
+  - Phones no longer download the FBX files or unpack them on every match load. That unpacking took about 0.9 s of main-thread work.
+  - Local load time halved (2.7 s → 1.35 s). On mobile data the saving is far bigger.
+  - Playback is the same: comparing contact sheets, 77 of 2.9 million pixels differ, all on edges.
+- **Far-away detail.** The model also carries a light version (`Lite_*`, about 5.5k triangles against 18.6k) on the same skeleton.
+  - Players under about 150 px tall on screen use it, which is everyone on the normal broadcast camera. Close-ups, replays and menus keep full detail.
+  - In headless software rendering, frames drawn per minute went from 197 to 344.
+- **Measurements:**
+  - `scripts/cpu-check.cjs` (game work over 3,600 frames of bot play): average 1.65 ms, 99th percentile 2.8 ms, maximum 7.4 ms. No frame went near the 16.7 ms budget.
+  - `scripts/smooth-check.cjs` (load time, freezes, frame spread with real rendering): no errors and no memory growth.
+- **Not yet improved:** the first draw still compiles the shaders behind the loading screen. That's slow in software rendering and much faster on a real graphics chip.

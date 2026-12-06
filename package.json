@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc -b",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "bake-anims": "node scripts/bake-anims.cjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.0",
