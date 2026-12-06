@@ -30,6 +30,7 @@ export const SPECIALS = {
   hero: { name: 'Hero', short: 'HERO', boost: 6 },
   showdown: { name: 'Nations Showdown', short: 'SHOWDOWN', boost: 5 },
   tots: { name: 'Team of the Season', short: 'TOTS', boost: 7 },
+  xmas: { name: 'Christmas Legends', short: 'XMAS', boost: 6 },
   icon: { name: 'Icon', short: 'ICON', boost: 0 },
   evo: { name: 'Evolution', short: 'EVO', boost: 0 },
 } as const;
@@ -57,7 +58,9 @@ export interface PackDef {
   /** chance the best card is a special (TOTW, Hero, Future Stars, TOTS, current promo) */
   special?: number;
   /** a guaranteed card of this kind */
-  guarantee?: 'icon' | 'promo' | 'bgs' | 'bgsSpecial';
+  guarantee?: 'icon' | 'promo' | 'bgs' | 'bgsSpecial' | 'xmas';
+  /** only on sale during this event */
+  season?: 'xmas';
   /** 'NEW' badge in the store */
   isNew?: boolean;
   /** position-change items included */
@@ -91,6 +94,8 @@ export const PACKS: PackDef[] = [
   { id: 'ultimate', name: 'Ultimate Pack', price: 100_000, count: 12, rares: 12, best: [[90, 99, 0.2], [85, 89, 1]], fill: [80, 87], special: 0.5, items: 2, colors: ['#1d1d1d', '#ffcf3a'], blurb: 'Guaranteed 85+ · 50% special · 20% 90+', inStore: true },
   { id: 'icon', name: 'Icon Pack', price: 150_000, count: 1, rares: 1, best: [[86, 99, 1]], fill: [86, 99], guarantee: 'icon', colors: ['#ffffff', '#d4b25a'], blurb: 'One guaranteed Icon', inStore: true },
   { id: 'promo', name: 'Promo Pack', price: 40_000, count: 6, rares: 6, best: [[80, 92, 1]], fill: [78, 85], guarantee: 'promo', colors: ['#0b0f1a', '#2ee6ff'], blurb: 'Guaranteed card from the current promo', inStore: true },
+  { id: 'xmas', name: 'Christmas Pack', price: 60_000, count: 6, rares: 4, best: [[88, 99, 1]], fill: [78, 86], guarantee: 'xmas', season: 'xmas', colors: ['#b3122e', '#1f6b3a'], blurb: 'A guaranteed Christmas Legend · December only', inStore: true, isNew: true },
+  { id: 'welcome', name: 'Welcome Back Pack', price: 0, count: 8, rares: 3, best: [[86, 92, 1]], fill: [76, 84], special: 0.5, colors: ['#eb8f48', '#1e2640'], blurb: 'Update Day gift' },
   // special packs (new, Dec 2026)
   { id: 'bgs-squad', name: 'BGS U16 Squad Pack', price: 500_000, count: 10, rares: 0, best: [[90, 99, 1]], fill: [1, 99], guarantee: 'bgs', colors: ['#1e2640', '#eb8f48'], blurb: '10 BGS U16 players · A Shah guaranteed', inStore: true, isNew: true },
   { id: 'bgs-special', name: 'BGS U16 Specials', price: 500_000, count: 5, rares: 5, best: [[90, 99, 1]], fill: [1, 99], guarantee: 'bgsSpecial', colors: ['#3a2044', '#eb8f48'], blurb: '5 special-version BGS U16 cards (Hero, TOTS, Future Stars…)', inStore: true, isNew: true },

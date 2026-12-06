@@ -51,6 +51,14 @@ export interface P {
   casting?: boolean;
   /** lifted off the ground (lineout jumper), metres */
   lift?: number;
+  /** Update Day: flying after a MEGA HIT, flips, spins, slides, speed bursts */
+  flyVy?: number;
+  spin?: number;
+  spinAng?: number;
+  flipT?: number;
+  spinT?: number;
+  slideT?: number;
+  burstUntil?: number;
   prevFace?: number;
   leanZ?: number;
   leanX?: number;

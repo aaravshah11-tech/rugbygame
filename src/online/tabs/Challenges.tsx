@@ -123,6 +123,9 @@ export function ChallengesTab({ go, open }: { go: Go; open?: string }) {
           <button className="ut-btn small" onClick={() => newChallenge({ kind: 'sevens', seed: newSeed(), config: { minutes: 3 } })}>
             Sevens
           </button>
+          <button className="ut-btn small" onClick={() => newChallenge({ kind: 'sevens', seed: newSeed(), config: { blitz: true } })}>
+            ⚡ Blitz 90s
+          </button>
         </div>
       )}
       <h3 className="ut-h">

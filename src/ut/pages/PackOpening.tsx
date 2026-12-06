@@ -1,3 +1,4 @@
+import { equipped } from '../../state/locker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { nationById } from '../../data/nations';
 import { posInfo } from '../../data/players';
@@ -127,7 +128,7 @@ export function PackOpening({ def, results, onDone }: { def: PackDef; results: P
   const nation = nationById(bv.nation);
   const club = nationById(bv.league === 'ICON' ? bv.nation : bv.team);
   return (
-    <div className={`po ${phase !== 'drop' ? 'lit' : ''}`} style={{ ['--glow' as string]: glow }} onClick={() => phase === 'reveal' && setPhase('summary')}>
+    <div className={`po ${phase !== 'drop' ? 'lit' : ''} wo-${equipped('walkout').v}`} style={{ ['--glow' as string]: glow }} onClick={() => phase === 'reveal' && setPhase('summary')}>
       <div className="po-glow" />
       <div className="po-beams" />
       {(phase === 'drop' || phase === 'lit') && (

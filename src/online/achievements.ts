@@ -31,6 +31,13 @@ export interface Counters {
   liveMatches: number;
   clips: number;
   events: number;
+  /** Update Day */
+  megaHits: number;
+  powerups: number;
+  rumblePoints: number;
+  rumbleWins: number;
+  blitzWins: number;
+  chaosWins: number;
   sevensWins: number;
   leagueTop3: number;
   leagueWins: number;
@@ -40,6 +47,7 @@ export interface Counters {
 const ZERO: Counters = {
   maxTriesMatch: 0, maxTacklesMatch: 0, maxScore: 0, biggestWin: 0, cleanSheets: 0, comebacks: 0, conversions: 0, dropGoals: 0, penaltiesKicked: 0, longestGoal: 0,
   packs: 0, walkouts: 0, trades: 0, challengesSent: 0, challengesWon: 0, emotes: 0, squadWins: 0, liveMatches: 0, clips: 0, events: 0, sevensWins: 0, leagueTop3: 0, leagueWins: 0, curStreak: 0, bestStreak: 0,
+  megaHits: 0, powerups: 0, rumblePoints: 0, rumbleWins: 0, blitzWins: 0, chaosWins: 0,
 };
 
 export interface Facts extends Counters {
@@ -123,6 +131,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   A('league-champ', 'League Champion', 'Social', 'Friends League wins', [1, 3, 10], (f) => f.leagueWins),
   A('live', 'Head to Head', 'Social', 'Live matches played', [1, 10, 50], (f) => f.liveMatches),
   A('director', 'Director', 'Social', 'Try clips saved', [1, 5, 20], (f) => f.clips),
+  // Update Day
+  A('mega', 'Wrecking Ball', 'Defence', 'MEGA HITs in Rugby Rumble', [1, 10, 50], (f) => f.megaHits),
+  A('powerups', 'Power Hungry', 'Attack', 'Rumble power-ups collected', [3, 25, 100], (f) => f.powerups),
+  A('rumble-pts', 'Showtime', 'Attack', 'Points scored in Rugby Rumble', [25, 250, 1000], (f) => f.rumblePoints),
+  A('rumble-wins', 'Rumble King', 'Attack', 'Rugby Rumble wins', [1, 10, 40], (f) => f.rumbleWins),
+  A('blitz-wins', 'Break-time Hero', 'Attack', 'Blitz wins', [1, 10, 40], (f) => f.blitzWins),
+  A('chaos-wins', 'Agent of Chaos', 'Attack', 'Wins with a Chaos modifier', [1, 5, 20], (f) => f.chaosWins),
 ];
 
 // ---------------------------------------------------------------- storage

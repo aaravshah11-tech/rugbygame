@@ -32,6 +32,8 @@ export interface CustomPlay {
 
 export interface Settings {
   music: number;
+  /** Christmas: jingle-bell menu music */
+  festiveMusic?: boolean;
   sfx: number;
   haptics: boolean;
   difficulty: Difficulty;
@@ -128,7 +130,7 @@ export interface Challenge {
   reward: number;
   claimed: boolean;
 }
-export type ChallengeKind = 'win' | 'tries' | 'tackles' | 'conversions' | 'hardWin' | 'passes' | 'matches';
+export type ChallengeKind = 'win' | 'tries' | 'tackles' | 'conversions' | 'hardWin' | 'passes' | 'matches' | 'rumbleTry' | 'blitzWin' | 'megaHits';
 
 export interface Profile {
   version: 1;
@@ -145,7 +147,7 @@ export interface Profile {
   championship: ChampionshipState | null;
   worldCup: WorldCupState | null;
   comps: Partial<Record<'six' | 'league' | 'prem', import('./comps').CompState | null>>;
-  daily: { lastLogin: string; streak: number; pendingReward: number; challengesDate: string; challenges: Challenge[] };
+  daily: { lastLogin: string; streak: number; pendingReward: number; challengesDate: string; challenges: Challenge[]; saverWeek?: string; saverUsed?: boolean; lastMatch?: string; spun?: string };
   stats: { matches: number; wins: number; draws: number; losses: number; tries: number; tackles: number };
   trophies: { championship: number; worldCup: number; seasons: number; league?: number; prem?: number };
   trainingDone: Record<string, boolean>;

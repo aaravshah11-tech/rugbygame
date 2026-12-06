@@ -18,6 +18,7 @@ import { LiveTab } from './tabs/Live';
 import { Lobby } from './world/Lobby';
 import { OnlineIntro, introPlayed } from './world/Intro';
 import { SeasonPage } from './world/Season';
+import { LadderPage } from './world/Ladder';
 import { RankEmblem } from './world/RankEmblem';
 import { getRank, tierOf } from './rank';
 import { reduceMotion } from '../state/store';
@@ -195,7 +196,7 @@ function Inbox({ onClose }: { onClose: () => void }) {
 
 export function OnlineHub({ go, tab: initial, challenge }: { go: Go; tab?: OnlineTab; challenge?: string }) {
   const o = useOnline();
-  const [view, setView] = useState<OnlineTab | 'lobby' | 'season'>(initial ?? (challenge ? 'challenges' : 'lobby'));
+  const [view, setView] = useState<OnlineTab | 'lobby' | 'season' | 'ladder'>(initial ?? (challenge ? 'challenges' : 'lobby'));
   const [inbox, setInbox] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
@@ -254,7 +255,7 @@ export function OnlineHub({ go, tab: initial, challenge }: { go: Go; tab?: Onlin
       </div>
     );
   const n = unread();
-  const open = (t: OnlineTab | 'season', opts?: { friend?: string; invite?: string }) => {
+  const open = (t: OnlineTab | 'season' | 'ladder', opts?: { friend?: string; invite?: string }) => {
     if (t === 'profile') setViewing(opts?.friend ?? null);
     setInvite(opts?.invite);
     setView(t);
@@ -271,7 +272,7 @@ export function OnlineHub({ go, tab: initial, challenge }: { go: Go; tab?: Onlin
         <div className="ow-word">
           TRY LINE <b>ONLINE</b>
         </div>
-        {view !== 'lobby' && <span className="ow-crumb">{view === 'season' ? 'Season & Ranks' : page?.label}</span>}
+        {view !== 'lobby' && <span className="ow-crumb">{view === 'season' ? 'Season & Ranks' : view === 'ladder' ? 'Monthly Ladder' : page?.label}</span>}
         <div className="grow" />
         <button className="ow-chip" onClick={() => (audio.blip(), setView('season'))} aria-label="Season and ranks">
           <RankEmblem tier={tierOf(getRank().rp).id} size={20} still />
@@ -290,6 +291,7 @@ export function OnlineHub({ go, tab: initial, challenge }: { go: Go; tab?: Onlin
       ) : (
         <div className="ut-body ow-page" key={view}>
           {view === 'season' && <SeasonPage />}
+          {view === 'ladder' && <LadderPage />}
           {view === 'boards' && <Leaderboards onProfile={(id) => open('profile', { friend: id })} />}
           {view === 'profile' && <ProfileTab id={viewing ?? me.id} onBack={viewing ? () => setViewing(null) : undefined} go={go} />}
           {view === 'challenges' && <ChallengesTab go={go} open={challenge} />}

@@ -1,4 +1,5 @@
 /** Contact: the ball carrier, fends, tackles, offloads and what happens after a hit. */
+import * as Fun from './fun';
 import type { MatchEngine } from '../engine';
 import { audio } from '../../util/audio';
 import { haptic } from '../../util/haptics';
@@ -74,6 +75,15 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
   if (eng.offload || c.state !== 'free') return;
   t.tackleCD = 0.5;
   if (!dive) t.fx = 'tackle';
+  // Update Day: on-fire sidesteps and spin moves can't be tackled; a Brick Wall always is
+  if (Fun.unstoppable(eng, c) && !Fun.forceTackle(eng, t)) {
+    t.state = 'down';
+    t.timer = 1.1;
+    t.tackleCD = 1.6;
+    eng.pop(Fun.onFire(eng, c.side) ? 'UNSTOPPABLE!' : 'SPUN OUT!', c.side === 0 ? 'good' : 'bad');
+    return;
+  }
+  if (Fun.forceTackle(eng, t)) return eng.tackleMade(t, c);
   const evasion = c.r.strength * 0.45 + c.r.pace * 0.3 + c.r.handling * 0.25;
   let p = 0.62 + (t.r.tackling - evasion) / 110;
   // Fresh legs win contests: a tired carrier is easier to bring down, a tired tackler misses more.
@@ -106,7 +116,9 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
 
 export function tackleMade(eng: MatchEngine, t: P, c: P) {
   const speed = Math.hypot(t.vx, t.vz) + Math.hypot(c.vx, c.vz);
-  const big = t.r.tackling > 78 && (speed > 9 || rand.chance(0.2));
+  const big0 = t.r.tackling > 78 && (speed > 9 || rand.chance(0.2));
+  const mega = Fun.isMegaHit(eng, t, big0);
+  const big = big0 || mega;
   if (t.side === 0) eng.stats.tackles++;
   eng.ms.tackles[t.side]++;
   eng.ps(t).tackles++;
@@ -132,6 +144,8 @@ export function tackleMade(eng: MatchEngine, t: P, c: P) {
   c.vz *= 0.3;
   // Dominant tackle: the carrier is driven back about a metre towards their own line.
   if (big) c.vx = -dirOf(c.side) * 6;
+  if (mega) Fun.megaHit(eng, t, c);
+  else if (eng.cfg.snow) eng.particles.puff(c.x, 0.3, c.z, 1, 1, 1, 18, 2.5, 0.35);
   t.state = 'down';
   t.timer = 1.2;
   eng.lineBreakFrom = null;

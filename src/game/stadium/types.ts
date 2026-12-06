@@ -105,6 +105,8 @@ export interface StadiumContext {
   away: { primary: string; secondary: string };
   time: TimeOfDay;
   weather: StadiumWeather;
+  /** Christmas snow pitch */
+  snowPitch?: boolean;
   /** 0.6 friendly .. 1 final: how full the ground is */
   importance: number;
   /** short team names for banners */

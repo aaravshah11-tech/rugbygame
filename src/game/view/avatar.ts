@@ -12,6 +12,7 @@ const hairMats = HAIR.map((c) => new THREE.MeshStandardMaterial({ color: c, roug
 const browMats = HAIR.map((c) => new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(0.6), roughness: 1 }));
 const eyeMat = new THREE.MeshStandardMaterial({ color: '#111114', roughness: 0.3 });
 const bootMat = new THREE.MeshStandardMaterial({ color: '#16181d', roughness: 0.45 });
+const bootCache = new Map<string, THREE.MeshStandardMaterial>();
 
 /** Flat colour material whose `aTrim` vertices (collar, cuffs, sock hoops) use the second colour. */
 function trimmedMaterial(main: string, trim: string, roughness: number) {
@@ -116,7 +117,7 @@ export function makeTeamKit(kit: Kit): TeamKit {
     panel: shirtMaterial(kit, 0.85, false),
     shorts: new THREE.MeshStandardMaterial({ color: kit.shorts, roughness: 0.7 }),
     socks: trimmedMaterial(kit.socks, kit.secondary, 0.9),
-    cap: new THREE.MeshStandardMaterial({ color: kit.secondary === kit.primary ? '#1a1a1a' : kit.secondary, roughness: 0.6 }),
+    cap: new THREE.MeshStandardMaterial({ color: kit.caps && kit.caps !== 'none' ? kit.caps : (kit.secondary === kit.primary ? '#1a1a1a' : kit.secondary), roughness: 0.6 }),
     kit,
   };
 }
@@ -229,7 +230,7 @@ export class Avatar {
       }
       else if (name === 'pants') mat = team.shorts;
       else if (name.startsWith('sock')) mat = team.socks;
-      else if (name.startsWith('shoe')) mat = bootMat;
+      else if (name.startsWith('shoe')) mat = team.kit.boots ? (bootCache.get(team.kit.boots) ?? bootCache.set(team.kit.boots, new THREE.MeshStandardMaterial({ color: team.kit.boots, roughness: 0.4 })).get(team.kit.boots)!) : bootMat;
       else if (name.startsWith('hair')) mat = hairMats[o.hair % hairMats.length];
       else if (name.startsWith('eye')) mat = eyeMat;
       else mat = skinMats[o.skin % skinMats.length];
@@ -419,6 +420,11 @@ export class Avatar {
     return out.copy(this.root.position).setY(1.1);
   }
 
+  /** Big Head mode */
+  setHeadScale(k: number) {
+    const head = findBone(this.inner, 'Head');
+    if (head) head.scale.setScalar(k);
+  }
   headPosition(out: THREE.Vector3) {
     if (this.head) return this.head.getWorldPosition(out).setY(this.root.position.y + this.height);
     return out.copy(this.root.position).setY(this.height);

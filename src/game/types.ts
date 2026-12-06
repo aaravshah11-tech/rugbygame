@@ -24,7 +24,7 @@ export interface SquadLine {
   off: boolean;
 }
 
-export type Drill = 'passing' | 'kicking' | 'tackling' | 'setpieces' | 'tutorial';
+export type Drill = 'passing' | 'kicking' | 'tackling' | 'setpieces' | 'tutorial' | 'snowball' | 'presents';
 
 export interface MatchConfig {
   user: TeamSetup;
@@ -61,6 +61,14 @@ export interface MatchConfig {
   live?: boolean;
   /** Set Plays practice: this play runs at every ruck the user's team wins */
   practicePlay?: string;
+  /** Update Day: Rugby Rumble (arcade), Blitz (90 s), a Chaos modifier, Big Heads, snow pitch, your try celebration */
+  rumble?: boolean;
+  blitz?: boolean;
+  chaos?: string;
+  bigHead?: boolean;
+  snow?: boolean;
+  celebration?: string;
+  tackleStyle?: string;
   /** play at this team's ground instead of the home side's (Ultimate Team home stadium) */
   venue?: string;
   /** contextual tips: 'first' = first 3 matches only (the default), 'all' = always (tutorial mini match), 'off' */
@@ -112,6 +120,8 @@ export interface PlaceKickRequest {
 export type PenaltyChoice = 'goal' | 'touch' | 'tap' | 'scrum';
 
 export interface HudState {
+  /** Update Day: power-ups, ON FIRE, the Chaos modifier */
+  fun?: { powers: string[]; fire: boolean; oppFire: boolean; mod: string | null; golden: boolean; rumble: boolean; blitz: boolean } | null;
   userScore: number;
   cpuScore: number;
   clock: string;
@@ -176,6 +186,8 @@ export interface EngineResult {
   challenge?: boolean;
   /** the user's players: card / player id, shirt, tries and tackles */
   players?: { id: string; num: number; tries: number; tackles: number }[];
+  /** Update Day: MEGA HITs and power-ups (yours), the Chaos modifier */
+  fun?: { megaHits: number; powerups: number; mod: string | null };
 }
 
 /** Team stats, index 0 = user, 1 = CPU. */
@@ -207,6 +219,7 @@ export type EngineEvent =
   | { type: 'replay'; active: boolean }
   | { type: 'drill'; text: string; progress: string }
   | { type: 'pop'; text: string; tone: 'good' | 'bad' | 'big' }
+  | { type: 'shake'; power: number }
   | { type: 'tmo'; stage: 'check' | 'try' | 'notry' }
   | { type: 'intro'; on: boolean; title: string; sub: string }
   | { type: 'drillDone'; score: number; total: number }

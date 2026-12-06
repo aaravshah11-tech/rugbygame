@@ -1,4 +1,5 @@
 /** Training drills and the kicking challenge. */
+import * as Xmas from './xmas';
 import type { MatchEngine } from '../engine';
 import { clamp, makeRng, rand } from '../../util/rng';
 import { FIELD } from '../field';
@@ -47,6 +48,11 @@ export function startDrill(eng: MatchEngine) {
 export function drillNext(eng: MatchEngine, first = false) {
   const drill = eng.cfg.drill!;
   if (drill === 'tutorial') return eng.tutorial?.drillNext();
+  if (drill === 'snowball' || drill === 'presents') {
+    if (!first) eng.drillCount++;
+    Xmas.xmasDrillNext(eng, first);
+    return;
+  }
   if (!first) eng.drillCount++;
   eng.resetStates();
   eng.camMode = 'game';

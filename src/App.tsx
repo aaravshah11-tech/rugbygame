@@ -10,11 +10,15 @@ import { ControlsEditor } from './screens/ControlsEditor';
 import { Training } from './screens/Training';
 import { UTRoot } from './ut/UTRoot';
 import { SetPlays } from './screens/SetPlays';
+import { Rumble } from './screens/Rumble';
+import { Locker } from './screens/Locker';
+import { ChristmasHub } from './screens/ChristmasHub';
 import { OnlineHub } from './online/Hub';
 import { OnlineOverlay } from './online/Overlay';
 import { installOnlineHooks } from './online/hooks';
 import { setActivity } from './online/api';
 import { DebugOverlay } from './ui/DebugOverlay';
+import { UnlockToasts } from './ui/UpdateDay';
 const DEBUG = (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) || (() => {
   try {
     return localStorage.getItem('tl-dev-overlay') === '1';
@@ -46,6 +50,9 @@ export type Route =
   | { name: 'training' }
   | { name: 'tutorial' }
   | { name: 'setplays' }
+  | { name: 'rumble' }
+  | { name: 'locker' }
+  | { name: 'xmas' }
   | { name: 'online'; tab?: import('./online/Hub').OnlineTab; challenge?: string }
   | { name: 'ut'; page?: string }
   | { name: 'challenges' }
@@ -78,7 +85,7 @@ function devRoute(): Route {
     if (import.meta.env.DEV && q0.has('tutorial')) return { name: 'tutorial' };
     // dev: ?screen=kicking etc. opens a screen directly (tests)
     const scr = import.meta.env.DEV ? q0.get('screen') : null;
-    if (scr && ['kicking', 'training', 'ut', 'online', 'quick', 'championship', 'worldcup', 'setplays', 'challenges', 'controls', 'settings', 'viewer'].includes(scr)) return { name: scr } as Route;
+    if (scr && ['kicking', 'training', 'ut', 'online', 'quick', 'championship', 'worldcup', 'setplays', 'challenges', 'controls', 'settings', 'viewer', 'rumble', 'locker', 'xmas'].includes(scr)) return { name: scr } as Route;
     if (scr === 'stadiums') return { name: 'stadiums', back: { name: 'menu' } };
     if (scr && ['six', 'league', 'prem'].includes(scr)) return { name: 'comp', kind: scr as CompKind };
     return { name: 'menu' };
@@ -92,6 +99,14 @@ function devRoute(): Route {
   if (q.get('imp')) cfg.importance = Number(q.get('imp'));
   if (q.get('sponsors') === 'off') cfg.realSponsors = false;
   if (q.has('sevens')) Object.assign(cfg, { sevens: true, halfMinutes: 3 });
+  // Update Day test switches
+  if (q.has('rumble')) Object.assign(cfg, { rumble: true, halfMinutes: 3, rules: 'arcade' });
+  if (q.has('blitz')) Object.assign(cfg, { blitz: true, sevens: true, halfMinutes: 0.75, rules: 'arcade' });
+  if (q.get('chaos')) cfg.chaos = q.get('chaos')!;
+  if (q.has('bighead')) cfg.bigHead = true;
+  if (q.has('snow')) cfg.snow = true;
+  if (q.get('cel')) cfg.celebration = q.get('cel')!;
+  if (q.get('drill')) cfg.drill = q.get('drill') as MatchConfig['drill'];
   const gfx = q.get('gfx');
   if (gfx === 'low' || gfx === 'medium' || gfx === 'high') cfg.quality = gfx;
   return { name: 'match', cfg, back: { name: 'menu' } };
@@ -114,7 +129,12 @@ export function App() {
     };
   }, []);
 
-  const go: Go = (r) => setRoute(r);
+  // every new match gets a fresh screen (Play again goes straight into the next one)
+  const [nonce, setNonce] = useState(0);
+  const go: Go = (r) => {
+    setNonce((n) => n + 1);
+    setRoute(r);
+  };
   // friends see what you're doing in their Online lobby
   useEffect(() => {
     const n = route.name;
@@ -142,6 +162,15 @@ export function App() {
       break;
     case 'training':
       screen = <Training go={go} />;
+      break;
+    case 'rumble':
+      screen = <Rumble go={go} />;
+      break;
+    case 'locker':
+      screen = <Locker go={go} />;
+      break;
+    case 'xmas':
+      screen = <ChristmasHub go={go} />;
       break;
     case 'setplays':
       screen = <SetPlays go={go} />;
@@ -183,7 +212,7 @@ export function App() {
       screen = <Competition key={route.kind} go={go} kind={route.kind} />;
       break;
     case 'match':
-      screen = <MatchScreen cfg={route.cfg} onFinish={route.onFinish} onDrillDone={route.onDrillDone} live={route.live} onExit={() => go(route.back)} />;
+      screen = <MatchScreen key={nonce} cfg={route.cfg} onFinish={route.onFinish} onDrillDone={route.onDrillDone} live={route.live} onExit={() => go(route.back)} />;
       break;
   }
 
@@ -192,6 +221,7 @@ export function App() {
       {screen}
       <OnlineOverlay inMatch={route.name === 'match' || route.name === 'tutorial'} />
       {DEBUG && <DebugOverlay />}
+      <UnlockToasts />
     </DeviceGate>
   );
 }

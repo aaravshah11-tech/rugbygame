@@ -7,6 +7,8 @@ export interface PitchStyle {
   artificial?: boolean;
   /** 0 dry .. 1 soaked: wear patches show up more */
   wet: number;
+  /** Christmas: snow-covered with orange lines */
+  snow?: boolean;
 }
 
 /** Grass with a mowing pattern, crisp painted lines and in-goal shading, drawn once to a canvas. */
@@ -21,7 +23,7 @@ function pitchCanvas(pxPerM: number, style: PitchStyle) {
   const Z = (z: number) => (z + H / 2) * pxPerM;
 
   // Base grass and the ground's mowing pattern (artificial pitches: flat, brighter, faint bands)
-  const [dark, light] = style.artificial ? ['#3b8a39', '#409240'] : ['#356f2a', '#3f8132'];
+  const [dark, light] = style.snow ? ['#e7ecf0', '#f2f5f7'] : style.artificial ? ['#3b8a39', '#409240'] : ['#356f2a', '#3f8132'];
   g.fillStyle = dark;
   g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = light;
@@ -76,7 +78,7 @@ function pitchCanvas(pxPerM: number, style: PitchStyle) {
     g.fillRect(X(x - r), Z(z - r), 2 * r * pxPerM, 2 * r * pxPerM);
   }
 
-  g.strokeStyle = 'rgba(250,250,245,0.96)';
+  g.strokeStyle = style.snow ? 'rgba(226,110,40,0.95)' : 'rgba(250,250,245,0.96)';
   g.lineWidth = Math.max(1.5, 0.12 * pxPerM);
   g.lineCap = 'butt';
   const line = (x1: number, z1: number, x2: number, z2: number, dash?: number[]) => {

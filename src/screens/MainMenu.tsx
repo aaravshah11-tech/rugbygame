@@ -3,7 +3,7 @@ import type { Go, Route } from '../App';
 import { MenuScene } from '../game/menuScene';
 import { CLUB_NATION, nationById } from '../data/nations';
 import { venueFor } from '../data/venues';
-import { claimChallenge, claimLoginReward, LOGIN_REWARDS, reduceMotion, update, useProfile } from '../state/store';
+import { claimChallenge, claimLoginReward, getProfile, LOGIN_EXTRAS, LOGIN_REWARDS, reduceMotion, update, useProfile } from '../state/store';
 import type { Profile } from '../state/types';
 import { TeamLogo } from '../ui/logos';
 import { BrandLogo } from '../ui/BrandLogo';
@@ -16,6 +16,17 @@ import { AdminPanel } from '../ui/AdminPanel';
 import { IconCrown, IconGear, IconGift, IconPlaybook, IconSave, IconGlobe, IconPosts, IconShield, IconTarget, IconTrophy, IconWhistle } from '../ui/icons';
 import { audio } from '../util/audio';
 import { isStandalone } from '../util/device';
+import { FairyLights, SnowOverlay, SpinWheel, WhatsNew } from '../ui/UpdateDay';
+import { isXmas } from '../state/xmas';
+import { isNew, splashDue, type NewKey } from '../state/whatsNew';
+import { spinReady, xpBonus } from '../state/missions';
+import { checkUnlocks } from '../state/locker';
+import { getAchievements } from '../online/achievements';
+import { passLevel } from '../online/rank';
+import { cachedTop, settleLastMonth, monthName } from '../online/ladder';
+import { getOnline } from '../online/api';
+import { playFun } from '../state/funModes';
+import { IconShirt, IconStadium } from '../ui/icons';
 
 let dailyShown = false;
 /** title sponsor on each mode tile */
@@ -28,7 +39,7 @@ let introPlayed = false;
 /** A level for show, earned from what's already in the save: matches, wins, tries, trophies, drills. */
 function levelOf(p: Profile) {
   const trophies = p.trophies.championship + p.trophies.worldCup + p.trophies.seasons + (p.trophies.league ?? 0) + (p.trophies.prem ?? 0);
-  let xp = p.stats.matches * 120 + p.stats.wins * 180 + p.stats.tries * 30 + p.stats.tackles * 2 + trophies * 600 + Object.keys(p.trainingDone).length * 150;
+  let xp = xpBonus() + p.stats.matches * 120 + p.stats.wins * 180 + p.stats.tries * 30 + p.stats.tackles * 2 + trophies * 600 + Object.keys(p.trainingDone).length * 150;
   let level = 1;
   let need = 800;
   while (xp >= need) {
@@ -63,6 +74,9 @@ interface ModeTile {
   accent: string;
   icon: (p: { className?: string }) => React.ReactElement;
   route: Route;
+  /** run instead of navigating (e.g. Blitz starts straight away) */
+  run?: () => void;
+  isNew?: NewKey;
 }
 
 function useCountUp(target: number, animate: boolean) {
@@ -129,6 +143,13 @@ export function MainMenu({ go }: { go: Go }) {
   // first launch: offer the tutorial once the intro has finished (never forced)
   const [tutOffer, setTutOffer] = useState(() => !p.tutorial?.done && !p.tutorial?.offered && p.stats.matches === 0);
   const [saveOpen, setSaveOpen] = useState(false);
+  const [whatsNew, setWhatsNew] = useState(splashDue);
+  const [spin, setSpin] = useState(spinReady);
+  // Update Day: unlock cosmetics you've earned; settle last month's ladder
+  useEffect(() => {
+    checkUnlocks(levelOf(getProfile()).level, Object.keys(getAchievements().unlocked).length, passLevel());
+    if (getOnline().status === 'ready') void settleLastMonth().then((r) => r && r.rank <= 3 && setTimeout(() => alert(`${monthName(r.month)} ladder: you finished ${r.rank} of ${r.of}!`), 400));
+  }, []);
   const [admin, setAdmin] = useState(false);
   const lastBallTap = useRef(0);
   const [installTip, setInstallTip] = useState(!isStandalone() && !sessionStorage.getItem('tl-install-tip'));
@@ -200,7 +221,11 @@ export function MainMenu({ go }: { go: Go }) {
   const scenDone = p.scenarios && p.scenarios.date === today() ? p.scenarios.done.length : 0;
   const kickPassed = Object.values(p.kickLevels ?? {}).filter((k) => k.passed).length;
   const drills = Object.keys(p.trainingDone).length;
+  const xmas = isXmas();
   const tiles: ModeTile[] = [
+    ...(xmas ? [{ key: 'xmas', title: 'Christmas Event', sub: 'Until 31 December', hint: 'Advent calendar · snow · Christmas Legends', accent: '#d6223a', icon: IconGift, route: { name: 'xmas' } as Route, isNew: 'xmas' as NewKey }] : []),
+    { key: 'blitz', title: 'Blitz · 90s', sub: '7-a-side · tries only', hint: 'One tap: straight into a match', accent: '#ffd23f', icon: IconWhistle, route: { name: 'quick' }, isNew: 'blitz', run: () => (audio.click(), playFun(go, { home, away, mode: 'blitz' }, { name: 'menu' })) },
+    { key: 'locker', title: 'The Locker', sub: 'Cosmetics', hint: 'Kits, boots, caps, celebrations', accent: '#c07bff', icon: IconShirt, route: { name: 'locker' }, isNew: 'locker' },
     { key: 'plays', title: 'Set Plays', sub: 'Playbook · design', hint: `${(p.settings.customPlays ?? []).length} of your own · ${(p.settings.favPlays ?? []).length} starred`, accent: '#eb8f48', icon: IconPlaybook, route: { name: 'setplays' } },
     { key: 'league', title: 'Nations League', sub: 'North v South', hint: compHint(p, 'league'), accent: 'var(--pink)', icon: IconGlobe, route: { name: 'comp', kind: 'league' } },
     { key: 'six', title: 'Six Nations', sub: 'Championship', hint: compHint(p, 'six'), accent: 'var(--cyan)', icon: IconCrown, route: { name: 'comp', kind: 'six' } },
@@ -209,6 +234,7 @@ export function MainMenu({ go }: { go: Go }) {
     { key: 'ch', title: 'Challenges', sub: 'Daily scenarios', hint: scenDone >= 3 ? 'All done today' : `${3 - scenDone} challenge${3 - scenDone === 1 ? '' : 's'} left`, accent: '#ff8a3d', icon: IconTarget, route: { name: 'challenges' } },
     { key: 'kick', title: 'Kicking', sub: 'Easy → extreme', hint: `${kickPassed} of 5 levels passed`, accent: 'var(--neon)', icon: IconPosts, route: { name: 'kicking' } },
     { key: 'train', title: 'Training', sub: 'Tutorials', hint: drills >= 4 ? 'All drills cleared' : `${drills} of 4 drills cleared`, accent: '#7de3ff', icon: IconWhistle, route: { name: 'training' } },
+    { key: 'stadiums', title: 'Stadiums', sub: 'Explore', hint: 'Every ground in 3D', accent: '#b9c6ff', icon: IconStadium, route: { name: 'stadiums', back: { name: 'menu' } } },
   ];
 
   // carousel: the tile nearest the left edge is "focused"
@@ -248,6 +274,10 @@ export function MainMenu({ go }: { go: Go }) {
     const t = p.trophies.championship + p.trophies.worldCup + p.trophies.seasons + (p.trophies.league ?? 0) + (p.trophies.prem ?? 0);
     if (t) items.push(`${t} ${t === 1 ? 'trophy' : 'trophies'} in the cabinet`);
     items.push(`Daily streak: day ${Math.max(1, p.daily.streak)} of 7`);
+    // monthly friends ladder + the Christmas event
+    const top = cachedTop();
+    if (top.length) items.push(`${monthName(new Date().toISOString().slice(0, 7))} ladder: ${top.map((r, i) => `${i + 1}. ${r.name} ${r.pts}`).join('  ')}`);
+    if (isXmas()) items.push('🎄 Christmas event live: advent calendar, snow pitches, Christmas Legends');
     return items;
   }, [p.recent, p.stats, p.trophies, p.daily.streak]);
 
@@ -392,6 +422,19 @@ export function MainMenu({ go }: { go: Go }) {
           </span>
           <span className="ut-hero-sub">{getUT().started ? `${getUT().club.name} · ${getUT().cards.length} cards` : '10,000 coins + starter pack'}</span>
         </button>
+        <button className="rb-hero" onClick={() => nav({ name: 'rumble' })} aria-label="Rugby Rumble">
+          {isNew('rumble') && <em className="mnew">NEW</em>}
+          <span className="rbh-fire" aria-hidden>
+            🔥
+          </span>
+          <span className="rbh-label">Arcade</span>
+          <span className="rbh-title">
+            Rugby
+            <br />
+            Rumble
+          </span>
+          <span className="rbh-sub">MEGA HITs · power-ups</span>
+        </button>
         <OnlineTile onOpen={() => nav({ name: 'online' })} />
         </div>
 
@@ -401,8 +444,9 @@ export function MainMenu({ go }: { go: Go }) {
               key={t.key}
               className={`mtile ${i === focus ? 'focus' : ''}`}
               style={{ '--accent': t.accent, '--i': i } as React.CSSProperties}
-              onClick={() => nav(t.route)}
+              onClick={() => (t.run ? t.run() : nav(t.route))}
             >
+              {t.isNew && isNew(t.isNew) && <em className="mnew">NEW</em>}
               <t.icon className="mtile-ic" />
               <span className="mtile-sub">{t.sub}</span>
               <h3>{t.title}</h3>
@@ -428,7 +472,16 @@ export function MainMenu({ go }: { go: Go }) {
         </div>
       </div>
 
+      {xmas && <SnowOverlay />}
+      {xmas && <FairyLights />}
+      {xmas && !intro && (
+        <button className="xmas-banner" onClick={() => nav({ name: 'xmas' })}>
+          🎄 CHRISTMAS EVENT
+        </button>
+      )}
       {intro && <LaunchIntro onDone={endIntro} />}
+      {!intro && !tutOffer && whatsNew && <WhatsNew onClose={() => setWhatsNew(false)} />}
+      {!intro && !whatsNew && spin && <SpinWheel onClose={() => setSpin(false)} />}
 
       {saveOpen && <SaveSheet onClose={() => setSaveOpen(false)} />}
       {admin && <AdminPanel onClose={() => setAdmin(false)} />}
@@ -481,7 +534,9 @@ export function MainMenu({ go }: { go: Go }) {
                 ✕
               </button>
             </div>
-            <p className="muted" style={{ margin: '4px 0 8px' }}>Login streak: day {p.daily.streak} of 7</p>
+            <p className="muted" style={{ margin: '4px 0 8px' }}>
+              Login streak: day {p.daily.streak} of 7 · miss a day and your weekly streak saver keeps it going{p.daily.saverUsed ? ' (used this week ✓)' : ''}
+            </p>
             <div className="row" style={{ gap: 6 }}>
               {LOGIN_REWARDS.map((r, i) => (
                 <div
@@ -491,6 +546,7 @@ export function MainMenu({ go }: { go: Go }) {
                 >
                   <small>DAY {i + 1}</small>
                   <b>{r}</b>
+                  {LOGIN_EXTRAS[i] && <small>+ {LOGIN_EXTRAS[i]}</small>}
                 </div>
               ))}
             </div>

@@ -131,6 +131,10 @@ export function openPack(def: PackDef, seed = Date.now() ^ Math.floor(Math.rando
   if (def.guarantee === 'icon') {
     const ic = pickBand(rng, lo, hi, used, { icons: true }) ?? pickBand(rng, 0, 99, used, { icons: true });
     if (ic) best = newCard(ic.id);
+  } else if (def.guarantee === 'xmas') {
+    // Christmas Legends: a legend in a festive special card
+    const ic = pickBand(rng, 0, 99, used, { icons: true });
+    if (ic) best = newCard(ic.id, { special: 'xmas' });
   } else if (def.guarantee === 'promo') {
     best = pickSpecial(rng, lo - 4, hi + 4, used, currentPromo().id);
   } else if (def.special && rng.chance(def.special)) {

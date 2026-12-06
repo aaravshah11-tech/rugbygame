@@ -11,6 +11,8 @@ export interface Badge {
   c2: string;
   shape?: string;
   emblem?: string;
+  /** Update Day: the Locker look friends see (banner, card frame, celebration, kit) */
+  look?: { banner?: string; frame?: string; cel?: string; kit?: string };
 }
 export interface OnlineProfile {
   id: string;

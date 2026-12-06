@@ -1,4 +1,5 @@
 /** The ball: passing, catching, kicking, kick-offs, charge-downs and ball physics. */
+import * as Fun from './fun';
 import type { MatchEngine } from '../engine';
 import { audio } from '../../util/audio';
 import { haptic } from '../../util/haptics';
@@ -184,6 +185,8 @@ export function updatePass(eng: MatchEngine, dt: number) {
   const pressure = eng.nearestOpponent(recv, 2) ? 0.06 : 0;
   let pc = (recv.side === 0 || eng.cfg.live ? 0.985 : 0.96) + (recv.r.handling - 75) / 400 - (f.long ? 0.02 : 0) - pressure * 0.5;
   if (recv.side === 0) pc += eng.userAssist();
+  pc -= Fun.slippery(eng);
+  if (Fun.surePass(eng, recv.side)) pc = 1;
   if (rand.chance(clamp(pc, 0.7, 0.995)) || eng.cfg.drill === 'passing') {
     if (recv.side === 0) eng.stats.passes++;
     eng.giveBall(recv);
@@ -283,7 +286,7 @@ export function kickTo(eng: MatchEngine, p: P, dist: number, aim: number, type: 
   const skill = clamp(1.15 - p.r.kicking / 100, 0.1, 0.8) * errMul;
   const aimErr = exact ? 0 : (rand.next() - 0.5) * 2 * skill * (type === 'grubber' ? 0.09 : 0.11);
   const distErr = exact ? 1 : 1 + (rand.next() - 0.5) * 2 * skill * 0.18;
-  const v = eng.kickVelocity(dist * distErr, aim + aimErr, p.side, type);
+  const v = eng.kickVelocity(dist * distErr * Fun.kickMult(eng, p.side), aim + aimErr, p.side, type);
   const b = eng.ball;
   b.carrier = null;
   b.pass = null;
@@ -460,7 +463,7 @@ export function updateBallPhysics(eng: MatchEngine, dt: number) {
   const py = b.y;
   const pz = b.z;
   if (b.state === 'air') {
-    b.vy -= G * dt;
+    b.vy -= G * dt * Fun.gravMult(eng);
     if (b.wind) {
       const wk = b.goalCheck ? 0.16 : 0.05;
       b.vx += eng.wind.x * wk * dt;
@@ -606,6 +609,7 @@ export function updateBallPhysics(eng: MatchEngine, dt: number) {
       else if (since < 1.2) pc -= 0.06;
     }
     if (eng.cfg.weather === 'rain') pc -= 0.07;
+    if (Fun.surePass(eng, p.side)) pc = 1;
     if (!rand.chance(clamp(pc, 0.55, 0.98))) {
       p.catchCD = 0.6;
       if (rand.chance(0.35) && !eng.cfg.drill) {

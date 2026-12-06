@@ -10,6 +10,9 @@ import { update, useProfile } from '../state/store';
 import { buildMatch, nationTeam } from '../state/teams';
 import { nationOvr, simulateScore } from '../state/tournaments';
 import { finishQuick } from '../state/outcomes';
+import { finishFun, funConfig, type FunOpts } from '../state/funModes';
+import { isXmas } from '../state/xmas';
+import { markTried } from '../state/whatsNew';
 import type { Difficulty, HalfLength, Weather } from '../state/types';
 import { TacticsPanel } from '../ui/tactics';
 import { audio } from '../util/audio';
@@ -55,13 +58,17 @@ export function QuickMatch({ go }: { go: Go }) {
     update((x) => (x.lastQuick = { home, away }));
     setVs(true);
   };
+  const [blitz, setBlitz] = useState(false);
+  const [chaos, setChaos] = useState(false);
+  const [snow, setSnow] = useState(false);
   const kickOff = () => {
-    const base = buildMatch(nationTeam(home), nationTeam(away), true, p);
-    if (tod !== 'auto') base.timeOfDay = tod;
-    if (ground) base.venue = ground;
-    // sevens: 7 a side, two short halves (3 min by default, adjustable)
-    const cfg = sevens ? { ...base, sevens: true, halfMinutes: Math.min(base.halfMinutes, 3) } : base;
-    go({ name: 'match', cfg, back: { name: 'quick' }, onFinish: (r) => finishQuick(cfg, r) });
+    // Update Day: Blitz, Chaos, snow pitch and your Locker kit all go through the fun-mode config
+    const o: FunOpts = { home, away, mode: blitz ? 'blitz' : 'normal', chaos, snow, sevens, venue: ground };
+    const cfg = funConfig(o);
+    if (tod !== 'auto') cfg.timeOfDay = tod;
+    if (blitz) markTried('blitz');
+    if (chaos) markTried('chaos');
+    go({ name: 'match', cfg, back: { name: 'quick' }, onFinish: (r) => finishFun(go, o, cfg, r, { name: 'quick' }) });
   };
 
   const [simMsg, setSimMsg] = useState('');
@@ -140,7 +147,21 @@ export function QuickMatch({ go }: { go: Go }) {
           <div className="scroll" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div>
               <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Format</div>
-              <Seg<'15' | '7'> value={sevens ? '7' : '15'} options={[{ v: '15', label: 'Fifteens' }, { v: '7', label: 'Sevens' }]} onChange={(v) => setSevens(v === '7')} />
+              <Seg<'15' | '7' | 'b'>
+                value={blitz ? 'b' : sevens ? '7' : '15'}
+                options={[{ v: '15', label: 'Fifteens' }, { v: '7', label: 'Sevens' }, { v: 'b', label: 'Blitz 90s' }]}
+                onChange={(v) => (setSevens(v === '7'), setBlitz(v === 'b'))}
+              />
+            </div>
+            <div className="row" style={{ gap: 6 }}>
+              <button className={`btn ${chaos ? 'primary' : 'ghost'} grow`} onClick={() => (audio.click(), setChaos(!chaos))}>
+                🎰 Chaos {chaos ? 'on' : 'off'}
+              </button>
+              {isXmas() && (
+                <button className={`btn ${snow ? 'primary' : 'ghost'} grow`} onClick={() => (audio.click(), setSnow(!snow))}>
+                  ❄️ Snow pitch
+                </button>
+              )}
             </div>
             <div>
               <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Half length{sevens ? ' (sevens: up to 3 min)' : ''}</div>

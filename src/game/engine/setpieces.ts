@@ -1,4 +1,5 @@
 /** Set pieces and breakdowns: kick-off line-ups, rucks, mauls, scrums, lineouts, place kicks and set plays. */
+import * as Fun from './fun';
 import { notePlay } from '../../state/mastery';
 import { remoteGoalKick } from './remote';
 import type { MatchEngine } from '../engine';
@@ -409,6 +410,8 @@ export function updateRuck(eng: MatchEngine, dt: number) {
   const base = { x: r.x - dirOf(r.att) * 2.1, z: r.z };
   const nineReady = nine.state !== 'free' || dist(nine.x, nine.z, base.x, base.z) < 1.8 || r.t > dur + 3.5;
   r.nineWait = r.progress >= 1 && !nineReady;
+  // Rumble / Blitz: the ball is out in under a second
+  if (eng.fun?.arcade && r.t > 0.7) return eng.resolveRuck();
   if (r.progress >= 1 && settled && nineReady) eng.resolveRuck();
 }
 
@@ -632,6 +635,7 @@ export function requestMini(eng: MatchEngine, kind: MiniGameKind, blocking: bool
 
 // ---------------------------------------------------------------- scrum
 export function setupScrum(eng: MatchEngine, x: number, z: number, feed: Side) {
+  if (Fun.tapAndGo(eng, feed, x, z)) return;
   eng.resetStates();
   const mx = clamp(x, -44, 44);
   const mz = clamp(z, -29, 29);
@@ -812,6 +816,7 @@ export function scrumPlay(eng: MatchEngine, play: 'left' | 'right' | 'pick' | 'h
 
 // ---------------------------------------------------------------- lineout
 export function setupLineout(eng: MatchEngine, x: number, touchSign: number, throwSide: Side) {
+  if (Fun.tapAndGo(eng, throwSide, x, touchSign * 20)) return;
   eng.resetStates();
   const lx = clamp(x, -44, 44);
   const s = touchSign || 1;

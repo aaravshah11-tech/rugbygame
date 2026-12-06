@@ -21,6 +21,7 @@ import { clipsSupported, recordClip, shareClip } from '../online/clips';
 import type { CameraMode } from '../state/types';
 import type { LiveMatch } from '../online/live/session';
 import { LiveHud } from '../online/live/LiveHud';
+import { MODIFIERS, modifierInfo, type Modifier } from '../game/engine/fun';
 
 export interface MatchOutcome {
   title: string;
@@ -67,6 +68,8 @@ export function MatchScreen({
   const input = useRef(createInput());
   const profile = useProfile();
   const [hud, setHud] = useState<HudState>(emptyHud);
+  const [shake, setShake] = useState(0);
+  const [slot, setSlot] = useState(!!cfg.chaos);
   const [comms, setComms] = useState<Comm[]>([]);
   const [mini, setMini] = useState<MiniGameRequest | null>(null);
   const [pk, setPk] = useState<PlaceKickRequest | null>(null);
@@ -214,6 +217,10 @@ export function MatchScreen({
           setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 1100);
           break;
         }
+        case 'shake':
+          setShake(1);
+          setTimeout(() => setShake(0), 460);
+          break;
         case 'drillDone':
           if (finished.current) return;
           finished.current = true;
@@ -296,7 +303,7 @@ export function MatchScreen({
   }, [swipeKick, swipeLive]);
 
   return (
-    <div className={`match-root ${profile.settings.leftHanded ? 'left-handed' : ''}`} style={{ ['--btn-scale' as string]: profile.settings.buttonScale ?? 1 }}>
+    <div className={`match-root ${profile.settings.leftHanded ? 'left-handed' : ''} ${shake ? 'shake' : ''} ${cfg.rumble ? 'rumble' : ''}`} style={{ ['--btn-scale' as string]: profile.settings.buttonScale ?? 1 }}>
       <div ref={host} className="match-canvas" />
       <div className="vignette" />
       {loading && (
@@ -315,6 +322,7 @@ export function MatchScreen({
           )}
         </div>
       )}
+      {slot && cfg.chaos && <ChaosSlot mod={cfg.chaos} onDone={() => setSlot(false)} />}
       {intro && !howTo && (
         <div className="intro-card" onPointerDown={() => engine.current?.skipIntro()}>
           {cfg.drill || cfg.challenge ? (
@@ -367,6 +375,7 @@ export function MatchScreen({
           </div>
         )}
         {live && <LiveHud live={live} hud={hud} input={input.current} onExit={onExit} />}
+        {hud.fun && <FunHud f={hud.fun} />}
         <button className="pause-btn" aria-label="Pause" onClick={() => pause(true)}>
           ❚❚
         </button>
@@ -1009,6 +1018,60 @@ function StatsTable({ st, user, cpu, potm = false, sp = null }: { st: import('..
           {st.potm.line && <div className="muted">{st.potm.line}</div>}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Update Day: active power-ups, ON FIRE, the Chaos modifier, golden try */
+function FunHud({ f }: { f: NonNullable<HudState['fun']> }) {
+  const m = modifierInfo(f.mod as Modifier | undefined);
+  return (
+    <div className="fun-hud">
+      {m && (
+        <span className="fun-chip mod">
+          {m.icon} {m.name}
+        </span>
+      )}
+      {f.golden && <span className="fun-chip gold">🏆 GOLDEN TRY</span>}
+      {f.fire && <span className="fun-chip fire">🔥 ON FIRE</span>}
+      {f.oppFire && <span className="fun-chip opp">🔥 THEY'RE ON FIRE</span>}
+      {f.powers.map((p) => (
+        <span key={p} className="fun-chip pw">
+          {p}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Chaos: a slot-machine reveal of this match's modifier before kick-off. */
+function ChaosSlot({ mod, onDone }: { mod: string; onDone: () => void }) {
+  const [i, setI] = useState(0);
+  const [stopped, setStopped] = useState(false);
+  useEffect(() => {
+    let n = 0;
+    const iv = setInterval(() => {
+      n++;
+      setI((x) => x + 1);
+      audio.click();
+      if (n > 16) {
+        clearInterval(iv);
+        setStopped(true);
+        audio.slam(0);
+        setTimeout(onDone, 1500);
+      }
+    }, 90);
+    return () => clearInterval(iv);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const m = stopped ? modifierInfo(mod as Modifier)! : MODIFIERS[i % MODIFIERS.length];
+  return (
+    <div className="chaos-slot" onPointerDown={() => stopped && onDone()}>
+      <small>CHAOS MODIFIER</small>
+      <div className={`chaos-reel ${stopped ? 'stop' : ''}`}>
+        <span className="chaos-icon">{m.icon}</span>
+        <b>{m.name}</b>
+      </div>
+      {stopped && <p>{m.desc}</p>}
     </div>
   );
 }

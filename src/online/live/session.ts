@@ -27,6 +27,11 @@ export interface LiveSetup {
   halfMinutes: number;
   hostRp?: number;
   guestRp?: number;
+  /** Update Day: Blitz, a Chaos modifier, each player's Locker kit */
+  blitz?: boolean;
+  chaos?: string;
+  hostKit?: import('../../data/nations').Kit;
+  guestKit?: import('../../data/nations').Kit;
 }
 
 /** Same match on both phones: the host is "user", the guest is "cpu" (and the other way round on the guest's phone). */
@@ -34,7 +39,10 @@ export function liveConfig(s: LiveSetup, role: 'host' | 'guest'): MatchConfig {
   const host = nationTeam(s.hostTeam);
   const guest = nationTeam(s.guestTeam);
   const p = getProfile();
+  if (s.hostKit) host.kit = s.hostKit;
+  if (s.guestKit) guest.kit = s.guestKit;
   const base = role === 'host' ? buildMatch(host, guest, true, p) : buildMatch(guest, host, false, p);
+  const fun = { ...(s.blitz ? { blitz: true, sevens: true, halfMinutes: 0.75, rules: 'arcade' as const } : {}), ...(s.chaos ? { chaos: s.chaos } : {}) };
   return {
     ...base,
     halfMinutes: s.halfMinutes,
@@ -46,6 +54,7 @@ export function liveConfig(s: LiveSetup, role: 'host' | 'guest'): MatchConfig {
     autoSwitch: true,
     challenge: undefined,
     drill: undefined,
+    ...fun,
   } as MatchConfig;
 }
 
@@ -148,6 +157,7 @@ export class LiveMatch {
           link.sendFast({ k: 'hud', h: eng.hudForRemote() });
           break;
         case 'commentary':
+        case 'shake':
         case 'pop':
         case 'tmo':
         case 'replay':

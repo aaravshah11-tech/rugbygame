@@ -33,7 +33,7 @@ export function buildStadium(scene: THREE.Scene, renderer: THREE.WebGLRenderer, 
   const snow = ctx.weather === 'snow' ? buildSnow(group, ctx.quality) : null;
   // posts padded in the home side's colours; the pitch mown the ground's own way
   void postPads;
-  buildPitch(group, renderer, pitchPx, [ctx.home.primary, ctx.home.primary], { mow: spec.pitch.mow, inGoal: spec.pitch.inGoal, artificial: spec.pitch.artificial, wet: ctx.weather === 'rain' ? 1 : 0 }, ctx.home.secondary, ctx.sponsors ? (c) => padTextureWithLogo(c, ctx.home.secondary, ctx.sponsors!.posts) : undefined);
+  buildPitch(group, renderer, pitchPx, [ctx.home.primary, ctx.home.primary], { mow: spec.pitch.mow, inGoal: spec.pitch.inGoal, artificial: spec.pitch.artificial, wet: ctx.weather === 'rain' ? 1 : 0, snow: ctx.snowPitch }, ctx.home.secondary, ctx.sponsors ? (c) => padTextureWithLogo(c, ctx.home.secondary, ctx.sponsors!.posts) : undefined);
 
   const right = new THREE.Vector3();
   let screensRef: { ident: (s: import('../../data/sponsors').Sponsor, c: string, t: number) => void } | null = null;

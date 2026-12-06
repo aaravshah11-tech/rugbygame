@@ -1,4 +1,5 @@
 /** Player input: buttons, swipes, aiming kicks, switching player. */
+import * as Fun from './fun';
 import type { MatchEngine } from '../engine';
 import * as THREE from 'three';
 import { audio } from '../../util/audio';
@@ -24,7 +25,7 @@ export function handleAction(eng: MatchEngine, a: InputAction) {
   switch (a.type) {
     case 'pass':
       if (eng.offload) eng.tryOffload(a.dir);
-      else if (userHasBall && live) eng.doPass(c!, a.long, a.dir);
+      else if (userHasBall && live && !Fun.rumblePass(eng, c!, a.long, (Fun.mirrored(eng) ? -a.dir : a.dir) as -1 | 0 | 1)) eng.doPass(c!, a.long, (Fun.mirrored(eng) ? -a.dir : a.dir) as -1 | 0 | 1);
       break;
     case 'ruckContest': {
       const r = eng.ruck;
@@ -125,6 +126,7 @@ export function handleAction(eng: MatchEngine, a: InputAction) {
       if (userHasBall && live && eng.canDropGoal()) eng.dropGoal(c!);
       break;
     case 'sidestep':
+      if (c && userHasBall && c.sidestepT <= 0 && c.sidestepCD <= 0 && Fun.spinMove(eng, c)) break;
       if (c && userHasBall && c.sidestepT <= 0 && c.sidestepCD <= 0) {
         c.sidestepT = 0.35;
         c.sidestepCD = 1.5;

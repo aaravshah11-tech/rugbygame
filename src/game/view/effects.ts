@@ -133,6 +133,19 @@ export class Particles {
     }
   }
 
+  /** a soft puff: snow kicked up, a flame trail, breath mist (rise > 0 floats up) */
+  puff(x: number, y: number, z: number, r: number, g: number, b: number, n: number, speed: number, size: number, rise = 0) {
+    const count = Math.max(1, Math.round(n * this.scale));
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.3 + Math.random() * 0.7);
+      this.add({
+        x, y, z, vx: Math.cos(a) * s, vy: rise + Math.random() * speed * 0.5, vz: Math.sin(a) * s,
+        life: 0, max: 0.5 + Math.random() * 0.5, size: size * (0.6 + Math.random() * 0.8), r, g, b, kind: 0,
+      });
+    }
+  }
+
   private add(p: Particle) {
     if (this.ps.length >= this.cap) this.ps.shift();
     this.ps.push(p);

@@ -15,6 +15,11 @@ import { PostMatch } from '../world/PostMatch';
 import { nationOvr } from '../../state/tournaments';
 import type { Badge } from '../api';
 import { createElement } from 'react';
+import type { Kit } from '../../data/nations';
+import { equippedKit } from '../../state/locker';
+import { nationTeam } from '../../state/teams';
+import { randomModifier } from '../../game/engine/fun';
+import { addLadderPoints } from '../ladder';
 
 // ---------------------------------------------------------------- rooms (server)
 async function createRoom(): Promise<string> {
@@ -32,7 +37,7 @@ async function inviteLive(to: string, code: string) {
   if (error) throw new Error(errText(error));
 }
 
-type Pick = { team: string; ready: boolean };
+type Pick = { team: string; ready: boolean; kit?: Kit };
 // the room survives the hop into the match screen
 let current: { link: LiveLink; host: string } | null = null;
 
@@ -47,7 +52,7 @@ export function LiveTab({ go, autoInvite }: { go: Go; autoInvite?: string }) {
   const [vs, setVs] = useState<{ s: LiveSetup; role: 'host' | 'guest' } | null>(null);
   const [mine, setMine] = useState<Pick>({ team: getProfile().lastQuick?.home ?? 'NZL', ready: false });
   const [theirs, setTheirs] = useState<Pick | null>(null);
-  const [opts, setOpts] = useState({ sevens: true, halfMinutes: 3 });
+  const [opts, setOpts] = useState({ sevens: true, halfMinutes: 3, blitz: false, chaos: false });
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [, tick] = useState(0);
@@ -64,7 +69,7 @@ export function LiveTab({ go, autoInvite }: { go: Go; autoInvite?: string }) {
     l.onChange = () => tick((x) => x + 1);
     l.onMsg = (m) => {
       if (m.k === 'pick') {
-        setTheirs({ team: m.team as string, ready: !!m.ready });
+        setTheirs({ team: m.team as string, ready: !!m.ready, kit: m.kit as Kit | undefined });
         setPeer({ id: m.id as string, name: m.name as string, rp: Number(m.rp ?? 0), badge: m.badge as Badge | undefined });
       } else if (m.k === 'opts') setOpts(m.o as typeof opts);
       else if (m.k === 'start') startMatch(m.s as LiveSetup, l);
@@ -101,6 +106,7 @@ export function LiveTab({ go, autoInvite }: { go: Go; autoInvite?: string }) {
         const won = r.userScore > r.cpuScore;
         const draw = r.userScore === r.cpuScore;
         const rp = addRp(won ? 40 : draw ? 15 : -20, `Live v ${opp}`);
+        addLadderPoints(won ? 40 : draw ? 15 : 5, 'Live');
         noteH2h(oppId, r.userScore, r.cpuScore);
         return {
           title: won ? `You beat ${opp}!` : draw ? `Draw with ${opp}` : `${opp} won`,
@@ -116,14 +122,14 @@ export function LiveTab({ go, autoInvite }: { go: Go; autoInvite?: string }) {
   // tell the other phone what we've picked whenever it changes (and when they arrive)
   useEffect(() => {
     if (!room || !link) return;
-    link.send({ k: 'pick', id: me.id, name: me.username, rp: getRank().rp, badge: me.badge, ...mine });
+    link.send({ k: 'pick', id: me.id, name: me.username, rp: getRank().rp, badge: me.badge, kit: equippedKit(nationTeam(mine.team).kit), ...mine });
     if (room.role === 'host') link.send({ k: 'opts', o: opts });
   }, [room, mine, opts, link?.peerHere]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // host: both ready, go
   useEffect(() => {
     if (!room || room.role !== 'host' || !link || !peer || !theirs?.ready || !mine.ready) return;
-    const s: LiveSetup = { code: room.code, hostId: me.id, guestId: peer.id, hostName: me.username, guestName: peer.name, hostTeam: mine.team, guestTeam: theirs.team, seed: Math.floor(Math.random() * 2 ** 31), sevens: opts.sevens, halfMinutes: opts.halfMinutes, hostRp: getRank().rp, guestRp: peer.rp };
+    const s: LiveSetup = { code: room.code, hostId: me.id, guestId: peer.id, hostName: me.username, guestName: peer.name, hostTeam: mine.team, guestTeam: theirs.team, seed: Math.floor(Math.random() * 2 ** 31), sevens: opts.sevens, halfMinutes: opts.halfMinutes, hostRp: getRank().rp, guestRp: peer.rp, blitz: opts.blitz, chaos: opts.chaos ? randomModifier() : undefined, hostKit: equippedKit(nationTeam(mine.team).kit), guestKit: theirs.kit };
     link.send({ k: 'start', s });
     // give the guest a moment to get the message before both screens switch
     setTimeout(() => startMatch(s, link), 300);
@@ -282,7 +288,13 @@ export function LiveTab({ go, autoInvite }: { go: Go; autoInvite?: string }) {
         </div>
         {room.role === 'host' && (
           <div className="ut-row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-            <button className={`ut-btn small ${opts.sevens ? 'primary' : ''}`} onClick={() => setOpts({ sevens: true, halfMinutes: Math.min(opts.halfMinutes, 3) })}>
+            <button className={`ut-btn small ${opts.blitz ? 'primary' : ''}`} onClick={() => setOpts({ ...opts, blitz: !opts.blitz })}>
+              ⚡ Blitz 90s
+            </button>
+            <button className={`ut-btn small ${opts.chaos ? 'primary' : ''}`} onClick={() => setOpts({ ...opts, chaos: !opts.chaos })}>
+              🎰 Chaos
+            </button>
+            <button className={`ut-btn small ${opts.sevens ? 'primary' : ''}`} onClick={() => setOpts({ ...opts, sevens: true, halfMinutes: Math.min(opts.halfMinutes, 3) })}>
               Sevens
             </button>
             <button className={`ut-btn small ${!opts.sevens ? 'primary' : ''}`} onClick={() => setOpts({ ...opts, sevens: false })}>
@@ -295,7 +307,7 @@ export function LiveTab({ go, autoInvite }: { go: Go; autoInvite?: string }) {
             ))}
           </div>
         )}
-        {room.role === 'guest' && <div className="ut-muted" style={{ marginTop: 6 }}>{opts.sevens ? 'Sevens' : 'Fifteens'} · {opts.halfMinutes} min halves (the host picks)</div>}
+        {room.role === 'guest' && <div className="ut-muted" style={{ marginTop: 6 }}>{opts.blitz ? 'Blitz 90s' : `${opts.sevens ? 'Sevens' : 'Fifteens'} · ${opts.halfMinutes} min halves`}{opts.chaos ? ' · Chaos' : ''} (the host picks)</div>}
       </div>
       <div className="on-grid2" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <div className="ut-panel">

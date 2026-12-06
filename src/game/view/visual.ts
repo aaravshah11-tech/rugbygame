@@ -14,6 +14,8 @@ export interface Visual {
   setShadow(cast: boolean): void;
   handPosition(out: THREE.Vector3): THREE.Vector3;
   headPosition(out: THREE.Vector3): THREE.Vector3;
+  /** Big Head mode (rigged players only) */
+  setHeadScale?(k: number): void;
 }
 
 const lookCache = new Map<string, ReturnType<typeof makeTeamLook>>();

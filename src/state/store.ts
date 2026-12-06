@@ -17,7 +17,9 @@ export const STAFF: StaffMember[] = [
   { id: 'fitness', name: 'Fitness Coach', role: 'Conditioning', desc: '+3 Pace for the whole squad', boost: { pace: 3 }, cost: 1800 },
 ];
 
-export const LOGIN_REWARDS = [100, 150, 200, 300, 400, 500, 1000];
+/** coins each day; day 5 adds a Silver pack, day 6 a Gold pack, day 7 a rare cosmetic */
+export const LOGIN_REWARDS = [250, 400, 600, 800, 1000, 1500, 2500];
+export const LOGIN_EXTRAS = ['', '', '', '', 'Silver pack', 'Gold pack', 'Rare cosmetic'];
 
 const CHALLENGE_POOL: { kind: ChallengeKind; label: (n: number) => string; target: number; reward: number }[] = [
   { kind: 'win', label: () => 'Win a match', target: 1, reward: 400 },
@@ -28,13 +30,19 @@ const CHALLENGE_POOL: { kind: ChallengeKind; label: (n: number) => string; targe
   { kind: 'passes', label: (n) => `Complete ${n} passes`, target: 25, reward: 250 },
   { kind: 'matches', label: (n) => `Play ${n} matches`, target: 2, reward: 300 },
 ];
+/** Update Day missions: one of these is in every day's set */
+const FUN_POOL: typeof CHALLENGE_POOL = [
+  { kind: 'rumbleTry', label: () => 'Score a try in Rugby Rumble', target: 1, reward: 500 },
+  { kind: 'blitzWin', label: () => 'Win a Blitz match', target: 1, reward: 500 },
+  { kind: 'megaHits', label: (n) => `Land ${n} MEGA HITs in Rumble`, target: 3, reward: 600 },
+];
 
 function makeChallenges(date: string): Challenge[] {
   const rng = makeRng(Number(date.replace(/-/g, '')));
   const pool = [...CHALLENGE_POOL];
   const out: Challenge[] = [];
   for (let i = 0; i < 3; i++) {
-    const c = pool.splice(rng.int(0, pool.length - 1), 1)[0];
+    const c = i === 0 ? FUN_POOL[rng.int(0, FUN_POOL.length - 1)] : pool.splice(rng.int(0, pool.length - 1), 1)[0];
     out.push({ id: uid(), kind: c.kind, label: c.label(c.target), target: c.target, progress: 0, reward: c.reward, claimed: false });
   }
   return out;
@@ -213,6 +221,7 @@ export function useProfile(): Profile {
 
 export function applySettings() {
   audio.setVolumes(profile.settings.music, profile.settings.sfx);
+  audio.festive = !!profile.settings.festiveMusic;
   setHapticsEnabled(profile.settings.haptics);
   // the stylesheet reads these: data-motion="reduce" cuts big animations, data-gfx="low" the blur and glow
   const root = document.documentElement;
@@ -235,7 +244,16 @@ export function runDailyCheck() {
     }
     if (p.daily.lastLogin !== d) {
       const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-      p.daily.streak = p.daily.lastLogin === yesterday ? (p.daily.streak % 7) + 1 : 1;
+      const twoAgo = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+      // one free streak saver a week covers a single missed day
+      const wk = weekOf(new Date());
+      const canSave = p.daily.saverWeek !== wk;
+      if (p.daily.lastLogin === yesterday) p.daily.streak = (p.daily.streak % 7) + 1;
+      else if (p.daily.lastLogin === twoAgo && canSave && p.daily.streak > 0) {
+        p.daily.saverWeek = wk;
+        p.daily.saverUsed = true;
+        p.daily.streak = (p.daily.streak % 7) + 1;
+      } else p.daily.streak = 1;
       p.daily.lastLogin = d;
       p.daily.pendingReward = LOGIN_REWARDS[p.daily.streak - 1];
     }
@@ -243,11 +261,26 @@ export function runDailyCheck() {
 }
 
 export function claimLoginReward() {
+  const day = profile.daily.streak;
   update((p) => {
     p.coins += p.daily.pendingReward;
     p.daily.pendingReward = 0;
+    p.daily.saverUsed = false;
+  });
+  // packs and a rare cosmetic at the end of the week
+  if (day === 5 || day === 6) void import('../ut/store').then((m) => m.updateUT((s) => void (s.started ? s.packs.push(day === 5 ? 'silver' : 'gold') : 0)));
+  if (day === 7) void import('./locker').then((m) => {
+    if (!m.grant('wrist-tricolour')) {
+      const pool = m.ITEMS.filter((i) => ['Rare', 'Epic'].includes(i.rarity) && !m.owns(i.id) && !i.src.startsWith('advent') && i.src !== 'ladder');
+      if (pool.length) m.grant(pool[Math.floor(Math.random() * pool.length)].id);
+    }
   });
   audio.coin();
+}
+function weekOf(d: Date) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  return `${t.getUTCFullYear()}-W${Math.ceil(((+t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)}`;
 }
 
 export function claimChallenge(id: string) {
@@ -278,6 +311,7 @@ export function recordMatch(r: MatchResult): number {
   const coins = Math.round(((won ? 400 : drawn ? 200 : 100) + r.user.tries * 50 + r.user.tackles * 5) * DIFF_MULT[r.difficulty]);
   update((p) => {
     p.coins += coins;
+    p.daily.lastMatch = today();
     p.stats.matches++;
     if (won) p.stats.wins++;
     else if (drawn) p.stats.draws++;
@@ -296,6 +330,9 @@ export function recordMatch(r: MatchResult): number {
         conversions: r.user.conversions,
         passes: r.user.passes,
         matches: 1,
+        rumbleTry: 0,
+        blitzWin: 0,
+        megaHits: 0,
       };
       c.progress = Math.min(c.target, c.progress + add[c.kind]);
     }

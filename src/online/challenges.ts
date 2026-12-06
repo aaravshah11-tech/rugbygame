@@ -20,7 +20,7 @@ export type ChallengeKind = Challenge['kind'];
 export interface ChallengeSpec {
   kind: ChallengeKind;
   seed: number;
-  config: { level?: string; spots?: [number, number][]; wind?: number; moment?: string; difficulty?: string; drill?: Drill; label?: string; minutes?: number };
+  config: { level?: string; spots?: [number, number][]; wind?: number; moment?: string; difficulty?: string; drill?: Drill; label?: string; minutes?: number; blitz?: boolean };
 }
 
 export const newSeed = () => (Math.random() * 2 ** 31) >>> 0;
@@ -28,7 +28,7 @@ export const newSeed = () => (Math.random() * 2 ** 31) >>> 0;
 export function challengeLabel(c: Pick<ChallengeSpec, 'kind' | 'config'>): string {
   if (c.kind === 'kick') return `Kicking: ${c.config.level ?? 'challenge'}`;
   if (c.kind === 'moment') return `Moment: ${MOMENTS.find((m) => m.id === c.config.moment)?.name ?? 'scenario'}`;
-  if (c.kind === 'sevens') return 'Sevens: winning margin';
+  if (c.kind === 'sevens') return c.config.blitz ? 'Blitz 90s: winning margin' : 'Sevens: winning margin';
   return `Drill: ${c.config.drill ?? 'skills'}`;
 }
 /** what the score means, for the results screen */
@@ -61,6 +61,7 @@ export function challengeConfig(spec: ChallengeSpec): MatchConfig {
   }
   // sevens: same teams, same seed; score = winning margin (+100 so losses still rank)
   const base = buildMatch(nationTeam('FIJ'), nationTeam('NZL'), true, p);
+  if (spec.config.blitz) return { ...base, seed: spec.seed, sevens: true, blitz: true, halfMinutes: 0.75, rules: 'arcade', difficulty: 'medium', timeOfDay: 'night' };
   return { ...base, seed: spec.seed, sevens: true, halfMinutes: spec.config.minutes ?? 3, difficulty: 'medium', timeOfDay: 'night' };
 }
 

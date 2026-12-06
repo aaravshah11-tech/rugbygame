@@ -1,4 +1,5 @@
 /** Team AI: attacking shape, defensive line, the CPU ball carrier, and moving every player. */
+import * as Fun from './fun';
 import type { MatchEngine } from '../engine';
 import { clamp, rand } from '../../util/rng';
 import { CFG } from '../gameConfig';
@@ -28,7 +29,7 @@ export function maxSpeed(eng: MatchEngine, p: P) {
   // Tired legs: below half stamina players lose some pace.
   s *= R.tiredFloor + (1 - R.tiredFloor) * Math.min(1, p.stamina * 2);
   if ((p === eng.controlled && p.side === 0) || (eng.remote && p === eng.remote.p)) s *= R.userMult;
-  return s;
+  return s * Fun.speedMult(eng, p);
 }
 
 export function movePlayers(eng: MatchEngine, dt: number) {
@@ -102,7 +103,7 @@ export function movePlayers(eng: MatchEngine, dt: number) {
       const sprinting = (inp.sprint || inp.sprintHold) && p.stamina > 0.05;
       const spd = max * (sprinting ? CFG.run.sprintMult : 1) * Math.min(1, joy * 1.15);
       if (joy > 0.05) {
-        const mx = inp.moveX / Math.max(joy, 1);
+        const mx = (Fun.mirrored(eng) ? -inp.moveX : inp.moveX) / Math.max(joy, 1);
         const my = inp.moveY / Math.max(joy, 1);
         const wx = rx * mx + fx * my;
         const wz = rz * mx + fz * my;
@@ -139,7 +140,7 @@ export function movePlayers(eng: MatchEngine, dt: number) {
     if (p.state === 'bound') acc = 4;
     else {
       const slowing = want < cur - 0.2;
-      acc = slowing ? 9.5 : 7.5 * accStat;
+      acc = (slowing ? 9.5 : 7.5 * accStat) * Fun.accMult(eng);
       if (cur > 2.5 && want > 0.5) {
         const cos = (p.vx * dvx + p.vz * dvz) / (cur * want);
         const turn = Math.acos(clamp(cos, -1, 1)); // 0 .. PI

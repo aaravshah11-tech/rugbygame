@@ -8,6 +8,8 @@ import { audio } from '../util/audio';
 import { clamp, rand } from '../util/rng';
 import { dirOf, dist, hashCode, indicatorColor } from './engine/shared';
 import * as Remote from './engine/remote';
+import * as Fun from './engine/fun';
+import * as Xmas from './engine/xmas';
 import type { Ball, KickType, P, Phase, ReplayFrame, Side } from './engine/shared';
 import { CFG } from './gameConfig';
 import { createBall } from './model';
@@ -219,6 +221,10 @@ export class MatchEngine {
   lastTryClip: ReplayFrame[] | null = null;
   /** called right after each frame is rendered (clip recording) */
   afterRender: (() => void) | null = null;
+  /** Update Day: Rugby Rumble / Blitz / Chaos */
+  fun!: Fun.FunState;
+  /** Christmas challenges */
+  xmas: { snowmen: { g: THREE.Group; z0: number; speed: number; alive: boolean }[]; presents: { m: THREE.Mesh; x: number; z: number }[]; t: number; total: number } | null = null;
   /** live 1v1 host: the guest controls side 1 */
   remote: import('./engine/remote').RemoteState | null = null;
   /** live 1v1 host: the frame just drawn (sent to the guest) */
@@ -272,6 +278,8 @@ export class MatchEngine {
     this.sponsors = cfg.realSponsors !== false ? pickMatchSponsors(cfg.competition ?? 'quick', homeId, awayId) : null;
     const time = cfg.timeOfDay ?? 'night';
     // light snow, sometimes, for a dry winter fixture at a temperate ground (looks only)
+    // Update Day: arcade state (Tiny Pitch shrinks the field before anything is built)
+    this.fun = Fun.initFun(this);
     const devWx = import.meta.env.DEV ? new URLSearchParams(location.search).get('wx') : null;
     const snow = devWx === 'snow' || (!devWx && !cfg.drill && cfg.weather === 'dry' && (spec.climate ?? 'temperate') === 'temperate' && spec.layout !== 'fields' && Math.random() < 0.08);
     const t0 = performance.now();
@@ -279,12 +287,13 @@ export class MatchEngine {
       this.scene,
       this.renderer,
       spec,
-      { quality: this.quality, home, away, time, weather: snow ? 'snow' : cfg.weather, importance: cfg.importance ?? 0.75, homeName: cfg.userIsHome ? cfg.user.short : cfg.cpu.short, awayName: cfg.userIsHome ? cfg.cpu.short : cfg.user.short, sponsors: this.sponsors },
+      { quality: this.quality, home, away, time, weather: snow || cfg.snow ? 'snow' : cfg.weather, snowPitch: cfg.snow, importance: cfg.importance ?? 0.75, homeName: cfg.userIsHome ? cfg.user.short : cfg.cpu.short, awayName: cfg.userIsHome ? cfg.cpu.short : cfg.user.short, sponsors: this.sponsors },
       this.quality.pitchPxPerMetre,
       [cfg.user.kit.primary, cfg.cpu.kit.primary],
     );
     this.stadiumBuildMs = performance.now() - t0;
     this.buildTeams(asset);
+    Fun.setupFunScene(this);
     if (cfg.sevens) {
       for (const t of this.teams) t.forEach((p, i) => {
         if (SEVENS_ACTIVE.includes(i)) return;
@@ -469,13 +478,15 @@ export class MatchEngine {
         const boost: Partial<Ratings> = { ...(team.boost ?? {}) };
         if (side === 1) for (const k of ['pace', 'strength', 'passing', 'kicking', 'tackling', 'handling'] as const) boost[k] = (boost[k] ?? 0) + diffMod;
         const r = effectiveRatings(pl, boost);
+        // Chaos: All Props
+        if (this.cfg.chaos === 'allprops') Object.assign(r, { pace: Math.min(r.pace, 52), strength: Math.max(r.strength, 92), handling: Math.max(30, r.handling - 12) });
         const skin = Math.abs(hashCode(pl.id)) % 5;
         const h = Math.abs(hashCode(pl.id + 'h'));
         // Some forwards wear scrum caps (hooker, locks, flankers more often than not).
-        const scrumCap = [2, 4, 5, 6, 7].includes(i + 1) && h % 3 !== 0;
+        const scrumCap = (!!team.kit.caps && team.kit.caps !== 'none') || ([2, 4, 5, 6, 7].includes(i + 1) && h % 3 !== 0 && team.kit.caps !== 'none');
         const d = this.sponsors ? ((side === 0) === this.cfg.userIsHome ? this.sponsors.home : this.sponsors.away) : null;
         const logos = d ? { front: d.shirt, kit: d.kit, sleeve: d.sleeve, back: d.back, detail: this.quality.level } : undefined;
-        const av: Visual = asset && kit ? new Avatar(asset, kit, { num: i + 1, forward: i < 8, skin, hair: h % 6, scrumCap, size: pl.size, logos }) : new LegacyVisual(team.kit, skin, i < 8);
+        const av: Visual = asset && kit ? new Avatar(asset, kit, { num: i + 1, forward: i < 8, skin, hair: h % 6, scrumCap, size: this.cfg.chaos === 'allprops' ? 1.16 : pl.size, logos }) : new LegacyVisual(team.kit, skin, i < 8);
         av.root.rotation.order = 'YXZ'; // heading first, then the body lean in the player's own frame
         this.scene.add(av.root);
         const p: P = {
@@ -594,6 +605,7 @@ export class MatchEngine {
   }
 
   dispose() {
+    Fun.disposeFun(this);
     cancelAnimationFrame(this.raf);
     this.resizeObs.disconnect();
     audio.stopCrowd();
@@ -750,6 +762,8 @@ export class MatchEngine {
       this.gameSec += dt * this.clockScale * (2400 / (this.cfg.halfMinutes * 60));
     }
     this.handleActions();
+    Fun.funTick(this, dt);
+    Xmas.xmasTick(this, dt);
     if (this.remote) {
       Remote.remoteControl(this);
       Remote.remoteActions(this);
@@ -811,10 +825,17 @@ export class MatchEngine {
     const totalMin = Math.floor((this.half - 1) * halfLen + shown / 60);
     const secs = Math.floor(shown % 60);
     const c = this.controlled;
+    // Blitz: a 90-second countdown (then GOLDEN TRY)
+    let clock = `${String(totalMin).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    if (this.fun?.blitz) {
+      const left = Math.max(0, Math.ceil((2 - this.half) * 45 + (1 - Math.min(this.gameSec, 2400) / 2400) * 45));
+      clock = this.fun.goldenOT ? 'GOLDEN' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    }
     return {
+      fun: Fun.funHud(this, 0),
       userScore: this.score[0],
       cpuScore: this.score[1],
-      clock: `${String(totalMin).padStart(2, '0')}:${String(secs).padStart(2, '0')}`,
+      clock,
       half: this.half,
       attacking: this.possession() === 0,
       canAct: this.phase === 'play' || this.phase === 'kickoff' || this.phase === 'ruck' || this.phase === 'maul',
@@ -858,6 +879,7 @@ export class MatchEngine {
     const hasBall = !!(c && this.ball.carrier === c && this.phase === 'play');
     return {
       ...h,
+      fun: Fun.funHud(this, 1),
       userScore: this.score[1],
       cpuScore: this.score[0],
       attacking: this.possession() === 1,

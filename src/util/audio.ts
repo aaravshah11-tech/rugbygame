@@ -510,11 +510,15 @@ class AudioEngine {
   }
 
   // ---------- menu music: a simple driving synth loop ----------
+  /** Christmas: jingle-bell menu music */
+  festive = false;
   startMusic() {
     if (!this.ctx || this.musicTimer !== null) return;
-    const bass = [45, 45, 52, 45, 48, 48, 43, 47];
-    const lead = [69, 72, 76, 74, 72, 76, 79, 76, 69, 72, 76, 74, 71, 74, 79, 74];
-    const stepDur = 0.2;
+    const xmas = this.festive;
+    // Jingle Bells (public domain) as a chiptune when festive music is on
+    const bass = xmas ? [48, 48, 43, 43, 45, 45, 41, 43] : [45, 45, 52, 45, 48, 48, 43, 47];
+    const lead = xmas ? [76, 76, 76, 0, 76, 76, 76, 0, 76, 79, 72, 74, 76, 0, 0, 0] : [69, 72, 76, 74, 72, 76, 79, 76, 69, 72, 76, 74, 71, 74, 79, 74];
+    const stepDur = xmas ? 0.17 : 0.2;
     let nextTime = this.ctx.currentTime + 0.05;
     const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
     const tick = () => {
@@ -522,7 +526,9 @@ class AudioEngine {
       while (nextTime < ctx.currentTime + 0.4) {
         const s = this.musicStep++;
         if (s % 2 === 0) this.note(midi(bass[(s / 2) % bass.length | 0]), nextTime, stepDur * 1.8, 'sawtooth', 0.12, 600);
-        if (s % 4 !== 3) this.note(midi(lead[s % lead.length]), nextTime, stepDur * 0.8, 'square', 0.035, 2400);
+        const ln = lead[s % lead.length];
+        if (ln && (xmas || s % 4 !== 3)) this.note(midi(ln), nextTime, stepDur * 0.8, xmas ? 'triangle' : 'square', xmas ? 0.06 : 0.035, 2400);
+        if (xmas && s % 2 === 1) this.noiseHit(nextTime, 0.03, 0.05, 7000);
         if (s % 4 === 0) this.drum(nextTime);
         nextTime += stepDur;
       }

@@ -1274,3 +1274,12 @@
 .ow-ring-wrap {
   margin-top: 22px;
 }
+.ow-ladder-row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; border-radius: 10px; }
+.ow-ladder-row + .ow-ladder-row { border-top: 1px solid var(--ow-edge); }
+.ow-ladder-row.me { background: rgba(var(--ow-a-rgb), 0.14); }
+.ow-me-tag.banner, .ow-friend b.banner { padding: 2px 8px; border-radius: 6px; }
+.on-pcard.fr-gold { box-shadow: inset 0 0 0 2px #e2bd62; }
+.on-pcard.fr-silver { box-shadow: inset 0 0 0 2px #d5dbe7; }
+.on-pcard.fr-champion { box-shadow: inset 0 0 0 2px #d9b45c, 0 0 18px rgba(217, 180, 92, 0.45); }
+.on-pcard.fr-festive { box-shadow: inset 0 0 0 3px #c8102e; }
+.holo-banner { position: absolute; inset: 0 0 auto 0; height: 34%; opacity: 0.55; pointer-events: none; }

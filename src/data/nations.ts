@@ -12,6 +12,9 @@ export interface Kit {
   fourth?: string;
   /** collar / cuffs colour if different from secondary */
   collar?: string;
+  /** Locker cosmetics: boot colour, scrum caps for the whole team (and their colour) */
+  boots?: string;
+  caps?: string;
 }
 
 export interface Nation {

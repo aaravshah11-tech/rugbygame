@@ -1,3 +1,5 @@
+import { packDrop } from '../../state/locker';
+import { isXmas } from '../../state/xmas';
 import { useState } from 'react';
 import { audio } from '../../util/audio';
 import { BGS_PULL, PACKS, WALKOUT, type PackDef } from '../config';
@@ -54,6 +56,8 @@ export function Store({ nav }: { nav: UTNav }) {
 
   const open = (ids: string[]) => {
     const results = ids.map((id) => openPack(packDef(id)));
+    // Update Day: an 8% chance per pack of a Locker cosmetic
+    ids.forEach(() => packDrop());
     bump('packs', ids.length);
     const walkouts = results.filter((r) => r.walkout).length;
     if (walkouts) bump('walkouts', walkouts);
@@ -105,7 +109,7 @@ export function Store({ nav }: { nav: UTNav }) {
           Packs <small>coins only · odds on every pack's ⓘ</small>
         </h2>
         <div className="ut-packs">
-          {PACKS.filter((p) => p.inStore).map((d) => (
+          {PACKS.filter((p) => p.inStore && (!p.season || isXmas())).map((d) => (
             <div key={d.id} className="ut-pack">
               <button className="info" aria-label={`${d.name} odds`} onClick={() => setInfo(d)}>
                 i

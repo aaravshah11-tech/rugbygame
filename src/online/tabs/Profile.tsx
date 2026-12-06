@@ -48,7 +48,7 @@ export function ProfileTab({ id, onBack, go }: { id: string; onBack?: () => void
         </button>
       )}
       <div
-        className="on-pcard holo"
+        className={`on-pcard holo fr-${p.badge?.look?.frame || 'none'}`}
         style={{ ['--pc1' as string]: p.badge?.c1 ?? '#0e1b45' }}
         onPointerMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
@@ -56,6 +56,7 @@ export function ProfileTab({ id, onBack, go }: { id: string; onBack?: () => void
           e.currentTarget.style.setProperty('--hy', `${((e.clientY - r.top) / r.height) * 100}%`);
         }}
       >
+        {p.badge?.look?.banner && <i className="holo-banner" style={{ background: p.badge.look.banner }} aria-hidden />}
         <i className="holo-sheen" aria-hidden />
         <div style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
           <MiniBadge p={p} size={92} />

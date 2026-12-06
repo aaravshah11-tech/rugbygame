@@ -104,6 +104,16 @@ export function render(eng: MatchEngine, dt: number) {
       p.leanX = (p.leanX ?? 0) + (bank - (p.leanX ?? 0)) * Math.min(1, dt * 6);
       p.av.root.rotation.z = -p.leanZ;
       p.av.root.rotation.x = p.leanX;
+      // Update Day: backflips, airborne spins after a MEGA HIT, spin moves
+      if (p.flipT) {
+        p.av.root.rotation.x = (1 - p.flipT) * Math.PI * 2;
+        p.av.root.position.y = Math.sin((1 - p.flipT) * Math.PI) * 1.4;
+      }
+      if (p.flyVy !== undefined) {
+        p.spinAng = (p.spinAng ?? 0) + (p.spin ?? 0) * dt;
+        p.av.root.rotation.z = p.spinAng;
+      } else p.spinAng = 0;
+      if (p.spinT) p.av.root.rotation.y = -heading - (1 - p.spinT / 0.6) * Math.PI * 2;
     }
     p.av.setBase(base, ts);
     if (trig) p.av.trigger(trig, trig === 'getup' ? 1.8 : trig === 'fall' ? 1.3 : 1);

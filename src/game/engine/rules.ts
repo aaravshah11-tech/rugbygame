@@ -1,4 +1,5 @@
 /** Laws and scoring: referee, penalties and advantage, tries, goals, stoppages and the clock. */
+import * as Fun from './fun';
 import type { MatchEngine } from '../engine';
 import { audio } from '../../util/audio';
 import { haptic } from '../../util/haptics';
@@ -10,6 +11,7 @@ import { dirOf, dist, other } from './shared';
 import type { P, Side } from './shared';
 
 export function timeUp(eng: MatchEngine) {
+  if (eng.fun?.goldenOT) return false;
   return !eng.cfg.drill && eng.gameSec >= 2400;
 }
 
@@ -96,7 +98,8 @@ export function resolveCall(eng: MatchEngine, id: string) {
 // ---------------------------------------------------------------- scoring
 export function scoreTry(eng: MatchEngine, c: P) {
   const side = c.side;
-  eng.score[side] += 5;
+  const fun = Fun.onTry(eng, side);
+  eng.score[side] += fun.pts;
   eng.tries[side]++;
   eng.ps(c).tries++;
   eng.stadium.event((side === 0) === eng.cfg.userIsHome ? 'tryHome' : 'tryAway');
@@ -124,10 +127,24 @@ export function scoreTry(eng: MatchEngine, c: P) {
   eng.camMode = 'try';
   eng.camFocus = c;
   eng.camModeT = 0;
+  // Update Day: big silly celebrations (yours from the Locker; the CPU picks one in Rumble)
+  const cel = (side === 0 ? eng.cfg.celebration : undefined) ?? (eng.fun?.rumble ? rand.pick(['backflip', 'dogpile', 'slide']) : undefined);
+  if (cel && cel !== 'classic') Fun.celebrate(eng, c, cel as Fun.Celebration);
   const clip = eng.history.slice(-96);
   if (side === 0) eng.lastTryClip = eng.history.slice(-300);
   if (eng.cfg.drill) {
     eng.after(2, () => eng.drillNext());
+    return;
+  }
+  // golden try: that's the match
+  if (fun.endNow) {
+    eng.say(Fun.goldenNow(eng) ? 'GOLDEN TRY!' : 'Full time', 'big');
+    eng.after(2.6, () => eng.startReplay(clip, () => ((eng.half = 2), eng.endHalf())));
+    return;
+  }
+  // Rumble and Blitz: tries only, straight back to the kick-off
+  if (fun.skipConversion) {
+    eng.after(2.6, () => eng.startReplay(clip, () => eng.stoppage(() => eng.setupKickoff(other(side), 0), 0.4)));
     return;
   }
   const z = clamp(c.z, -30, 30);
@@ -171,7 +188,7 @@ export function goalResult(eng: MatchEngine, side: Side, kind: 'drop' | 'convers
     return;
   }
   if (kind === 'drill') {
-    if (good) eng.drillScore++;
+    if (good && eng.cfg.drill !== 'snowball') eng.drillScore++;
     eng.say(good ? 'Over!' : 'Missed', good ? 'good' : 'bad');
     // Kicking Challenge: one miss ends the attempt
     if (!good && eng.cfg.kickChallenge) {
@@ -183,7 +200,7 @@ export function goalResult(eng: MatchEngine, side: Side, kind: 'drop' | 'convers
     return;
   }
   if (good) {
-    const pts = kind === 'conversion' ? 2 : 3;
+    const pts = (kind === 'conversion' ? 2 : 3) * Fun.scoreMult(eng);
     eng.score[side] += pts;
     if (side === 0 && kind === 'conversion') eng.stats.conversions++;
     if (side === 0 && kind === 'penalty') eng.stats.penalties++;
@@ -223,6 +240,21 @@ export function stoppage(eng: MatchEngine, next: () => void, delay = 1.4) {
 export function endHalf(eng: MatchEngine) {
   audio.whistle(true);
   eng.emit({ type: 'minigameCancel' });
+  // Blitz: no half-time break; level at the end = GOLDEN TRY
+  if (eng.fun?.blitz && eng.half === 1) {
+    eng.half = 2;
+    eng.gameSec = 0;
+    eng.say('Second half!', 'info');
+    eng.setupKickoff(other(eng.firstKicker), 0);
+    return;
+  }
+  if (eng.fun?.blitz && eng.half === 2 && !eng.fun.goldenOT && eng.score[0] === eng.score[1]) {
+    eng.fun.goldenOT = true;
+    eng.pop('GOLDEN TRY!', 'big');
+    eng.say('GOLDEN TRY', 'big', 'Next try wins');
+    eng.setupKickoff(other(eng.firstKicker), 0);
+    return;
+  }
   if (eng.half === 1) {
     eng.phase = 'halftime';
     eng.say('Half time', 'info', `${eng.teamShort(0)} ${eng.score[0]} - ${eng.score[1]} ${eng.teamShort(1)}`);
@@ -245,7 +277,7 @@ export function continueSecondHalf(eng: MatchEngine) {
 
 export function result(eng: MatchEngine): EngineResult {
   const players = eng.teams[0].map((p) => ({ id: p.data.id, num: p.num, tries: eng.ps(p).tries, tackles: eng.ps(p).tackles }));
-  return { userScore: eng.score[0], cpuScore: eng.score[1], userTries: eng.tries[0], cpuTries: eng.tries[1], user: { ...eng.stats }, match: eng.matchStats(), challenge: eng.challengeResult(), players };
+  return { userScore: eng.score[0], cpuScore: eng.score[1], userTries: eng.tries[0], cpuTries: eng.tries[1], user: { ...eng.stats }, match: eng.matchStats(), challenge: eng.challengeResult(), players, fun: eng.fun ? { megaHits: eng.fun.megaHits[0], powerups: eng.fun.powerups[0], mod: eng.fun.mod } : undefined };
 }
 
 // ---------------------------------------------------------------- penalties

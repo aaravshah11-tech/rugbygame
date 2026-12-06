@@ -8,7 +8,7 @@ import { bump } from '../achievements';
 import { getRank, nextTier, seasonEnds, syncRank, tierOf, useRank } from '../rank';
 import { RankEmblem } from './RankEmblem';
 
-export type LobbyGo = (t: OnlineTab | 'season', opts?: { friend?: string; invite?: string }) => void;
+export type LobbyGo = (t: OnlineTab | 'season' | 'ladder', opts?: { friend?: string; invite?: string }) => void;
 
 const BIG: { id: OnlineTab; label: string; sub: string }[] = [
   { id: 'live', label: 'Live Match', sub: '1v1 in real time' },
@@ -61,7 +61,7 @@ export function Lobby({ open, onFriends }: { open: LobbyGo; onFriends: () => voi
 
   const friends = [...o.friends].sort((a, b) => Number(o.online.has(b.id)) - Number(o.online.has(a.id))).slice(0, SPOTS.length);
   const tier = tierOf(rank.rp);
-  const go = (t: OnlineTab | 'season', opts?: { friend?: string; invite?: string }) => {
+  const go = (t: OnlineTab | 'season' | 'ladder', opts?: { friend?: string; invite?: string }) => {
     audio.blip();
     haptic('light');
     open(t, opts);
@@ -98,7 +98,9 @@ export function Lobby({ open, onFriends }: { open: LobbyGo; onFriends: () => voi
                 </span>
               </span>
               <span className="ow-plat" />
-              <b>{f.username}</b>
+              <b className={f.badge?.look?.banner ? 'banner' : ''} style={{ background: f.badge?.look?.banner }}>
+                {f.username}
+              </b>
               <small>
                 <i className={`on-dot ${on ? 'on' : ''}`} /> {on ? activityText(o.activity[f.id]) : 'Offline'}
               </small>
@@ -169,6 +171,7 @@ export function Lobby({ open, onFriends }: { open: LobbyGo; onFriends: () => voi
           <RankEmblem tier={tier.id} size={18} still /> Season {getRank().season}
           {getRank().pending.length > 0 && <em className="ow-dot-badge" />}
         </button>
+        <button onClick={() => go('ladder')}>🏆 Ladder</button>
         <button onClick={() => go('squads')}>Friend Squads</button>
         <button onClick={() => go('profile')}>Profile</button>
         <button onClick={() => (audio.blip(), onFriends())}>
