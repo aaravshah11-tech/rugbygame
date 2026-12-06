@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { DifficultyPick } from '../ui/DifficultyPick';
 import { KitPreviewScene } from '../game/view/kitPreview';
 import { VENUES, venueFor } from '../data/venues';
 import { nationSquad } from '../data/players';
@@ -13,7 +14,7 @@ import { finishQuick } from '../state/outcomes';
 import { finishFun, funConfig, type FunOpts } from '../state/funModes';
 import { isXmas } from '../state/xmas';
 import { markTried } from '../state/whatsNew';
-import type { Difficulty, HalfLength, Weather } from '../state/types';
+import type { HalfLength, Weather } from '../state/types';
 import { TacticsPanel } from '../ui/tactics';
 import { audio } from '../util/audio';
 
@@ -173,11 +174,7 @@ export function QuickMatch({ go }: { go: Go }) {
             </div>
             <div>
               <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Difficulty</div>
-              <Seg<Difficulty>
-                value={p.settings.difficulty}
-                options={[{ v: 'easy', label: 'Easy' }, { v: 'medium', label: 'Med' }, { v: 'hard', label: 'Hard' }, { v: 'elite', label: 'Elite' }]}
-                onChange={(v) => update((x) => (x.settings.difficulty = v))}
-              />
+              <DifficultyPick value={p.settings.difficulty} onChange={(v) => update((x) => (x.settings.difficulty = v))} adaptive={!!p.settings.adaptive} onAdaptive={(on) => update((x) => { x.settings.adaptive = on; if (!on) x.settings.adaptNudge = 0; })} />
             </div>
             <MatchdayPreview venue={groundName} tod={tod} rain={p.settings.weather === 'rain'} />
             <div>

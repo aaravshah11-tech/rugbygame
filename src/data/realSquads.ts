@@ -17,7 +17,8 @@ export const BENCH_POS = [2, 1, 3, 4, 7, 9, 10, 13];
 
 export const REAL_SQUADS: Record<string, string> = {
   // BGS U16A, latest team sheet. Standbys go on the bench; HT Searle (standby) plays 8.
-  // A Shah starts at 14: the biggest, strongest and fastest player in the game.
+  // A Shah starts at 14: the biggest, strongest and fastest player in the game. Rated 90:
+  // pace and strength 99, everything else 50 (Dec 2026).
   // OF Ketterer (14 on the sheet) and T Garner are on the bench; AA Reavley starts at 6.
   // Ratings are spread by role so each player plays differently: Searle the big carrier, Webber
   // the leader in midfield, Hargreaves and Reavley the tacklers, Davis and Ketterer the kickers.
@@ -37,7 +38,7 @@ SE Davis|80|pace=87 strength=62 passing=82 kicking=88 tackling=66 handling=76||V
 AO Griffiths|79|pace=86 strength=68 passing=74 kicking=60 tackling=74 handling=84|11
 B Webber|84|pace=80 strength=90 passing=88 kicking=60 tackling=96 handling=72||C
 LR Durrance|68|pace=76 strength=70 passing=50 kicking=40 tackling=74 handling=76
-A Shah|94|PS pace=99 strength=99 tackling=90 handling=92 size=1.14
+A Shah|90|pace=99 strength=99 passing=50 kicking=50 tackling=50 handling=50 size=1.14 ovr=90
 HA Vieten-Kay|74|pace=78 strength=60 passing=66 kicking=72 tackling=48 handling=86
 MP Medwell|76|pace=66 strength=78 passing=68 kicking=25 tackling=80 handling=72
 T Garner|71|pace=64 strength=72 passing=58 kicking=30 tackling=82 handling=66|6

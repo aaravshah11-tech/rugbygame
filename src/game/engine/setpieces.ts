@@ -10,8 +10,10 @@ import { clamp, rand } from '../../util/rng';
 import { CFG } from '../gameConfig';
 import { FIELD } from '../field';
 import type { MiniGameKind, SetPlayId } from '../types';
-import { G, dirOf, dist, line, other } from './shared';
+import { DESIGNATED_KICKERS, G, dirOf, dist, goalKicker, line, other } from './shared';
 import type { P, Side } from './shared';
+import { isTeeKicker, startTeeRun } from './teeRunner';
+import * as Brain from './brain';
 
 /** ADD PLAYER at a ruck: bind the nearest free team-mate in. */
 export function addToRuck(eng: MatchEngine, side: Side = 0) {
@@ -135,7 +137,7 @@ export function setupKickoff(eng: MatchEngine, kickSide: Side, atX: number) {
   eng.camMode = 'game';
   const dk = dirOf(kickSide);
   const recv = other(kickSide);
-  const kicker = eng.teams[kickSide][9];
+  const kicker = eng.teams[kickSide].some((p) => DESIGNATED_KICKERS.includes(`${p.data.first} ${p.data.last}`) && p.state !== 'off') ? goalKicker(eng.teams[kickSide]) : eng.teams[kickSide][9];
   eng.teams[kickSide].forEach((p, i) => {
     if (p === kicker) eng.place(p, atX - dk * 3, 0);
     else eng.place(p, atX - dk * (1 + (i % 2)), -30 + (i * 60) / 14);
@@ -298,7 +300,10 @@ export function startRuck(eng: MatchEngine, c: P, t: P) {
   eng.phase = 'ruck';
   eng.phaseT = 0;
   eng.ruck = { x, z, att, t: 0, dur: 1.6, progress: 0, addAtt: 0, addDef: 0, contest: 0, fan: false, userDef: 'none' };
+  // isolated carrier: no teammate within 6m when he went down (the jackal's chance)
+  eng.ruck.isolated = !eng.teams[att].some((p) => p !== c && p.state === 'free' && dist(p.x, p.z, x, z) < 6);
   eng.phaseCount++;
+  Brain.endPhase(eng, z);
   const b = eng.ball;
   b.carrier = null;
   b.state = 'dead';
@@ -456,7 +461,7 @@ export function resolveRuck(eng: MatchEngine) {
   const att = r.att;
   const def = other(att);
   let pTurn = 0.06;
-  if (def === 1 && !eng.cfg.live) pTurn += CFG.difficulty.cpuRuckSteal[eng.cfg.difficulty];
+  if (def === 1 && !eng.cfg.live) pTurn += eng.dc.ruckSteal;
   // ADD PLAYER: attackers secure the ball, defenders committing make a steal likelier
   if (att === 0) pTurn *= Math.pow(0.45, r.addAtt);
   else pTurn = Math.min(0.55, pTurn + r.addDef * 0.16);
@@ -490,6 +495,23 @@ export function resolveRuck(eng: MatchEngine) {
     rm.ruckContest = 0;
     rm.ruckFan = false;
   }
+  // the CPU over the ball: isolated carriers get turned over, and it counter-rucks with numbers
+  let jackalled = false;
+  if (att === 0 && !eng.cfg.live && !eng.remote) {
+    const mine = eng.teams[0].filter((p) => p.state === 'bound').length;
+    const theirs = eng.teams[1].filter((p) => p.state === 'bound').length;
+    const jackal = eng.dc.jackal * (r.isolated ? 1 : 0.2) * (r.addAtt > 0 ? 0.4 : 1);
+    if (theirs > mine) pTurn += eng.dc.counterRuck;
+    pTurn += jackal;
+    jackalled = jackal > 0.05;
+    // going off his feet / hands in: the ref sees some of it
+    if (jackalled && !r.isolated && rand.chance(0.18 * eng.dc.cpuIndiscipline * eng.strict())) {
+      eng.whistle();
+      eng.say('Hands in the ruck!', 'good', `Penalty ${eng.teamShort(0)}`);
+      eng.stoppage(() => eng.awardPenalty(0, r.x, r.z));
+      return;
+    }
+  }
   if (att === 0 && q !== null) pTurn = q > 0.7 ? 0.01 : q < 0.3 ? pTurn + 0.12 : pTurn;
   if (att === 1 && q !== null) pTurn = q > 0.7 ? 0.38 : q < 0.3 ? 0.03 : pTurn;
   // penalties at the breakdown
@@ -499,7 +521,7 @@ export function resolveRuck(eng: MatchEngine) {
     eng.stoppage(() => eng.awardPenalty(0, r.x, r.z));
     return;
   }
-  const cpuOff = CFG.difficulty.cpuRuckOffside[eng.cfg.difficulty];
+  const cpuOff = eng.dc.ruckOffside;
   if (att === 0 && rand.chance(cpuOff * eng.strict()) && !eng.advantage) {
     // play on: the user has the advantage
     eng.advantage = { side: 0, x: r.x, z: r.z, startX: r.x, t: 0 };
@@ -517,6 +539,14 @@ export function resolveRuck(eng: MatchEngine) {
     }
   }
   const winner = rand.chance(pTurn) ? def : att;
+  // isolated and held on: sometimes it's a penalty against you instead of a turnover
+  if (winner === 1 && att === 0 && r.isolated && jackalled && rand.chance(0.3 * eng.dc.userDiscipline * eng.strict())) {
+    eng.whistle();
+    eng.pop('HOLDING ON', 'bad');
+    eng.say('Holding on!', 'bad', `Penalty ${eng.teamShort(1)}`);
+    eng.stoppage(() => eng.awardPenalty(1, r.x, r.z));
+    return;
+  }
   if (winner !== att) {
     eng.say(line('turnover'), winner === 0 ? 'good' : 'bad');
     eng.pop('TURNOVER!', winner === 0 ? 'good' : 'bad');
@@ -536,7 +566,7 @@ export function resolveRuck(eng: MatchEngine) {
 export function startMaul(eng: MatchEngine, x: number, z: number, att: Side, carrier: P) {
   eng.phase = 'maul';
   eng.phaseT = 0;
-  const cpuPush = (eng.remote ? 0.6 : CFG.difficulty.cpuMaulPush[eng.cfg.difficulty]) + (eng.teamStrength(1) - 75) / 30;
+  const cpuPush = (eng.remote ? 0.6 : eng.dc.maulPush) + (eng.teamStrength(1) - 75) / 30;
   eng.maul = { x, z, att, t: 0, dur: 3.4, start: x, carrier, cpuPush, userPush: 0 };
   const b = eng.ball;
   b.carrier = carrier;
@@ -607,6 +637,36 @@ export function updateMaul(eng: MatchEngine, dt: number) {
     p.z += (p.tz - p.z) * Math.min(1, dt * 6);
   }
   eng.positionAroundBreakdown(m.x, m.z, m.att);
+  // the CPU pulls your maul down when it's going backwards (illegal: penalty, or a penalty try)
+  if (m.att === 0 && !m.collapseCheck && (m.x - m.start) * d > 2.5 && !eng.cfg.live && !eng.remote) {
+    m.collapseCheck = true;
+    if (rand.chance(eng.dc.maulCollapse)) {
+      eng.maul = null;
+      eng.emit({ type: 'minigameCancel' });
+      eng.activeMini = null;
+      for (const p of eng.players) if (p.state === 'bound') {
+        p.state = 'down';
+        p.timer = 0.5;
+      }
+      const toLine = FIELD.tryX - m.x * d;
+      if (rand.chance(0.55 * eng.strict())) {
+        eng.whistle();
+        if (toLine < 5) {
+          eng.pop('PENALTY TRY!', 'good');
+          eng.say('Penalty try!', 'good', 'They collapsed a maul that was going over');
+          penaltyTry(eng, 0, m.z);
+          return;
+        }
+        eng.say('Collapsing the maul', 'good', `Penalty ${eng.teamShort(0)}`);
+        eng.stoppage(() => eng.awardPenalty(0, m.x, m.z));
+        return;
+      }
+      eng.pop('MAUL PULLED DOWN', 'bad');
+      eng.say('They got away with that', 'bad', 'Maul brought down');
+      eng.ballToNine(0, m.x, m.z);
+      return;
+    }
+  }
   if (m.x * d >= FIELD.tryX) {
     eng.maul = null;
     for (const p of eng.players) if (p.state === 'bound') p.state = 'free';
@@ -666,6 +726,7 @@ export function requestMini(eng: MatchEngine, kind: MiniGameKind, blocking: bool
       onTap: () => {
         if (eng.maul) eng.maul.userPush += 0.8;
       },
+      onPick: kind === 'lineout' ? (id: string) => Brain.noteLineout(eng, id) : undefined,
     },
   });
 }
@@ -746,7 +807,8 @@ export function resolveScrum(eng: MatchEngine, feed: Side, x: number, z: number,
   // Push battle: the feeding side has a small edge, a good engage adds to the user's.
   // engage: both packs close the gap they crouched at (they surge in over ~0.3s)
   const base = eng.players.filter((p) => p.state === 'bound').map((p) => ({ p, x: p.x + dirOf(p.side) * 0.6, z: p.z }));
-  const cpu = (eng.remote ? 0.35 : CFG.difficulty.cpuScrumPush[eng.cfg.difficulty]) + (eng.teamStrength(1) - eng.teamStrength(0)) / 45;
+  // the stronger pack shoves harder (a bigger say than before: /30, was /45)
+  const cpu = (eng.remote ? 0.35 : eng.dc.scrumPush) + (eng.teamStrength(1) - eng.teamStrength(0)) / (eng.remote ? 45 : 30);
   eng.scrum = {
     x, z, feed, bal: (q - 0.5) * 0.35, t: 0, dur: 4.2, user: 0, cpu, bias: feed === 0 ? 0.12 : -0.12,
     stage: 'push', chooseT: 0, winner: feed, base,
@@ -764,6 +826,24 @@ export function updateScrum(eng: MatchEngine, dt: number) {
     // CPU heaves in waves; the user has to keep swiping to match it.
     const cpu = sc.cpu * (0.85 + Math.sin(sc.t * 2.6) * 0.18);
     sc.bal = clamp(sc.bal + (sc.user - cpu + sc.bias) * 0.55 * dt, -1, 1);
+    // a pack going backwards sometimes collapses it: penalty to the pack on top
+    if (!sc.collapseCheck && Math.abs(sc.bal) > 0.62 && !eng.remote && !eng.cfg.live) {
+      sc.collapseCheck = true;
+      const loser: Side = sc.bal > 0 ? 1 : 0;
+      const k = 0.22 * eng.strict() * (loser === 1 ? eng.dc.cpuIndiscipline : eng.dc.userDiscipline);
+      if (rand.chance(k)) {
+        for (const side of [0, 1] as Side[]) for (const p of eng.teams[side].slice(0, 3)) {
+          p.fx = 'hitFwd';
+          p.state = 'down';
+          p.timer = 1.4;
+        }
+        eng.scrum = null;
+        eng.whistle();
+        eng.say(loser === 1 ? 'They collapsed it!' : 'Scrum collapsed', loser === 1 ? 'good' : 'bad', `Penalty ${eng.teamShort(other(loser))}`);
+        eng.stoppage(() => eng.awardPenalty(other(loser), sc.x, sc.z));
+        return;
+      }
+    }
     if (Math.random() < dt * 2.5) haptic('tackle');
     if (Math.abs(sc.bal) >= 1 || sc.t >= sc.dur) eng.endScrumPush();
   } else {
@@ -911,7 +991,17 @@ export function resolveLineout(eng: MatchEngine, throwSide: Side, x: number, s: 
     eng.after(1.6, () => eng.drillNext());
     return;
   }
-  const pWin = throwSide === 0 ? 0.55 + 0.42 * q : 1 - (0.92 - 0.5 * q);
+  // your throw: the CPU reads it when you keep going to the same jumper
+  let steal = 0;
+  if (throwSide === 0 && !eng.cfg.live && !eng.remote) {
+    const l = eng.habits.lineout;
+    const now = l[l.length - 1];
+    const prev = l.slice(0, -1);
+    const repeat = now && prev.length >= 2 ? prev.filter((j) => j === now).length / prev.length : 0;
+    steal = eng.dc.lineoutSteal + eng.dc.lineoutRead * repeat * 0.3;
+    if (repeat >= 0.66 && eng.dc.lineoutRead > 0.3) eng.say('They read the throw', 'bad');
+  }
+  const pWin = throwSide === 0 ? clamp(0.62 + 0.36 * q - steal, 0.1, 0.98) : 1 - (0.92 - 0.5 * q);
   const winner: Side = rand.chance(pWin) ? 0 : 1;
   if (winner !== throwSide) eng.say('Lineout stolen!', winner === 0 ? 'good' : 'bad');
   else if (throwSide === 0) eng.pop(q > 0.8 ? 'CLEAN TAKE!' : 'TAKEN', 'good');
@@ -998,7 +1088,7 @@ export function setupPlaceKick(eng: MatchEngine, side: Side, kind: 'conversion' 
   eng.placeKind = kind;
   eng.placeSide = side;
   const d = dirOf(side);
-  const kicker = eng.teams[side].filter((p) => p.state !== 'off').sort((a, b) => b.r.kicking - a.r.kicking)[0];
+  const kicker = goalKicker(eng.teams[side]);
   eng.placeKicker = kicker;
   const b = eng.ball;
   b.state = 'dead';
@@ -1015,6 +1105,17 @@ export function setupPlaceKick(eng: MatchEngine, side: Side, kind: 'conversion' 
   eng.placeT = eng.time;
   eng.chargeT = side === 1 && kind === 'conversion' ? 0 : -1;
   const goalDist = dist(x, z, d * FIELD.tryX, 0);
+  const begin = () => placeKickReady(eng, side, kind, kicker, x, z, goalDist);
+  // SE Davis' conversions: Sam Griffiths brings the tee on first (skippable)
+  if (kind === 'conversion' && isTeeKicker(kicker) && !eng.simBot && !eng.remote && !eng.cfg.live) startTeeRun(eng, kicker, begin);
+  else begin();
+}
+
+function placeKickReady(eng: MatchEngine, side: Side, kind: 'conversion' | 'penalty' | 'drill', kicker: P, x: number, z: number, goalDist: number) {
+  if (eng.phase !== 'placekick') return;
+  const d = dirOf(side);
+  eng.placeT = eng.time;
+  eng.chargeT = side === 1 && kind === 'conversion' ? 0 : -1;
   if (side === 0) {
     const ang = Math.atan2(-z, d * FIELD.tryX - x);
     const fwd = { x: Math.cos(ang), z: Math.sin(ang) };
@@ -1031,7 +1132,7 @@ export function setupPlaceKick(eng: MatchEngine, side: Side, kind: 'conversion' 
     // CPU kicker
     const angleF = Math.abs(z) / Math.max(goalDist, 1);
     let p = 1.08 - goalDist / 58 - angleF * 0.3 + (kicker.r.kicking - 75) / 140;
-    if (!eng.cfg.live) p += CFG.difficulty.cpuGoalKick[eng.cfg.difficulty];
+    if (!eng.cfg.live) p += eng.dc.goalKick;
     if (eng.remote) {
       remoteGoalKick(eng, clamp(p, 0.12, 0.95), (aimErr) => eng.after(kind === 'conversion' ? 1.4 : 0.2, () => eng.phase === 'placekick' && eng.shootPlaceKick(aimErr, 0.62, 0)));
       return;
@@ -1072,7 +1173,7 @@ export function shootPlaceKick(eng: MatchEngine, aimDeg: number, power: number, 
   const skill = 1.25 - kicker.r.kicking / 100;
   const D0 = dist(b.x, b.z, d * FIELD.tryX, 0);
   // Real kicks miss: error grows with distance, worse kickers and an overcooked strike.
-  const diffK = side === 0 ? CFG.difficulty.userGoalKickError[eng.cfg.difficulty] : 1;
+  const diffK = side === 0 ? eng.dc.userGoalKickError : 1;
   let err = accuracy * 12 * skill + (Math.random() - 0.5) * 2 * skill * (1.4 + D0 / 14) * 2.4 * diffK;
   if (power > 0.66) err += (Math.random() < 0.5 ? -1 : 1) * (power - 0.66) * 30; // too much welly sprays it
   // Charged down?
@@ -1269,4 +1370,14 @@ export function tickPlaceRun(eng: MatchEngine, dt: number) {
     eng.placeRun = null;
     r.launch();
   }
+}
+
+/** Penalty try: 7 points, no conversion, the other side kicks off. */
+function penaltyTry(eng: MatchEngine, side: Side, _z: number) {
+  eng.penaltyAgainst(other(side));
+  eng.score[side] += 7;
+  eng.tries[side]++;
+  if (side === 0) eng.stats.tries++;
+  eng.emit({ type: 'hud', hud: eng.hud() });
+  eng.stoppage(() => eng.setupKickoff(other(side), 0), 2);
 }

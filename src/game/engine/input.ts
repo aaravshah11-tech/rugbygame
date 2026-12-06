@@ -1,11 +1,11 @@
 /** Player input: buttons, swipes, aiming kicks, switching player. */
 import * as Fun from './fun';
 import type { MatchEngine } from '../engine';
+import * as Brain from './brain';
 import * as THREE from 'three';
 import { audio } from '../../util/audio';
 import { haptic } from '../../util/haptics';
 import { clamp, rand } from '../../util/rng';
-import { CFG } from '../gameConfig';
 import { FIELD } from '../field';
 import type { InputAction, KickKind } from '../types';
 import { KICK_MAX, dirOf, dist, other } from './shared';
@@ -132,20 +132,31 @@ export function handleAction(eng: MatchEngine, a: InputAction) {
         c.sidestepCD = 1.5;
         c.sideDir = eng.input.moveX !== 0 ? Math.sign(eng.input.moveX) * eng.camRightSign() : c.z > 0 ? -1 : 1;
         c.fx = c.sideDir * Math.cos(c.heading) > 0 ? 'sidestepR' : 'sidestepL';
+        Brain.noteStep(eng, c);
       }
       break;
     case 'handoff':
       if (c && userHasBall && c.handoffT <= 0) {
         c.handoffT = 0.6;
         c.fx = 'handoff';
+        eng.spam.fend += 1;
         const d = eng.nearestOpponent(c, 2.2);
         if (d) eng.tryFend(c, d);
       }
       break;
     case 'tackle':
       if (c && live && eng.atBaseT < 0 && b.carrier && b.carrier.side === 1 && c.state === 'free') {
-        const reach = CFG.tackle.userPress[eng.cfg.difficulty];
-        if (dist(c.x, c.z, b.carrier.x, b.carrier.z) <= reach) eng.attemptTackle(c, b.carrier, false);
+        const reach = eng.dc.userPress;
+        const dd = dist(c.x, c.z, b.carrier.x, b.carrier.z);
+        if (dd <= reach) {
+          // timing: pressing as the carrier arrives (about half your reach away) is a timed tackle;
+          // lunging in from the edge of your reach is early and slips off more often
+          const ideal = reach * 0.55;
+          const w = eng.dc.tackleWindow / 2;
+          eng.tackleMod = Math.abs(dd - ideal) <= w ? eng.dc.timedTackle : dd > ideal + w ? -eng.dc.earlyTackle * Math.min(1, (dd - ideal - w) / Math.max(0.2, reach - ideal - w)) : 0;
+          eng.attemptTackle(c, b.carrier, false);
+          eng.tackleMod = 0;
+        }
       }
       break;
     case 'dive':
@@ -175,6 +186,7 @@ export function handleAction(eng: MatchEngine, a: InputAction) {
         c.sidestepCD = 1.5;
         c.sideDir = a.dir * eng.camRightSign();
         c.fx = c.sideDir * Math.cos(c.heading) > 0 ? 'sidestepR' : 'sidestepL';
+        Brain.noteStep(eng, c);
       }
       break;
     case 'switch':
@@ -260,6 +272,7 @@ export function camAxes(eng: MatchEngine) {
 }
 
 export function isUserDriving(eng: MatchEngine, p: P) {
+  if (eng.simBot) return false;
   if (p !== eng.controlled) return false;
   const joy = Math.hypot(eng.input.moveX, eng.input.moveY);
   return joy > 0.12 || eng.ball.carrier === p;

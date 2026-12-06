@@ -35,6 +35,10 @@ export interface P {
   /** sidestep cooldown */
   sidestepCD: number;
   sideDir: number;
+  /** gap to the nearest defender when the sidestep started (steps need space) */
+  stepGap?: number;
+  /** held-up check already made for this carry */
+  heldTried?: boolean;
   handoffT: number;
   diveT: number;
   kickT: number;
@@ -93,6 +97,8 @@ export interface PassFlight {
   passer: P;
   long: boolean;
   forward: boolean;
+  /** a CPU defender reading it: he takes the intercept */
+  pick?: P;
 }
 
 export interface Ball {
@@ -222,3 +228,12 @@ export function hashCode(s: string) {
  * the backs. Everyone else sits out the match.
  */
 export const SEVENS_ACTIVE = [1, 3, 7, 8, 9, 12, 13];
+
+/** Named goal kickers: they take every kick for their side while on the pitch (BGS: SE Davis, the 10). */
+export const DESIGNATED_KICKERS = ['SE Davis'];
+/** The side's kicker: a designated kicker if one is on, otherwise the best boot on the pitch. */
+export function goalKicker(team: P[]): P {
+  const on = team.filter((p) => p.state !== 'off');
+  const named = on.find((p) => DESIGNATED_KICKERS.includes(`${p.data.first} ${p.data.last}`));
+  return named ?? [...(on.length ? on : team)].sort((a, b) => b.r.kicking - a.r.kicking)[0];
+}

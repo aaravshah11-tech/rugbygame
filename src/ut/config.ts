@@ -76,7 +76,7 @@ export const WALKOUT = { chance: 0.05, minOvr: 88 };
 
 /**
  * BGS U16 boost: any pack (not Icon packs) has this chance of a BGS U16 player in place of its
- * weakest card, and big packs (8+ cards) get a second roll. A Shah (95) is rarer: when a BGS
+ * weakest card, and big packs (8+ cards) get a second roll. A Shah (90) is rarer: when a BGS
  * player drops, this share of the time it's him.
  */
 /** R Armoogum (1 OVR): one in every pack in the game. */

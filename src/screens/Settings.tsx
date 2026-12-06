@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { DifficultyPick } from '../ui/DifficultyPick';
 import type { Go } from '../App';
 import { Seg, TopBar } from '../ui/common';
 import { resetProfile, update, useProfile } from '../state/store';
-import type { CameraMode, Difficulty, HalfLength, RulesMode } from '../state/types';
+import type { CameraMode, HalfLength, RulesMode } from '../state/types';
 import { TacticsPanel } from '../ui/tactics';
 import { CustomPlaysEditor } from '../ui/setplays';
 import { currentUser, pullProfile, pushProfile, sendMagicLink, signOut, syncAvailable } from '../state/sync';
@@ -86,11 +87,7 @@ export function Settings({ go }: { go: Go }) {
             <h3>Gameplay</h3>
             <div>
               <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Difficulty</div>
-              <Seg<Difficulty>
-                value={s.difficulty}
-                options={[{ v: 'easy', label: 'Easy' }, { v: 'medium', label: 'Med' }, { v: 'hard', label: 'Hard' }, { v: 'elite', label: 'Elite' }]}
-                onChange={(v) => update((x) => (x.settings.difficulty = v))}
-              />
+              <DifficultyPick value={s.difficulty} onChange={(v) => update((x) => (x.settings.difficulty = v))} adaptive={!!s.adaptive} onAdaptive={(on) => update((x) => { x.settings.adaptive = on; if (!on) x.settings.adaptNudge = 0; })} />
             </div>
             <div>
               <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Camera angle</div>

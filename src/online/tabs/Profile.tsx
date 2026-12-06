@@ -152,7 +152,7 @@ function MyProfileExtras({ go, f }: { go: Go; f: ReturnType<typeof facts> }) {
       <h3 className="ut-h">
         Achievements <small>{Object.keys(unlocked).length} / {ACHIEVEMENTS.length} unlocked</small>
       </h3>
-      {(['Attack', 'Defence', 'Kicking', 'Ultimate Team', 'Social'] as const).map((cat) => (
+      {(['Attack', 'Defence', 'Kicking', 'Ultimate Team', 'Social', 'Legend'] as const).map((cat) => (
         <div key={cat} style={{ marginBottom: 8 }}>
           <div className="ut-muted" style={{ fontWeight: 800, margin: '4px 0' }}>{cat}</div>
           <div className="on-achs">

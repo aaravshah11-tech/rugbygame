@@ -32,6 +32,8 @@ export interface MatchConfig {
   userIsHome: boolean;
   halfMinutes: number;
   difficulty: Difficulty;
+  /** Adaptive difficulty nudge for this match (-0.25..0.25) */
+  adaptNudge?: number;
   camera: CameraMode;
   quality: QualitySetting;
   drill?: Drill;
@@ -100,6 +102,8 @@ export interface MiniGameRequest {
   duration: number;
   resolve: (quality: number) => void;
   onTap?: () => void;
+  /** lineouts: which jumper you threw to (the CPU learns your habits) */
+  onPick?: (id: string) => void;
 }
 
 export interface PlaceKickRequest {
@@ -212,6 +216,7 @@ export type EngineEvent =
   | { type: 'minigameCancel' }
   | { type: 'placekick'; req: PlaceKickRequest }
   | { type: 'placekickDone' }
+  | { type: 'teeRunner'; on: boolean; name: string }
   | { type: 'penalty'; canKick: boolean; resolve: (c: PenaltyChoice) => void }
   | { type: 'halftime' }
   | { type: 'end'; result: EngineResult }

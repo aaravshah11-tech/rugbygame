@@ -14,7 +14,7 @@ import { Bar, TopBar, useToast } from '../ui';
 import type { UTNav } from '../UTRoot';
 import { TeamLogo } from '../../ui/logos';
 
-const DIFFS: Difficulty[] = ['easy', 'medium', 'hard', 'elite'];
+const DIFFS: Difficulty[] = ['easy', 'medium', 'hard', 'elite', 'legend'];
 
 function DiffPick({ v, set }: { v: Difficulty; set: (d: Difficulty) => void }) {
   return (

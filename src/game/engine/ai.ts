@@ -6,6 +6,7 @@ import { CFG } from '../gameConfig';
 import { FIELD } from '../field';
 import { dirOf, dist, moveStats, other } from './shared';
 import type { P, Side } from './shared';
+import * as Brain from './brain';
 
 /** Average distance of a side's support players from their attacking slots. */
 export function attackSpread(eng: MatchEngine, side: Side): number {
@@ -27,7 +28,9 @@ export function maxSpeed(eng: MatchEngine, p: P) {
   let s = R.base + (p.r.pace / 100) * R.perPace;
   if (eng.ball.carrier === p) s *= R.carrierMult;
   // Tired legs: below half stamina players lose some pace.
-  s *= R.tiredFloor + (1 - R.tiredFloor) * Math.min(1, p.stamina * 2);
+  // (your players feel it more on harder levels: eng.dc.fatigue)
+  const floor = p.side === 0 ? clamp(1 - (1 - R.tiredFloor) * eng.dc.fatigue, 0.6, 1) : R.tiredFloor;
+  s *= floor + (1 - floor) * Math.min(1, p.stamina * 2);
   if ((p === eng.controlled && p.side === 0) || (eng.remote && p === eng.remote.p)) s *= R.userMult;
   return s * Fun.speedMult(eng, p);
 }
@@ -66,7 +69,7 @@ export function movePlayers(eng: MatchEngine, dt: number) {
     const max = eng.maxSpeed(p);
     const carrierNow = eng.ball.carrier;
     const chasing = p === eng.controlled && p.state === 'free' && inp.tackleHold && !!carrierNow && carrierNow.side !== p.side && eng.phase === 'play' && eng.atBaseT < 0;
-    const userDriven = p === eng.controlled && p.state === 'free' && (joy > 0.12 || eng.ball.carrier === p) && eng.phase !== 'placekick';
+    const userDriven = !eng.simBot && p === eng.controlled && p.state === 'free' && (joy > 0.12 || eng.ball.carrier === p) && eng.phase !== 'placekick';
     const rem = eng.remote && p === eng.remote.p && p.state === 'free' && eng.phase !== 'placekick' ? eng.remote.inp : null;
     const rjoy = rem ? Math.hypot(rem.mx, rem.mz) : 0;
     const remChase = !!rem && rem.tackle && !!carrierNow && carrierNow.side !== p.side && eng.phase === 'play' && eng.atBaseT < 0;
@@ -121,7 +124,22 @@ export function movePlayers(eng: MatchEngine, dt: number) {
       const dz = p.gz - p.z;
       const d = Math.hypot(dx, dz);
       if (d > 0.15) {
-        const spd = max * p.urgency * Math.min(1, d / 2.5) * (p.state === 'bound' ? (d > 1.5 ? 0.9 : 0.4) : 1);
+        let spd = max * p.urgency * Math.min(1, d / 2.5) * (p.state === 'bound' ? (d > 1.5 ? 0.9 : 0.4) : 1);
+        // test bot: a player holding sprint while carrying, like a person would
+        // CPU cover defenders sprint to cut off a runner, like you holding TACKLE
+        if (p.side === 1 && p.urgency >= 1 && carrierNow && carrierNow.side === 0 && !eng.remote && !eng.cfg.live && p.stamina > 0.2 && dist(p.x, p.z, carrierNow.x, carrierNow.z) < 18) {
+          spd *= 1 + (CFG.run.sprintMult - 1) * eng.dc.cpuSprint;
+          p.stamina = clamp(p.stamina - CFG.stamina.chaseDrain * eng.dc.cpuSprint * dt, 0, 1);
+        }
+        // CPU carriers find the same extra gear a person does by holding sprint (eng.dc.cpuSprint)
+        if (p.side === 1 && carrierNow === p && eng.atBaseT < 0 && p.stamina > 0.25 && !eng.remote && !eng.cfg.live && eng.dc.cpuSprint > 0) {
+          spd *= 1 + (CFG.run.sprintMult - 1) * eng.dc.cpuSprint;
+          p.stamina = clamp(p.stamina - (CFG.stamina.sprintDrain + CFG.stamina.aiRecover) * eng.dc.cpuSprint * dt, 0, 1);
+        }
+        if (eng.simBot && !eng.simAi && p.side === 0 && carrierNow === p && eng.atBaseT < 0 && p.stamina > 0.25) {
+          spd *= CFG.run.sprintMult;
+          p.stamina = clamp(p.stamina - (CFG.stamina.sprintDrain + CFG.stamina.aiRecover) * dt, 0, 1);
+        }
         dvx = (dx / d) * spd;
         dvz = (dz / d) * spd;
       }
@@ -269,6 +287,21 @@ export function updateAI(eng: MatchEngine, dt: number) {
     p.tz = t.z;
     p.urgency = 0.95;
   }
+  // CPU support lines: the nearest one or two run just behind the carrier's shoulders,
+  // there for the offload or the pop pass
+  if (att === 1 && carrier && eng.atBaseT < 0 && !eng.remote && !eng.cfg.live) {
+    const n = eng.dc.decision > 0.6 ? 2 : eng.dc.decision > 0.3 ? 1 : 0;
+    const sup = eng.teams[1]
+      .filter((p) => p !== carrier && p.state === 'free' && (carrier.x - p.x) * dAtt > -1)
+      .sort((p, q) => dist(p.x, p.z, carrier.x, carrier.z) - dist(q.x, q.z, carrier.x, carrier.z))
+      .slice(0, n);
+    sup.forEach((p, i) => {
+      const s = n === 1 ? Math.sign(p.z - carrier.z) || 1 : i === 0 ? -1 : 1;
+      p.tx = carrier.x - dAtt * 2.2 + carrier.vx * 0.3;
+      p.tz = clamp(carrier.z + s * 3.2, -33, 33);
+      p.urgency = 1;
+    });
+  }
 
   // ----- defence
   const defenders = eng.teams[def].filter((p) => p.state === 'free' && !(p === eng.controlled && eng.isUserDriving(p)));
@@ -294,71 +327,75 @@ export function updateAI(eng: MatchEngine, dt: number) {
     return;
   }
 
-  const attackers = eng.teams[att].filter((p) => p.state !== 'off' && p.state !== 'down' && p.state !== 'bound').sort((p, q) => p.z - q.z);
-  // Chasers: up to two closest defenders hunt the carrier.
-  const hunt = carrier ?? (b.pass ? b.pass.target : null);
-  const sorted = [...defenders].sort((p, q) => dist(p.x, p.z, fx, fz) - dist(q.x, q.z, fx, fz));
-  const chasers = new Set(eng.atBaseT >= 0 ? [] : sorted.slice(0, eng.phase === 'kickoff' ? 2 : 1));
-  const fb = defenders.find((p) => p.num === 15);
-  const lineDef = defenders.filter((p) => !chasers.has(p) && p !== fb).sort((p, q) => p.z - q.z);
-  // Line speed: blitz rushes up, drift sits off and slides; harder CPUs get up quicker.
-  const ds = eng.tac[def].defence;
-  const lineGap = ds === 'blitz' ? 3.2 : ds === 'drift' ? 6 : 5;
-  const lineX = fx + dAtt * (eng.atBaseT >= 0 ? 3.4 : lineGap);
-  const lineUrg = (ds === 'blitz' ? 0.95 : ds === 'drift' ? 0.72 : 0.8) * eng.customTac(def).lineSpeed + (def === 1 ? CFG.difficulty.cpuLineSpeed[eng.cfg.difficulty] : 0);
-  const drift = ds === 'drift' ? 0.5 : ds === 'blitz' ? 0.2 : 0.35;
-  // Even lanes centred on the ball, nudged towards the attacker in each lane.
-  const n = lineDef.length;
-  const spacing = Math.min(eng.cfg.sevens ? 10 : 6.2, 62 / Math.max(1, n));
-  let centre = fz;
-  const half = ((n - 1) / 2) * spacing;
-  centre = clamp(centre, -33 + half, 33 - half);
-  lineDef.forEach((p, i) => {
-    const even = centre + (i - (n - 1) / 2) * spacing;
-    const idx = n > 1 ? Math.round((i * (attackers.length - 1)) / (n - 1)) : 0;
-    const a = attackers[idx];
-    const lane = a ? a.z * drift + even * (1 - drift) : even;
-    const wing = p.num === 11 || p.num === 14;
-    // Wingers sit back a little to cover the kick unless blitzing.
-    p.tx = lineX + dAtt * (wing ? (ds === 'blitz' ? 1.5 : 4) : 0);
-    p.tz = clamp(lane, -33, 33);
-    p.urgency = clamp(lineUrg, 0.5, 1);
-  });
-  if (fb && !chasers.has(fb)) {
-    fb.tx = clamp(fx + dAtt * 20, -FIELD.tryX + 2, FIELD.tryX - 2);
-    fb.tz = fz * 0.6;
-    fb.urgency = 0.7;
-  }
-  for (const p of chasers) {
-    if (hunt) {
-      p.tx = hunt.x + hunt.vx * 0.35;
-      p.tz = hunt.z + hunt.vz * 0.35;
-    } else {
-      p.tx = fx;
-      p.tz = fz;
+  if (def === 1 && !eng.remote && !eng.cfg.live) cpuDefence(eng, att, defenders, fx, fz, dAtt);
+  else {
+    const attackers = eng.teams[att].filter((p) => p.state !== 'off' && p.state !== 'down' && p.state !== 'bound').sort((p, q) => p.z - q.z);
+    // Chasers: up to two closest defenders hunt the carrier.
+    const hunt = carrier ?? (b.pass ? b.pass.target : null);
+    const sorted = [...defenders].sort((p, q) => dist(p.x, p.z, fx, fz) - dist(q.x, q.z, fx, fz));
+    const chasers = new Set(eng.atBaseT >= 0 ? [] : sorted.slice(0, eng.phase === 'kickoff' ? 2 : 1));
+    const fb = defenders.find((p) => p.num === 15);
+    const lineDef = defenders.filter((p) => !chasers.has(p) && p !== fb).sort((p, q) => p.z - q.z);
+    // Line speed: blitz rushes up, drift sits off and slides; harder CPUs get up quicker.
+    const ds = eng.tac[def].defence;
+    const lineGap = ds === 'blitz' ? 3.2 : ds === 'drift' ? 6 : 5;
+    const lineX = fx + dAtt * (eng.atBaseT >= 0 ? 3.4 : lineGap);
+    const lineUrg = (ds === 'blitz' ? 0.95 : ds === 'drift' ? 0.72 : 0.8) * eng.customTac(def).lineSpeed + (def === 1 ? eng.dc.lineSpeed : 0);
+    const drift = ds === 'drift' ? 0.5 : ds === 'blitz' ? 0.2 : 0.35;
+    // Even lanes centred on the ball, nudged towards the attacker in each lane.
+    const n = lineDef.length;
+    const spacing = Math.min(eng.cfg.sevens ? 10 : 6.2, 62 / Math.max(1, n));
+    let centre = fz;
+    const half = ((n - 1) / 2) * spacing;
+    centre = clamp(centre, -33 + half, 33 - half);
+    lineDef.forEach((p, i) => {
+      const even = centre + (i - (n - 1) / 2) * spacing;
+      const idx = n > 1 ? Math.round((i * (attackers.length - 1)) / (n - 1)) : 0;
+      const a = attackers[idx];
+      const lane = a ? a.z * drift + even * (1 - drift) : even;
+      const wing = p.num === 11 || p.num === 14;
+      // Wingers sit back a little to cover the kick unless blitzing.
+      p.tx = lineX + dAtt * (wing ? (ds === 'blitz' ? 1.5 : 4) : 0);
+      p.tz = clamp(lane, -33, 33);
+      p.urgency = clamp(lineUrg, 0.5, 1);
+    });
+    if (fb && !chasers.has(fb)) {
+      fb.tx = clamp(fx + dAtt * 20, -FIELD.tryX + 2, FIELD.tryX - 2);
+      fb.tz = fz * 0.6;
+      fb.urgency = 0.7;
     }
-    p.urgency = 1;
+    for (const p of chasers) {
+      if (hunt) {
+        p.tx = hunt.x + hunt.vx * 0.35;
+        p.tz = hunt.z + hunt.vz * 0.35;
+      } else {
+        p.tx = fx;
+        p.tz = fz;
+      }
+      p.urgency = 1;
+    }
   }
 
   // Holding TACKLE: the controlled defender tackles automatically once in range.
   const uc = eng.controlled;
   if (carrier && eng.phase === 'play' && eng.atBaseT < 0 && uc && eng.input.tackleHold && uc.side !== carrier.side && uc.state === 'free' && uc.tackleCD <= 0) {
-    const reach = CFG.tackle.userHold[eng.cfg.difficulty];
+    const reach = eng.dc.userHold;
     if (dist(uc.x, uc.z, carrier.x, carrier.z) <= reach) eng.attemptTackle(uc, carrier, false);
   }
   // live: the guest's player tackles like the host's: hold TACKLE, same reach
   const rp = eng.remote?.p;
   if (rp && carrier && eng.phase === 'play' && eng.atBaseT < 0 && eng.remote!.inp.tackle && rp.side !== carrier.side && rp.state === 'free' && rp.tackleCD <= 0) {
-    if (dist(rp.x, rp.z, carrier.x, carrier.z) <= CFG.tackle.userHold[eng.cfg.difficulty]) eng.attemptTackle(rp, carrier, false);
+    if (dist(rp.x, rp.z, carrier.x, carrier.z) <= eng.dc.userHold) eng.attemptTackle(rp, carrier, false);
   }
   // CPU tackles (the user's controlled defender only tackles when the button is pressed)
   // The ball at the base of a ruck is still part of it: nobody may tackle the 9 until he plays it.
   if (carrier && eng.phase === 'play' && eng.atBaseT < 0) {
     for (const p of eng.teams[def]) {
-      if (p.state !== 'free' || p.tackleCD > 0 || p === eng.controlled || p === rp) continue;
+      if (p.state !== 'free' || p.tackleCD > 0 || (p === eng.controlled && !eng.simAi) || p === rp) continue;
       const d = dist(p.x, p.z, carrier.x, carrier.z);
       // Only tackle from in front or the side, not by catching up from behind on a sprinter.
-      const fromBehind = (carrier.x - p.x) * dirOf(carrier.side) > 0.4 && Math.hypot(carrier.vx, carrier.vz) > 5;
+      // (a sharp CPU cover defender can still ankle-tap from behind: eng.dc.cpuSprint)
+      const fromBehind = (carrier.x - p.x) * dirOf(carrier.side) > 0.4 && Math.hypot(carrier.vx, carrier.vz) > 5 && !(def === 1 && eng.dc.cpuSprint >= 0.8 && !eng.remote && !eng.cfg.live);
       if (d < CFG.tackle.cpu && !fromBehind) {
         eng.attemptTackle(p, carrier, false);
         if (eng.ball.carrier !== carrier) break;
@@ -369,7 +406,225 @@ export function updateAI(eng: MatchEngine, dt: number) {
   void dt;
 }
 
+/**
+ * The CPU defensive line: one defender per channel with no bunching, the inside shoulder covered,
+ * rush or drift depending on how you attack, a backfield that sits deeper when you kick, a sweeper
+ * for grubbers, and two at a dangerous carrier. How well it does each of these is eng.dc.
+ */
+function cpuDefence(eng: MatchEngine, att: Side, defenders: P[], fx: number, fz: number, dAtt: number) {
+  const dc = eng.dc;
+  const b = eng.ball;
+  const carrier = b.carrier;
+  const hunt = carrier ?? (b.pass ? b.pass.target : null);
+  const attackers = eng.teams[att].filter((p) => p.state !== 'off' && p.state !== 'down' && p.state !== 'bound').sort((p, q) => p.z - q.z);
+  const wideH = Brain.habit(eng, 'wide') * dc.adapt;
+  const insideH = Brain.habit(eng, 'inside') * dc.adapt;
+  const kickH = Brain.habit(eng, 'kick') * dc.adapt;
+  const sorted = [...defenders].sort((p, q) => dist(p.x, p.z, fx, fz) - dist(q.x, q.z, fx, fz));
+  // two at a dangerous runner (decided once per carrier)
+  if (hunt && eng.doubleOn !== hunt) eng.doubleOn = Brain.dangerous(eng, hunt) && rand.chance(dc.doubleTackle) ? hunt : null;
+  const nChase = eng.atBaseT >= 0 ? 0 : eng.phase === 'kickoff' ? 2 : hunt && eng.doubleOn === hunt ? 2 : 1;
+  const chasers = new Set(sorted.slice(0, nChase));
+  const fb = defenders.find((p) => p.num === 15);
+  // sweeper: when you like to kick (or they're rushing) the 9 hangs back for the grubber / chip
+  const ds0 = eng.tac[1].defence;
+  const rushing = dc.rush && ds0 !== 'drift' && wideH < 0.5;
+  const nine = defenders.find((p) => p.num === 9);
+  const sweeper = nine && !chasers.has(nine) && (kickH > 0.25 || (rushing && dc.kickIQ > 0.6)) ? nine : null;
+  const lineDef = defenders.filter((p) => !chasers.has(p) && p !== fb && p !== sweeper).sort((p, q) => p.z - q.z);
+  // rush when it suits; drift when you keep going wide
+  const ds = rushing ? 'blitz' : wideH > 0.35 ? 'drift' : ds0;
+  const lineGap = ds === 'blitz' ? 3 : ds === 'drift' ? 5.6 : 4.8;
+  const lineX = fx + dAtt * (eng.atBaseT >= 0 ? 3.4 : lineGap);
+  const lineUrg = (ds === 'blitz' ? 0.95 : ds === 'drift' ? 0.74 : 0.82) * eng.customTac(1).lineSpeed + dc.lineSpeed;
+  const drift = ds === 'drift' ? 0.5 + wideH * 0.25 : ds === 'blitz' ? 0.2 : 0.35;
+  const n = lineDef.length;
+  const spacing = Math.min(eng.cfg.sevens ? 10 : 6.2, 62 / Math.max(1, n));
+  const half = ((n - 1) / 2) * spacing;
+  const centre = clamp(fz + (ds === 'drift' ? Math.sign(fz || 1) * -2 : 0), -33 + half, 33 - half);
+  // the inside shoulder: which way is "inside" for the carrier (back towards the ruck / where it came from)
+  const inSign = Math.sign(eng.habits.originZ - fz) || 0;
+  const cover = dc.insideCover * 0.9 + insideH * 1.2;
+  const lanes = lineDef.map((_p, i) => {
+    const even = centre + (i - (n - 1) / 2) * spacing;
+    const idx = n > 1 ? Math.round((i * (attackers.length - 1)) / (n - 1)) : 0;
+    const a = attackers[idx];
+    return a ? a.z * drift + even * (1 - drift) : even;
+  });
+  // no bunching: keep every channel at least 3.5m apart
+  for (let i = 1; i < lanes.length; i++) if (lanes[i] - lanes[i - 1] < 3.5) lanes[i] = lanes[i - 1] + 3.5;
+  lineDef.forEach((p, i) => {
+    const wing = p.num === 11 || p.num === 14;
+    let lane = lanes[i];
+    // the man opposite the ball sits on its inside shoulder (stops the step back inside)
+    if (Math.abs(lane - fz) < spacing * 0.6) lane += inSign * cover;
+    // wingers drop back for the kick when you've been kicking (or it's a kicking spot)
+    const deep = wing ? (ds === 'blitz' ? 1.5 : 4) + kickH * 9 : 0;
+    p.tx = lineX + dAtt * deep;
+    p.tz = clamp(lane, -33, 33);
+    // rush: the line comes up together (no dog-leg), fastest opposite the ball
+    p.urgency = clamp(lineUrg + (ds === 'blitz' && Math.abs(lane - fz) < 12 ? 0.08 : 0), 0.5, 1);
+  });
+  if (sweeper) {
+    sweeper.tx = clamp(fx + dAtt * (9 + kickH * 4), -FIELD.tryX + 1, FIELD.tryX - 1);
+    sweeper.tz = fz * 0.8;
+    sweeper.urgency = 0.85;
+  }
+  if (fb && !chasers.has(fb)) {
+    fb.tx = clamp(fx + dAtt * (20 + kickH * 10), -FIELD.tryX + 2, FIELD.tryX - 2);
+    fb.tz = fz * 0.6;
+    fb.urgency = 0.75;
+  }
+  let k = 0;
+  for (const p of chasers) {
+    if (hunt) {
+      // the second man comes from the other side, so the carrier can't step both
+      const side = k++ === 0 ? 0 : (Math.sign(p.z - hunt.z) || 1) * 0.8;
+      p.tx = hunt.x + hunt.vx * 0.35;
+      p.tz = hunt.z + hunt.vz * 0.35 + side;
+    } else {
+      p.tx = fx;
+      p.tz = fz;
+    }
+    p.urgency = 1;
+  }
+}
+
 export function cpuCarrier(eng: MatchEngine, dt: number, c: P) {
+  if (c.side === 1 && !eng.remote && !eng.cfg.live) return smartCarrier(eng, dt, c);
+  return legacyCarrier(eng, dt, c);
+}
+
+/**
+ * The CPU ball carrier: runs at the biggest gap, passes to the man in space when a defender
+ * commits, crashes it up with forward pods off the ruck before going wide, and kicks for
+ * territory / touch / the corner when that is the better option. Quality = eng.dc.decision.
+ */
+function smartCarrier(eng: MatchEngine, dt: number, c: P) {
+  const dc = eng.dc;
+  const d = dirOf(c.side);
+  const opp = eng.teams[other(c.side)];
+  let steerZ = 0;
+  let nearest = 99;
+  let nearestP: P | null = null;
+  for (const o of opp) {
+    if (o.state !== 'free') continue;
+    const ahead = (o.x - c.x) * d;
+    const dd = dist(o.x, o.z, c.x, c.z);
+    if (ahead > -1 && dd < 8) {
+      steerZ -= Math.sign(o.z - c.z || 0.01) * (8 - dd) * 0.4;
+      if (dd < nearest) {
+        nearest = dd;
+        nearestP = o;
+      }
+    }
+  }
+  if (Math.abs(c.z) > 28) steerZ -= Math.sign(c.z) * 3;
+  const atBase = eng.atBaseT >= 0 && eng.ball.carrier === c;
+  if (!atBase) {
+    // look for the gap every so often (sharper levels look more often and see it more often)
+    eng.aiGapT -= dt;
+    if (eng.aiGapT <= 0) {
+      eng.aiGapT = dc.reaction * 0.6;
+      eng.aiGapZ = rand.chance(dc.decision) ? Brain.findGap(eng, c) : null;
+    }
+  }
+  let tz = c.z + steerZ;
+  if (!atBase && eng.aiGapZ !== null) tz = c.z + clamp(eng.aiGapZ - c.z, -6, 6) + steerZ * 0.35;
+  // mismatches: a back runs at the slowest defender in front (a prop on a winger)
+  if (c.num >= 9 && rand.chance(dc.decision)) {
+    let weak: P | null = null;
+    for (const o of opp) {
+      if (o.state !== 'free') continue;
+      const ahead = (o.x - c.x) * d;
+      if (ahead > 0 && ahead < 12 && Math.abs(o.z - c.z) < 10 && (!weak || o.r.pace < weak.r.pace)) weak = o;
+    }
+    if (weak && weak.r.pace < c.r.pace - 15) tz += Math.sign(weak.z - c.z || 1) * 1.6;
+  }
+  c.tx = atBase ? c.x : c.x + d * 10;
+  c.tz = atBase ? c.z : clamp(tz, -33, 33);
+  c.urgency = atBase ? 0.1 : 1;
+
+  eng.aiDecisionT -= dt;
+  if (atBase) {
+    eng.atBaseT += dt;
+    // the 9 waits for his line to set (sharper 9s play it quicker)
+    if (eng.atBaseT > 1.4 - dc.decision * 0.5 && (eng.attackSpread(c.side) < 3 || eng.atBaseT > 3.2)) {
+      eng.atBaseT = -1;
+      const toLine = FIELD.tryX - c.x * d;
+      if (toLine < 6 && rand.chance(0.45)) return eng.pickAndGo(c);
+      if (Brain.cpuKickChoice(eng, c, true, nearest)) return;
+      // forward pods: a phase or two up the middle off the 9, then the ball goes wide
+      const podPhase = eng.phaseCount % 3 !== 0 && rand.chance(0.25 + dc.decision * 0.35);
+      if (podPhase) {
+        const fwd = eng.teams[c.side]
+          .filter((p) => p.num <= 8 && p.state === 'free' && dist(p.x, p.z, c.x, c.z) < 9 && (c.x - p.x) * d > -0.5)
+          .sort((p, q) => dist(p.x, p.z, c.x, c.z) - dist(q.x, q.z, c.x, c.z))[0];
+        if (fwd && eng.doPass(c, false, Brain.passHint(eng, fwd.z - c.z), true, fwd)) return;
+      }
+      if (!eng.nearestOpponent(c, 4.5) && rand.chance(0.12)) {
+        c.vx = d * 4; // snipe round the fringe
+        return;
+      }
+      const space = rand.chance(dc.decision) ? Brain.supportInSpace(eng, c, 22) : null;
+      if (space && eng.doPass(c, dist(space.x, space.z, c.x, c.z) > 12, Brain.passHint(eng, space.z - c.z), true, space)) return;
+      eng.doPass(c, rand.chance(0.2), 0, true);
+    }
+    return;
+  }
+  // contact coming: a sharp carrier times his step or fend, or gets the pass away first
+  if (nearestP && nearest < 2.4 && c.sidestepT <= 0 && c.sidestepCD <= 0 && c.handoffT <= 0) {
+    c.sidestepCD = 1.2;
+    if (rand.chance(dc.decision)) {
+      const sup = rand.chance(0.45) ? Brain.supportInSpace(eng, c, 10) : null;
+      if (sup && eng.doPass(c, false, Brain.passHint(eng, sup.z - c.z), false, sup)) return;
+      if (c.r.pace >= c.r.strength - 5) {
+        c.sidestepT = 0.35;
+        c.sideDir = Math.sign(c.z - nearestP.z) || 1;
+        c.fx = c.sideDir * Math.cos(c.heading) > 0 ? 'sidestepR' : 'sidestepL';
+      } else {
+        c.handoffT = 0.6;
+        c.fx = 'handoff';
+        if (nearest < 2) eng.tryFend(c, nearestP);
+      }
+      return;
+    }
+  }
+  if (eng.aiDecisionT > 0) return;
+  eng.aiDecisionT = dc.reaction;
+  if (Brain.cpuKickChoice(eng, c, false, nearest)) return;
+  // a less savvy CPU still hoofs it from deep sometimes
+  const ownDist = FIELD.tryX + c.x * d;
+  if (!rand.chance(dc.kickIQ) && (c.num === 10 || c.num === 15 || c.num === 9) && ownDist < 32 && nearest < 9 && rand.chance(0.3)) {
+    eng.kickTo(c, rand.range(32, 48), rand.range(-0.45, 0.45), 'punt');
+    return;
+  }
+  if (nearest < 3.2 && nearestP) {
+    // the defender is on him: give it to the man in space, or step / fend
+    const sup = rand.chance(0.3 + dc.decision * 0.55) ? Brain.supportInSpace(eng, c, 14) : null;
+    if (sup && eng.doPass(c, dist(sup.x, sup.z, c.x, c.z) > 10, Brain.passHint(eng, sup.z - c.z), false, sup)) return;
+    const r = rand.next();
+    if (r < 0.35 * (c.r.passing / 80) * (1 - dc.decision * 0.5)) {
+      if (eng.doPass(c, rand.chance(0.3), 0)) return;
+    }
+    if (r < 0.7 && c.sidestepT <= 0 && rand.chance(c.r.pace / 160)) {
+      c.sidestepT = 0.35;
+      c.sideDir = Math.sign(c.z - nearestP.z) || 1;
+      c.fx = c.sideDir * Math.cos(c.heading) > 0 ? 'sidestepR' : 'sidestepL';
+    } else if (c.handoffT <= 0 && rand.chance(c.r.strength / 200)) {
+      c.handoffT = 0.6;
+      c.fx = 'handoff';
+      if (nearest < 2) eng.tryFend(c, nearestP);
+    }
+  } else if (nearest < 6.5 && rand.chance(dc.decision * 0.3)) {
+    // draw and pass: the defender has committed, the support runner outside him is free
+    const sup = Brain.supportInSpace(eng, c, 12);
+    if (sup) eng.doPass(c, dist(sup.x, sup.z, c.x, c.z) > 10, Brain.passHint(eng, sup.z - c.z), false, sup);
+  }
+}
+
+/** The original carrier logic: the test bot on your team, and live matches. */
+function legacyCarrier(eng: MatchEngine, dt: number, c: P) {
   const d = dirOf(c.side);
   const opp = eng.teams[other(c.side)];
   // steering: forward plus avoidance of defenders in front
@@ -390,7 +645,7 @@ export function cpuCarrier(eng: MatchEngine, dt: number, c: P) {
   }
   if (Math.abs(c.z) > 28) steerZ -= Math.sign(c.z) * 3;
   // Target mismatches: run at the slowest defender in front (a prop on a winger).
-  if (c.side === 1 && c.num >= 9) {
+  if ((c.side === 1 || eng.simBot) && c.num >= 9) {
     let weak: P | null = null;
     for (const o of opp) {
       if (o.state !== 'free') continue;
@@ -408,11 +663,11 @@ export function cpuCarrier(eng: MatchEngine, dt: number, c: P) {
   if (atBase) {
     eng.atBaseT += dt;
     // The CPU scrum-half waits for its line to set before passing.
-    if (c.side === 1 && eng.atBaseT > 1.4 && (eng.attackSpread(1) < 3 || eng.atBaseT > 3.2)) {
+    if ((c.side === 1 || eng.simBot) && eng.atBaseT > 1.4 && (eng.attackSpread(c.side) < 3 || eng.atBaseT > 3.2)) {
       eng.atBaseT = -1;
       const toLine = FIELD.tryX - c.x * d;
       const ownHalf = c.x * d < 0;
-      const kickK = { low: 0.5, balanced: 1, territory: 1.8 }[eng.tac[1].kicking];
+      const kickK = { low: 0.5, balanced: 1, territory: 1.8 }[eng.tac[c.side].kicking];
       if (toLine < 6 && rand.chance(0.45)) eng.pickAndGo(c);
       else if (ownHalf && rand.chance(0.16 * kickK)) {
         eng.kickTo(c, rand.range(20, 30), rand.range(-0.25, 0.25), 'box');
@@ -423,7 +678,7 @@ export function cpuCarrier(eng: MatchEngine, dt: number, c: P) {
     }
     return;
   }
-  if (c.side === 0) return; // user team support carrier is never AI driven beyond running
+  if (c.side === 0 && !eng.simBot) return; // user team support carrier is never AI driven beyond running
   if (eng.remote?.p === c) return; // live: the guest makes the calls
   if (eng.aiDecisionT > 0) return;
   eng.aiDecisionT = 0.45;
@@ -443,9 +698,11 @@ export function cpuCarrier(eng: MatchEngine, dt: number, c: P) {
       c.sidestepT = 0.35;
       c.sideDir = Math.sign(c.z - nearestP.z) || 1;
       c.fx = c.sideDir * Math.cos(c.heading) > 0 ? 'sidestepR' : 'sidestepL';
+      if (c.side === 0) Brain.noteStep(eng, c);
     } else if (c.handoffT <= 0 && rand.chance(c.r.strength / 200)) {
       c.handoffT = 0.6;
       c.fx = 'handoff';
+      if (c.side === 0) eng.spam.fend += 1;
       if (nearest < 2) eng.tryFend(c, nearestP);
     }
   }

@@ -1,4 +1,5 @@
 import { resolveQuality } from '../game/view/quality';
+import { ADAPTIVE, byLevel } from '../game/difficulty';
 import { useSyncExternalStore } from 'react';
 import { makeRng, uid } from '../util/rng';
 import { randomCard, type Player } from '../data/players';
@@ -294,7 +295,8 @@ export function claimChallenge(id: string) {
   audio.coin();
 }
 
-const DIFF_MULT = { easy: 0.8, medium: 1, hard: 1.4, elite: 1.8 } as const;
+/** coins scale with difficulty (see TUNING[level].reward) */
+const DIFF_MULT = byLevel('reward');
 
 /** called after every recorded match (online leaderboards, achievements) */
 const matchHooks: ((r: MatchResult) => void)[] = [];
@@ -316,6 +318,12 @@ export function recordMatch(r: MatchResult): number {
     if (won) p.stats.wins++;
     else if (drawn) p.stats.draws++;
     else p.stats.losses++;
+    // Adaptive: wins sharpen the CPU a little, losses ease it off (big margins count 1.5x)
+    if (p.settings.adaptive) {
+      const m = userScore - oppScore;
+      const d = Math.sign(m) * ADAPTIVE.step * (Math.abs(m) >= 15 ? 1.5 : 1);
+      p.settings.adaptNudge = Math.max(-ADAPTIVE.max, Math.min(ADAPTIVE.max, (p.settings.adaptNudge ?? 0) + d));
+    }
     p.stats.tries += r.user.tries;
     p.stats.tackles += r.user.tackles;
     const side = r.userSide as 0 | 1;
@@ -324,7 +332,7 @@ export function recordMatch(r: MatchResult): number {
       if (c.claimed) continue;
       const add: Record<ChallengeKind, number> = {
         win: won ? 1 : 0,
-        hardWin: won && r.difficulty === 'hard' ? 1 : 0,
+        hardWin: won && (r.difficulty === 'hard' || r.difficulty === 'elite' || r.difficulty === 'legend') ? 1 : 0,
         tries: r.user.tries,
         tackles: r.user.tackles,
         conversions: r.user.conversions,

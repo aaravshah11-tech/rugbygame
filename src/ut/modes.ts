@@ -76,7 +76,7 @@ export const MOMENTS: MomentDef[] = [
   { id: 'two-tries', name: 'Double Trouble', desc: 'Score 2 tries in the last 10 minutes', challenge: { score: [0, 0], secondHalfAt: 1800, goal: 'scoreTries', target: 2 }, oppOvr: 78 },
   { id: 'scrum-5', name: 'Five-Metre Scrum', desc: 'Score from a scrum 5m out', challenge: { startX: 45, secondHalfAt: 2160, goal: 'scoreTries', target: 1 }, oppOvr: 82 },
 ];
-const STARS: Record<Difficulty, number> = { easy: 1, medium: 2, hard: 3, elite: 3 };
+const STARS: Record<Difficulty, number> = { easy: 1, medium: 2, hard: 3, elite: 3, legend: 3 };
 export const momentStars = (s: UTState) => Object.values(s.moments).reduce((a, b) => a + b, 0);
 
 // ------------------------------------------------------------------ launching

@@ -82,7 +82,7 @@ export function cardPool(): BaseCard[] {
       const key = `${p.first} ${p.last}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const ovr = ovrFor(p.ratings, p.position);
+      const ovr = clamp(ovrFor(p.ratings, p.position) + (p.ovrBonus ?? 0), 1, 99);
       const rare = ovr >= RARE.alwaysAtOvr || (hashString('rare-' + p.id) % 1000) / 1000 < RARE.shareBelow;
       out.push({ id: p.id, player: p, team: t.id, nation: t.id, league: leagueOf(t.id), ovr, rare });
     }
@@ -189,7 +189,7 @@ export function view(card: OwnedCard): CardView {
   const r = { ...base.player.ratings };
   for (const k of Object.keys(r) as (keyof Ratings)[]) r[k] = clamp(r[k] + boost + (card.evo?.boost[k] ?? 0), 1, 99);
   const pos = card.pos ?? base.player.position;
-  const ovr = clamp(ovrFor(r, pos) + (card.evo?.ovrBonus ?? 0), 1, 99);
+  const ovr = clamp(ovrFor(r, pos) + (base.player.ovrBonus ?? 0) + (card.evo?.ovrBonus ?? 0), 1, 99);
   const g = posInfo(pos).group;
   const face: FaceStats = {
     PAC: r.pace,

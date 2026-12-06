@@ -1,0 +1,2650 @@
+{
+ "easy": [
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    147,
+    0
+   ],
+   "tries": [
+    21,
+    0
+   ],
+   "tackles": [
+    29,
+    22
+   ],
+   "missed": [
+    2,
+    77
+   ],
+   "turnovers": [
+    3,
+    0
+   ],
+   "pens": [
+    0,
+    6
+   ],
+   "breaks": [
+    1979,
+    0
+   ]
+  },
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    126,
+    3
+   ],
+   "tries": [
+    18,
+    0
+   ],
+   "tackles": [
+    39,
+    23
+   ],
+   "missed": [
+    2,
+    64
+   ],
+   "turnovers": [
+    8,
+    1
+   ],
+   "pens": [
+    4,
+    2
+   ],
+   "breaks": [
+    1707,
+    0
+   ]
+  },
+  {
+   "u": "SCO",
+   "o": "ENG",
+   "ended": true,
+   "score": [
+    126,
+    6
+   ],
+   "tries": [
+    18,
+    0
+   ],
+   "tackles": [
+    52,
+    17
+   ],
+   "missed": [
+    5,
+    46
+   ],
+   "turnovers": [
+    7,
+    0
+   ],
+   "pens": [
+    2,
+    0
+   ],
+   "breaks": [
+    2346,
+    0
+   ]
+  },
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    91,
+    0
+   ],
+   "tries": [
+    13,
+    0
+   ],
+   "tackles": [
+    41,
+    22
+   ],
+   "missed": [
+    1,
+    55
+   ],
+   "turnovers": [
+    4,
+    0
+   ],
+   "pens": [
+    2,
+    2
+   ],
+   "breaks": [
+    1285,
+    0
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    98,
+    3
+   ],
+   "tries": [
+    14,
+    0
+   ],
+   "tackles": [
+    43,
+    23
+   ],
+   "missed": [
+    2,
+    59
+   ],
+   "turnovers": [
+    3,
+    0
+   ],
+   "pens": [
+    3,
+    0
+   ],
+   "breaks": [
+    1550,
+    0
+   ]
+  },
+  {
+   "u": "ENG",
+   "o": "SCO",
+   "ended": true,
+   "score": [
+    143,
+    0
+   ],
+   "tries": [
+    20,
+    0
+   ],
+   "tackles": [
+    36,
+    22
+   ],
+   "missed": [
+    2,
+    71
+   ],
+   "turnovers": [
+    4,
+    0
+   ],
+   "pens": [
+    0,
+    2
+   ],
+   "breaks": [
+    2145,
+    0
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    111,
+    9
+   ],
+   "tries": [
+    15,
+    0
+   ],
+   "tackles": [
+    50,
+    18
+   ],
+   "missed": [
+    5,
+    54
+   ],
+   "turnovers": [
+    4,
+    0
+   ],
+   "pens": [
+    5,
+    4
+   ],
+   "breaks": [
+    1411,
+    0
+   ]
+  },
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    136,
+    0
+   ],
+   "tries": [
+    19,
+    0
+   ],
+   "tackles": [
+    44,
+    18
+   ],
+   "missed": [
+    6,
+    56
+   ],
+   "turnovers": [
+    7,
+    0
+   ],
+   "pens": [
+    0,
+    4
+   ],
+   "breaks": [
+    1800,
+    0
+   ]
+  },
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    105,
+    0
+   ],
+   "tries": [
+    15,
+    0
+   ],
+   "tackles": [
+    36,
+    29
+   ],
+   "missed": [
+    5,
+    58
+   ],
+   "turnovers": [
+    7,
+    1
+   ],
+   "pens": [
+    5,
+    2
+   ],
+   "breaks": [
+    1892,
+    0
+   ]
+  },
+  {
+   "u": "SCO",
+   "o": "ENG",
+   "ended": true,
+   "score": [
+    70,
+    6
+   ],
+   "tries": [
+    10,
+    0
+   ],
+   "tackles": [
+    48,
+    22
+   ],
+   "missed": [
+    6,
+    36
+   ],
+   "turnovers": [
+    7,
+    1
+   ],
+   "pens": [
+    4,
+    0
+   ],
+   "breaks": [
+    665,
+    0
+   ]
+  },
+  {
+   "u": "AUS",
+   "o": "ARG",
+   "ended": true,
+   "score": [
+    108,
+    3
+   ],
+   "tries": [
+    15,
+    0
+   ],
+   "tackles": [
+    46,
+    23
+   ],
+   "missed": [
+    7,
+    46
+   ],
+   "turnovers": [
+    4,
+    1
+   ],
+   "pens": [
+    2,
+    2
+   ],
+   "breaks": [
+    1701,
+    0
+   ]
+  },
+  {
+   "u": "AUS",
+   "o": "ARG",
+   "ended": true,
+   "score": [
+    108,
+    0
+   ],
+   "tries": [
+    15,
+    0
+   ],
+   "tackles": [
+    39,
+    20
+   ],
+   "missed": [
+    4,
+    74
+   ],
+   "turnovers": [
+    5,
+    2
+   ],
+   "pens": [
+    1,
+    3
+   ],
+   "breaks": [
+    1358,
+    0
+   ]
+  },
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    101,
+    0
+   ],
+   "tries": [
+    14,
+    0
+   ],
+   "tackles": [
+    51,
+    20
+   ],
+   "missed": [
+    5,
+    63
+   ],
+   "turnovers": [
+    2,
+    1
+   ],
+   "pens": [
+    1,
+    1
+   ],
+   "breaks": [
+    1013,
+    0
+   ]
+  },
+  {
+   "u": "ARG",
+   "o": "AUS",
+   "ended": true,
+   "score": [
+    150,
+    0
+   ],
+   "tries": [
+    22,
+    0
+   ],
+   "tackles": [
+    45,
+    20
+   ],
+   "missed": [
+    4,
+    56
+   ],
+   "turnovers": [
+    10,
+    0
+   ],
+   "pens": [
+    2,
+    2
+   ],
+   "breaks": [
+    3185,
+    0
+   ]
+  },
+  {
+   "u": "ENG",
+   "o": "SCO",
+   "ended": true,
+   "score": [
+    133,
+    3
+   ],
+   "tries": [
+    19,
+    0
+   ],
+   "tackles": [
+    27,
+    24
+   ],
+   "missed": [
+    3,
+    75
+   ],
+   "turnovers": [
+    3,
+    3
+   ],
+   "pens": [
+    1,
+    0
+   ],
+   "breaks": [
+    2072,
+    0
+   ]
+  },
+  {
+   "u": "ARG",
+   "o": "AUS",
+   "ended": true,
+   "score": [
+    98,
+    3
+   ],
+   "tries": [
+    14,
+    0
+   ],
+   "tackles": [
+    38,
+    27
+   ],
+   "missed": [
+    4,
+    55
+   ],
+   "turnovers": [
+    6,
+    1
+   ],
+   "pens": [
+    2,
+    3
+   ],
+   "breaks": [
+    1033,
+    0
+   ]
+  },
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    157,
+    3
+   ],
+   "tries": [
+    22,
+    0
+   ],
+   "tackles": [
+    33,
+    24
+   ],
+   "missed": [
+    1,
+    80
+   ],
+   "turnovers": [
+    4,
+    1
+   ],
+   "pens": [
+    1,
+    1
+   ],
+   "breaks": [
+    2487,
+    0
+   ]
+  },
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    87,
+    0
+   ],
+   "tries": [
+    12,
+    0
+   ],
+   "tackles": [
+    51,
+    22
+   ],
+   "missed": [
+    5,
+    27
+   ],
+   "turnovers": [
+    6,
+    1
+   ],
+   "pens": [
+    2,
+    3
+   ],
+   "breaks": [
+    1169,
+    0
+   ]
+  },
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    125,
+    0
+   ],
+   "tries": [
+    17,
+    0
+   ],
+   "tackles": [
+    37,
+    20
+   ],
+   "missed": [
+    3,
+    73
+   ],
+   "turnovers": [
+    5,
+    0
+   ],
+   "pens": [
+    2,
+    2
+   ],
+   "breaks": [
+    2422,
+    0
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    143,
+    0
+   ],
+   "tries": [
+    20,
+    0
+   ],
+   "tackles": [
+    39,
+    15
+   ],
+   "missed": [
+    5,
+    65
+   ],
+   "turnovers": [
+    5,
+    1
+   ],
+   "pens": [
+    1,
+    3
+   ],
+   "breaks": [
+    2514,
+    0
+   ]
+  }
+ ],
+ "medium": [
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    21,
+    0
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    40,
+    38
+   ],
+   "missed": [
+    13,
+    37
+   ],
+   "turnovers": [
+    5,
+    2
+   ],
+   "pens": [
+    6,
+    3
+   ],
+   "breaks": [
+    195,
+    0
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    42,
+    0
+   ],
+   "tries": [
+    6,
+    0
+   ],
+   "tackles": [
+    50,
+    26
+   ],
+   "missed": [
+    19,
+    24
+   ],
+   "turnovers": [
+    6,
+    1
+   ],
+   "pens": [
+    7,
+    1
+   ],
+   "breaks": [
+    687,
+    0
+   ]
+  },
+  {
+   "u": "SCO",
+   "o": "ENG",
+   "ended": true,
+   "score": [
+    38,
+    9
+   ],
+   "tries": [
+    5,
+    0
+   ],
+   "tackles": [
+    55,
+    22
+   ],
+   "missed": [
+    34,
+    24
+   ],
+   "turnovers": [
+    3,
+    0
+   ],
+   "pens": [
+    7,
+    1
+   ],
+   "breaks": [
+    311,
+    8
+   ]
+  },
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    45,
+    0
+   ],
+   "tries": [
+    6,
+    0
+   ],
+   "tackles": [
+    51,
+    26
+   ],
+   "missed": [
+    19,
+    28
+   ],
+   "turnovers": [
+    3,
+    5
+   ],
+   "pens": [
+    2,
+    2
+   ],
+   "breaks": [
+    460,
+    0
+   ]
+  },
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    27,
+    9
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    49,
+    33
+   ],
+   "missed": [
+    20,
+    25
+   ],
+   "turnovers": [
+    6,
+    2
+   ],
+   "pens": [
+    7,
+    4
+   ],
+   "breaks": [
+    227,
+    0
+   ]
+  },
+  {
+   "u": "ENG",
+   "o": "SCO",
+   "ended": true,
+   "score": [
+    63,
+    0
+   ],
+   "tries": [
+    9,
+    0
+   ],
+   "tackles": [
+    50,
+    24
+   ],
+   "missed": [
+    21,
+    34
+   ],
+   "turnovers": [
+    3,
+    3
+   ],
+   "pens": [
+    1,
+    1
+   ],
+   "breaks": [
+    1176,
+    0
+   ]
+  },
+  {
+   "u": "AUS",
+   "o": "ARG",
+   "ended": true,
+   "score": [
+    28,
+    3
+   ],
+   "tries": [
+    4,
+    0
+   ],
+   "tackles": [
+    50,
+    34
+   ],
+   "missed": [
+    22,
+    53
+   ],
+   "turnovers": [
+    0,
+    6
+   ],
+   "pens": [
+    6,
+    3
+   ],
+   "breaks": [
+    171,
+    0
+   ]
+  },
+  {
+   "u": "ARG",
+   "o": "AUS",
+   "ended": true,
+   "score": [
+    75,
+    3
+   ],
+   "tries": [
+    11,
+    0
+   ],
+   "tackles": [
+    29,
+    44
+   ],
+   "missed": [
+    22,
+    54
+   ],
+   "turnovers": [
+    2,
+    1
+   ],
+   "pens": [
+    2,
+    1
+   ],
+   "breaks": [
+    1238,
+    93
+   ]
+  },
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    24,
+    0
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    54,
+    32
+   ],
+   "missed": [
+    23,
+    27
+   ],
+   "turnovers": [
+    4,
+    3
+   ],
+   "pens": [
+    1,
+    1
+   ],
+   "breaks": [
+    236,
+    0
+   ]
+  },
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    14,
+    0
+   ],
+   "tries": [
+    2,
+    0
+   ],
+   "tackles": [
+    43,
+    38
+   ],
+   "missed": [
+    19,
+    27
+   ],
+   "turnovers": [
+    2,
+    1
+   ],
+   "pens": [
+    3,
+    1
+   ],
+   "breaks": [
+    35,
+    0
+   ]
+  },
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    52,
+    3
+   ],
+   "tries": [
+    7,
+    0
+   ],
+   "tackles": [
+    69,
+    26
+   ],
+   "missed": [
+    30,
+    32
+   ],
+   "turnovers": [
+    6,
+    2
+   ],
+   "pens": [
+    7,
+    2
+   ],
+   "breaks": [
+    756,
+    0
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    35,
+    3
+   ],
+   "tries": [
+    5,
+    0
+   ],
+   "tackles": [
+    44,
+    28
+   ],
+   "missed": [
+    21,
+    33
+   ],
+   "turnovers": [
+    2,
+    2
+   ],
+   "pens": [
+    5,
+    1
+   ],
+   "breaks": [
+    299,
+    0
+   ]
+  },
+  {
+   "u": "ENG",
+   "o": "SCO",
+   "ended": true,
+   "score": [
+    49,
+    6
+   ],
+   "tries": [
+    7,
+    0
+   ],
+   "tackles": [
+    48,
+    22
+   ],
+   "missed": [
+    18,
+    31
+   ],
+   "turnovers": [
+    4,
+    2
+   ],
+   "pens": [
+    6,
+    0
+   ],
+   "breaks": [
+    481,
+    0
+   ]
+  },
+  {
+   "u": "SCO",
+   "o": "ENG",
+   "ended": true,
+   "score": [
+    28,
+    6
+   ],
+   "tries": [
+    4,
+    0
+   ],
+   "tackles": [
+    35,
+    36
+   ],
+   "missed": [
+    18,
+    20
+   ],
+   "turnovers": [
+    5,
+    2
+   ],
+   "pens": [
+    5,
+    1
+   ],
+   "breaks": [
+    717,
+    22
+   ]
+  },
+  {
+   "u": "AUS",
+   "o": "ARG",
+   "ended": true,
+   "score": [
+    31,
+    6
+   ],
+   "tries": [
+    4,
+    0
+   ],
+   "tackles": [
+    36,
+    38
+   ],
+   "missed": [
+    22,
+    31
+   ],
+   "turnovers": [
+    4,
+    3
+   ],
+   "pens": [
+    5,
+    2
+   ],
+   "breaks": [
+    215,
+    0
+   ]
+  },
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    21,
+    3
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    36,
+    36
+   ],
+   "missed": [
+    11,
+    18
+   ],
+   "turnovers": [
+    0,
+    5
+   ],
+   "pens": [
+    2,
+    0
+   ],
+   "breaks": [
+    194,
+    0
+   ]
+  },
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    35,
+    0
+   ],
+   "tries": [
+    5,
+    0
+   ],
+   "tackles": [
+    42,
+    31
+   ],
+   "missed": [
+    18,
+    18
+   ],
+   "turnovers": [
+    5,
+    0
+   ],
+   "pens": [
+    3,
+    4
+   ],
+   "breaks": [
+    289,
+    0
+   ]
+  },
+  {
+   "u": "ARG",
+   "o": "AUS",
+   "ended": true,
+   "score": [
+    21,
+    0
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    59,
+    25
+   ],
+   "missed": [
+    15,
+    17
+   ],
+   "turnovers": [
+    2,
+    4
+   ],
+   "pens": [
+    4,
+    0
+   ],
+   "breaks": [
+    84,
+    0
+   ]
+  },
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    56,
+    6
+   ],
+   "tries": [
+    8,
+    0
+   ],
+   "tackles": [
+    41,
+    30
+   ],
+   "missed": [
+    15,
+    37
+   ],
+   "turnovers": [
+    4,
+    3
+   ],
+   "pens": [
+    4,
+    2
+   ],
+   "breaks": [
+    563,
+    0
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    28,
+    3
+   ],
+   "tries": [
+    4,
+    0
+   ],
+   "tackles": [
+    66,
+    22
+   ],
+   "missed": [
+    30,
+    23
+   ],
+   "turnovers": [
+    3,
+    1
+   ],
+   "pens": [
+    5,
+    3
+   ],
+   "breaks": [
+    262,
+    0
+   ]
+  }
+ ],
+ "hard": [
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    7,
+    6
+   ],
+   "tries": [
+    1,
+    0
+   ],
+   "tackles": [
+    53,
+    29
+   ],
+   "missed": [
+    42,
+    28
+   ],
+   "turnovers": [
+    1,
+    6
+   ],
+   "pens": [
+    3,
+    0
+   ],
+   "breaks": [
+    68,
+    24
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    14,
+    0
+   ],
+   "tries": [
+    2,
+    0
+   ],
+   "tackles": [
+    43,
+    24
+   ],
+   "missed": [
+    25,
+    18
+   ],
+   "turnovers": [
+    5,
+    2
+   ],
+   "pens": [
+    3,
+    0
+   ],
+   "breaks": [
+    155,
+    0
+   ]
+  },
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    14,
+    10
+   ],
+   "tries": [
+    2,
+    1
+   ],
+   "tackles": [
+    43,
+    35
+   ],
+   "missed": [
+    29,
+    26
+   ],
+   "turnovers": [
+    2,
+    2
+   ],
+   "pens": [
+    5,
+    1
+   ],
+   "breaks": [
+    0,
+    0
+   ]
+  },
+  {
+   "u": "ENG",
+   "o": "SCO",
+   "ended": true,
+   "score": [
+    24,
+    3
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    40,
+    38
+   ],
+   "missed": [
+    10,
+    32
+   ],
+   "turnovers": [
+    1,
+    1
+   ],
+   "pens": [
+    5,
+    1
+   ],
+   "breaks": [
+    272,
+    0
+   ]
+  },
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    14,
+    9
+   ],
+   "tries": [
+    2,
+    0
+   ],
+   "tackles": [
+    40,
+    38
+   ],
+   "missed": [
+    24,
+    31
+   ],
+   "turnovers": [
+    2,
+    3
+   ],
+   "pens": [
+    7,
+    0
+   ],
+   "breaks": [
+    0,
+    0
+   ]
+  },
+  {
+   "u": "SCO",
+   "o": "ENG",
+   "ended": true,
+   "score": [
+    14,
+    3
+   ],
+   "tries": [
+    2,
+    0
+   ],
+   "tackles": [
+    64,
+    17
+   ],
+   "missed": [
+    46,
+    14
+   ],
+   "turnovers": [
+    2,
+    1
+   ],
+   "pens": [
+    3,
+    1
+   ],
+   "breaks": [
+    64,
+    0
+   ]
+  },
+  {
+   "u": "ARG",
+   "o": "AUS",
+   "ended": true,
+   "score": [
+    21,
+    0
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    62,
+    22
+   ],
+   "missed": [
+    36,
+    20
+   ],
+   "turnovers": [
+    3,
+    4
+   ],
+   "pens": [
+    2,
+    1
+   ],
+   "breaks": [
+    162,
+    6
+   ]
+  },
+  {
+   "u": "AUS",
+   "o": "ARG",
+   "ended": true,
+   "score": [
+    21,
+    3
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    39,
+    36
+   ],
+   "missed": [
+    35,
+    34
+   ],
+   "turnovers": [
+    3,
+    1
+   ],
+   "pens": [
+    3,
+    3
+   ],
+   "breaks": [
+    354,
+    43
+   ]
+  },
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    13,
+    0
+   ],
+   "tries": [
+    1,
+    0
+   ],
+   "tackles": [
+    46,
+    37
+   ],
+   "missed": [
+    26,
+    30
+   ],
+   "turnovers": [
+    9,
+    3
+   ],
+   "pens": [
+    2,
+    4
+   ],
+   "breaks": [
+    97,
+    7
+   ]
+  },
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    14,
+    6
+   ],
+   "tries": [
+    2,
+    0
+   ],
+   "tackles": [
+    47,
+    30
+   ],
+   "missed": [
+    35,
+    12
+   ],
+   "turnovers": [
+    2,
+    5
+   ],
+   "pens": [
+    2,
+    1
+   ],
+   "breaks": [
+    231,
+    0
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    19,
+    9
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    48,
+    36
+   ],
+   "missed": [
+    36,
+    24
+   ],
+   "turnovers": [
+    1,
+    4
+   ],
+   "pens": [
+    7,
+    3
+   ],
+   "breaks": [
+    87,
+    11
+   ]
+  },
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    10,
+    10
+   ],
+   "tries": [
+    1,
+    1
+   ],
+   "tackles": [
+    43,
+    38
+   ],
+   "missed": [
+    31,
+    25
+   ],
+   "turnovers": [
+    5,
+    4
+   ],
+   "pens": [
+    4,
+    2
+   ],
+   "breaks": [
+    99,
+    28
+   ]
+  },
+  {
+   "u": "SCO",
+   "o": "ENG",
+   "ended": true,
+   "score": [
+    42,
+    3
+   ],
+   "tries": [
+    6,
+    0
+   ],
+   "tackles": [
+    50,
+    23
+   ],
+   "missed": [
+    43,
+    31
+   ],
+   "turnovers": [
+    3,
+    1
+   ],
+   "pens": [
+    2,
+    0
+   ],
+   "breaks": [
+    110,
+    0
+   ]
+  },
+  {
+   "u": "ENG",
+   "o": "SCO",
+   "ended": true,
+   "score": [
+    28,
+    6
+   ],
+   "tries": [
+    4,
+    0
+   ],
+   "tackles": [
+    61,
+    25
+   ],
+   "missed": [
+    33,
+    22
+   ],
+   "turnovers": [
+    5,
+    7
+   ],
+   "pens": [
+    6,
+    2
+   ],
+   "breaks": [
+    546,
+    3
+   ]
+  },
+  {
+   "u": "AUS",
+   "o": "ARG",
+   "ended": true,
+   "score": [
+    17,
+    12
+   ],
+   "tries": [
+    2,
+    0
+   ],
+   "tackles": [
+    30,
+    53
+   ],
+   "missed": [
+    16,
+    34
+   ],
+   "turnovers": [
+    4,
+    2
+   ],
+   "pens": [
+    6,
+    1
+   ],
+   "breaks": [
+    39,
+    0
+   ]
+  },
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    28,
+    7
+   ],
+   "tries": [
+    4,
+    1
+   ],
+   "tackles": [
+    52,
+    22
+   ],
+   "missed": [
+    28,
+    24
+   ],
+   "turnovers": [
+    3,
+    3
+   ],
+   "pens": [
+    3,
+    0
+   ],
+   "breaks": [
+    199,
+    0
+   ]
+  },
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    24,
+    0
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    61,
+    22
+   ],
+   "missed": [
+    37,
+    15
+   ],
+   "turnovers": [
+    6,
+    5
+   ],
+   "pens": [
+    3,
+    1
+   ],
+   "breaks": [
+    271,
+    0
+   ]
+  },
+  {
+   "u": "ARG",
+   "o": "AUS",
+   "ended": true,
+   "score": [
+    7,
+    12
+   ],
+   "tries": [
+    1,
+    0
+   ],
+   "tackles": [
+    38,
+    37
+   ],
+   "missed": [
+    24,
+    27
+   ],
+   "turnovers": [
+    3,
+    8
+   ],
+   "pens": [
+    9,
+    1
+   ],
+   "breaks": [
+    10,
+    9
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    14,
+    3
+   ],
+   "tries": [
+    2,
+    0
+   ],
+   "tackles": [
+    37,
+    41
+   ],
+   "missed": [
+    19,
+    26
+   ],
+   "turnovers": [
+    4,
+    1
+   ],
+   "pens": [
+    2,
+    1
+   ],
+   "breaks": [
+    135,
+    0
+   ]
+  },
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    21,
+    3
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    59,
+    19
+   ],
+   "missed": [
+    34,
+    25
+   ],
+   "turnovers": [
+    4,
+    2
+   ],
+   "pens": [
+    6,
+    1
+   ],
+   "breaks": [
+    292,
+    0
+   ]
+  }
+ ],
+ "elite": [
+  {
+   "u": "SCO",
+   "o": "ENG",
+   "ended": true,
+   "score": [
+    21,
+    30
+   ],
+   "tries": [
+    3,
+    3
+   ],
+   "tackles": [
+    47,
+    26
+   ],
+   "missed": [
+    56,
+    14
+   ],
+   "turnovers": [
+    6,
+    3
+   ],
+   "pens": [
+    5,
+    0
+   ],
+   "breaks": [
+    53,
+    104
+   ]
+  },
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    21,
+    20
+   ],
+   "tries": [
+    3,
+    2
+   ],
+   "tackles": [
+    42,
+    35
+   ],
+   "missed": [
+    44,
+    13
+   ],
+   "turnovers": [
+    1,
+    3
+   ],
+   "pens": [
+    5,
+    0
+   ],
+   "breaks": [
+    153,
+    145
+   ]
+  },
+  {
+   "u": "ENG",
+   "o": "SCO",
+   "ended": true,
+   "score": [
+    7,
+    12
+   ],
+   "tries": [
+    1,
+    0
+   ],
+   "tackles": [
+    34,
+    45
+   ],
+   "missed": [
+    25,
+    24
+   ],
+   "turnovers": [
+    3,
+    7
+   ],
+   "pens": [
+    5,
+    1
+   ],
+   "breaks": [
+    208,
+    0
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    0,
+    17
+   ],
+   "tries": [
+    0,
+    2
+   ],
+   "tackles": [
+    49,
+    23
+   ],
+   "missed": [
+    93,
+    13
+   ],
+   "turnovers": [
+    1,
+    5
+   ],
+   "pens": [
+    6,
+    0
+   ],
+   "breaks": [
+    0,
+    92
+   ]
+  },
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    7,
+    35
+   ],
+   "tries": [
+    1,
+    2
+   ],
+   "tackles": [
+    47,
+    32
+   ],
+   "missed": [
+    82,
+    10
+   ],
+   "turnovers": [
+    4,
+    9
+   ],
+   "pens": [
+    12,
+    0
+   ],
+   "breaks": [
+    19,
+    1
+   ]
+  },
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    21,
+    20
+   ],
+   "tries": [
+    3,
+    2
+   ],
+   "tackles": [
+    80,
+    25
+   ],
+   "missed": [
+    80,
+    20
+   ],
+   "turnovers": [
+    5,
+    3
+   ],
+   "pens": [
+    6,
+    1
+   ],
+   "breaks": [
+    424,
+    37
+   ]
+  },
+  {
+   "u": "AUS",
+   "o": "ARG",
+   "ended": true,
+   "score": [
+    0,
+    13
+   ],
+   "tries": [
+    0,
+    1
+   ],
+   "tackles": [
+    54,
+    21
+   ],
+   "missed": [
+    55,
+    5
+   ],
+   "turnovers": [
+    2,
+    4
+   ],
+   "pens": [
+    10,
+    0
+   ],
+   "breaks": [
+    0,
+    13
+   ]
+  },
+  {
+   "u": "ARG",
+   "o": "AUS",
+   "ended": true,
+   "score": [
+    17,
+    20
+   ],
+   "tries": [
+    2,
+    2
+   ],
+   "tackles": [
+    53,
+    27
+   ],
+   "missed": [
+    73,
+    10
+   ],
+   "turnovers": [
+    7,
+    3
+   ],
+   "pens": [
+    5,
+    1
+   ],
+   "breaks": [
+    40,
+    145
+   ]
+  },
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    14,
+    3
+   ],
+   "tries": [
+    2,
+    0
+   ],
+   "tackles": [
+    61,
+    25
+   ],
+   "missed": [
+    52,
+    13
+   ],
+   "turnovers": [
+    4,
+    7
+   ],
+   "pens": [
+    2,
+    0
+   ],
+   "breaks": [
+    11,
+    0
+   ]
+  },
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    20,
+    22
+   ],
+   "tries": [
+    3,
+    1
+   ],
+   "tackles": [
+    42,
+    44
+   ],
+   "missed": [
+    39,
+    14
+   ],
+   "turnovers": [
+    1,
+    6
+   ],
+   "pens": [
+    13,
+    2
+   ],
+   "breaks": [
+    329,
+    214
+   ]
+  },
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    14,
+    20
+   ],
+   "tries": [
+    2,
+    2
+   ],
+   "tackles": [
+    45,
+    32
+   ],
+   "missed": [
+    60,
+    13
+   ],
+   "turnovers": [
+    1,
+    3
+   ],
+   "pens": [
+    5,
+    1
+   ],
+   "breaks": [
+    346,
+    76
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    21,
+    31
+   ],
+   "tries": [
+    3,
+    1
+   ],
+   "tackles": [
+    42,
+    35
+   ],
+   "missed": [
+    45,
+    14
+   ],
+   "turnovers": [
+    6,
+    3
+   ],
+   "pens": [
+    11,
+    0
+   ],
+   "breaks": [
+    188,
+    98
+   ]
+  },
+  {
+   "u": "ENG",
+   "o": "SCO",
+   "ended": true,
+   "score": [
+    28,
+    9
+   ],
+   "tries": [
+    4,
+    0
+   ],
+   "tackles": [
+    61,
+    18
+   ],
+   "missed": [
+    41,
+    19
+   ],
+   "turnovers": [
+    4,
+    4
+   ],
+   "pens": [
+    9,
+    2
+   ],
+   "breaks": [
+    583,
+    103
+   ]
+  },
+  {
+   "u": "ARG",
+   "o": "AUS",
+   "ended": true,
+   "score": [
+    7,
+    16
+   ],
+   "tries": [
+    1,
+    1
+   ],
+   "tackles": [
+    57,
+    19
+   ],
+   "missed": [
+    61,
+    14
+   ],
+   "turnovers": [
+    1,
+    4
+   ],
+   "pens": [
+    6,
+    0
+   ],
+   "breaks": [
+    136,
+    36
+   ]
+  },
+  {
+   "u": "SCO",
+   "o": "ENG",
+   "ended": true,
+   "score": [
+    0,
+    27
+   ],
+   "tries": [
+    0,
+    3
+   ],
+   "tackles": [
+    48,
+    24
+   ],
+   "missed": [
+    82,
+    6
+   ],
+   "turnovers": [
+    4,
+    3
+   ],
+   "pens": [
+    7,
+    1
+   ],
+   "breaks": [
+    0,
+    96
+   ]
+  },
+  {
+   "u": "AUS",
+   "o": "ARG",
+   "ended": true,
+   "score": [
+    19,
+    6
+   ],
+   "tries": [
+    3,
+    0
+   ],
+   "tackles": [
+    52,
+    31
+   ],
+   "missed": [
+    45,
+    16
+   ],
+   "turnovers": [
+    3,
+    3
+   ],
+   "pens": [
+    6,
+    2
+   ],
+   "breaks": [
+    236,
+    0
+   ]
+  },
+  {
+   "u": "FRA",
+   "o": "IRE",
+   "ended": true,
+   "score": [
+    10,
+    13
+   ],
+   "tries": [
+    1,
+    1
+   ],
+   "tackles": [
+    44,
+    28
+   ],
+   "missed": [
+    65,
+    9
+   ],
+   "turnovers": [
+    2,
+    4
+   ],
+   "pens": [
+    3,
+    1
+   ],
+   "breaks": [
+    124,
+    54
+   ]
+  },
+  {
+   "u": "IRE",
+   "o": "FRA",
+   "ended": true,
+   "score": [
+    14,
+    13
+   ],
+   "tries": [
+    2,
+    1
+   ],
+   "tackles": [
+    51,
+    37
+   ],
+   "missed": [
+    50,
+    20
+   ],
+   "turnovers": [
+    8,
+    3
+   ],
+   "pens": [
+    6,
+    2
+   ],
+   "breaks": [
+    46,
+    0
+   ]
+  },
+  {
+   "u": "NZL",
+   "o": "RSA",
+   "ended": true,
+   "score": [
+    14,
+    25
+   ],
+   "tries": [
+    2,
+    1
+   ],
+   "tackles": [
+    33,
+    51
+   ],
+   "missed": [
+    30,
+    18
+   ],
+   "turnovers": [
+    4,
+    8
+   ],
+   "pens": [
+    9,
+    2
+   ],
+   "breaks": [
+    232,
+    11
+   ]
+  },
+  {
+   "u": "RSA",
+   "o": "NZL",
+   "ended": true,
+   "score": [
+    10,
+    13
+   ],
+   "tries": [
+    1,
+    1
+   ],
+   "tackles": [
+    51,
+    35
+   ],
+   "missed": [
+    38,
+    16
+   ],
+   "turnovers": [
+    5,
+    4
+   ],
+   "pens": [
+    6,
+    4
+   ],
+   "breaks": [
+    6,
+    0
+   ]
+  }
+ ]
+}

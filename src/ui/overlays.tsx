@@ -1,4 +1,5 @@
 import { CFG } from '../game/gameConfig';
+import { TUNING } from '../game/difficulty';
 import { useEffect, useRef, useState } from 'react';
 import { TeamLogo } from './logos';
 import type { CommentaryTone, HudState, InputState, MiniGameRequest, PlaceKickRequest } from '../game/types';
@@ -110,7 +111,7 @@ export function usePromptTimeout(seconds: number, paused: boolean, fn: () => voi
 export function MiniGame({ req, difficulty, onDone, paused = false }: { req: MiniGameRequest; difficulty: Difficulty; onDone: () => void; paused?: boolean }) {
   const spec = MINI[req.kind];
   const [jumper, setJumper] = useState<(typeof JUMPERS)[number] | null>(spec.pick ? null : JUMPERS[1]);
-  const zoneW = { easy: 0.3, medium: 0.185, hard: 0.15, elite: 0.08 }[difficulty] * (jumper?.zone ?? 1);
+  const zoneW = (TUNING[difficulty] ?? TUNING.medium).setPieceWindow * (jumper?.zone ?? 1);
   const zoneC = useRef(0.3 + Math.random() * 0.4);
   const [pos, setPos] = useState(0);
   const posRef = useRef(0);
@@ -145,6 +146,9 @@ export function MiniGame({ req, difficulty, onDone, paused = false }: { req: Min
   const cpuRange = useRef(Math.floor(Math.random() * 3));
   // never wait forever: pick the middle jumper, then take a weak throw / engage if nothing happens
   usePromptTimeout(PROMPT_TIMEOUT.pickJumper, paused, () => setJumper((j) => j ?? JUMPERS[1]), !!spec.pick && !jumper);
+  useEffect(() => {
+    if (spec.pick && jumper) req.onPick?.(jumper.id);
+  }, [jumper]); // eslint-disable-line react-hooks/exhaustive-deps
   usePromptTimeout(PROMPT_TIMEOUT.timing, paused, () => finish(0.3, 'TOO SLOW'), req.blocking && !!spec.timed && ready && !result);
   usePromptTimeout(PROMPT_TIMEOUT.guess, paused, () => finish(0.3, 'TOO SLOW'), !!spec.guess && !result);
 

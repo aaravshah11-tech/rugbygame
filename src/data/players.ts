@@ -26,6 +26,8 @@ export interface Player {
   role?: 'C' | 'VC';
   /** body size multiplier for the 3D model (1 = normal for the position) */
   size?: number;
+  /** shown rating set by hand ("ovr=90" in a squad line): added on top of the rating formula */
+  ovrBonus?: number;
 }
 
 export const POSITIONS: { num: number; name: string; short: string; group: 'front' | 'lock' | 'back-row' | 'half' | 'centre' | 'back3' }[] = [
@@ -85,7 +87,7 @@ export function ovrFor(r: Ratings, position: number): number {
 }
 
 export function playerOvr(p: Player, position = p.position, boost: Partial<Ratings> = {}): number {
-  const base = ovrFor(effectiveRatings(p, boost), position);
+  const base = clamp(ovrFor(effectiveRatings(p, boost), position) + (p.ovrBonus ?? 0), 1, 99);
   if (position === p.position) return base;
   // Out of position penalty, smaller within the same group.
   const same = posInfo(position).group === posInfo(p.position).group;
@@ -139,6 +141,8 @@ function realPlayer(nation: Nation, line: RealLine, position: number, id: string
   for (const m of line.traits.matchAll(/(pace|strength|passing|kicking|tackling|handling)=(\d+)/g)) p.ratings[m[1] as Rating] = clamp(Number(m[2]), 1, 99);
   const size = /size=([\d.]+)/.exec(line.traits);
   if (size) p.size = clamp(Number(size[1]), 0.8, 1.25);
+  const fixed = /ovr=(\d+)/.exec(line.traits);
+  if (fixed) p.ovrBonus = Number(fixed[1]) - ovrFor(p.ratings, p.position);
   return p;
 }
 

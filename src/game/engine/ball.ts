@@ -1,10 +1,10 @@
 /** The ball: passing, catching, kicking, kick-offs, charge-downs and ball physics. */
 import * as Fun from './fun';
 import type { MatchEngine } from '../engine';
+import * as Brain from './brain';
 import { audio } from '../../util/audio';
 import { haptic } from '../../util/haptics';
 import { clamp, rand } from '../../util/rng';
-import { CFG } from '../gameConfig';
 import { FIELD } from '../field';
 import type { InputAction } from '../types';
 import { G, GRUB_FRICTION, GRUB_KEEP, GRUB_REST, GRUB_VY, KICK_MAX, dirOf, dist, line, other, simulateGrubber } from './shared';
@@ -65,13 +65,13 @@ export function passTarget(eng: MatchEngine, passer: P, s: number, long: boolean
   return best;
 }
 
-export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 | 0 | 1, spin = false): boolean {
+export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 | 0 | 1, spin = false, force?: P): boolean {
   let side = 0;
   if (dirHint !== 0) side = dirHint * eng.camRightSign();
   else if (passer === eng.controlled && Math.abs(eng.input.moveX) > 0.3) side = Math.sign(eng.input.moveX) * eng.camRightSign();
-  let target: P | undefined;
+  let target: P | undefined = force && force.state === 'free' && force.side === passer.side && force !== passer ? force : undefined;
   // Set play override
-  if (eng.setPlay && passer.side === 0) {
+  if (!target && eng.setPlay && passer.side === 0) {
     while (eng.setPlay.targets.length && eng.setPlay.targets[0].state !== 'free') eng.setPlay.targets.shift();
     target = eng.setPlay.targets.shift();
   }
@@ -87,6 +87,7 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
     }
   }
   if (!target) return false;
+  Brain.notePass(eng, passer, target);
   const d = dirOf(passer.side);
   const distTo = dist(passer.x, passer.z, target.x, target.z);
   // Forward pass: long passes under pressure occasionally drift forward (not in arcade rules).
@@ -109,7 +110,7 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
   let tx = target.x + target.vx * T + d * Math.min(1.2, run * 0.15);
   let tz = target.z + target.vz * T;
   let err = (1 - passer.r.passing / 100) * (long ? 1.8 : 0.9);
-  if (passer.side === 0 || eng.cfg.live) err *= CFG.difficulty.userPassError[eng.cfg.difficulty];
+  if (passer.side === 0 || eng.cfg.live) err *= eng.dc.passError;
   tx += rand.range(-err, err) * 0.5;
   // A pass always travels slightly backwards: aim at the receiver's line, never in front of the passer.
   if ((tx - passer.x) * d > -0.3) tx = passer.x - d * 0.3;
@@ -119,7 +120,20 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
   eng.ball.spin = 'spiral';
   eng.ball.state = 'pass';
   eng.ball.carrier = null;
-  eng.ball.pass = { fx: passer.x, fz: passer.z, tx, tz, t: 0, T, peak: long ? 0.9 : 0.35, target, passer, long, forward };
+  // Risky passes: a long or floated ball past a defender sitting in the lane can be picked off.
+  let pick: P | undefined;
+  if (passer.side === 0 && !eng.cfg.live && !eng.cfg.drill && !fromBaseRuck(eng)) {
+    const mx = (passer.x + tx) / 2;
+    const mz = (passer.z + tz) / 2;
+    const lane = eng.teams[1].find((o) => o.state === 'free' && dist(o.x, o.z, mx, mz) < (long ? 3 : 1.8));
+    const pressure = eng.nearestOpponent(passer, 2.5) ? 1.6 : 1;
+    if (lane && rand.chance(eng.dc.passRisk * (long ? 0.14 : 0.04) * pressure * (1 - passer.r.passing / 200))) {
+      pick = lane;
+      tx = lane.x;
+      tz = lane.z;
+    }
+  }
+  eng.ball.pass = { fx: passer.x, fz: passer.z, tx, tz, t: 0, T, peak: long ? 0.9 : 0.35, target, passer, long, forward, pick };
   // the receiver attacks the ball at pace
   target.urgency = 1;
   eng.ball.lastSide = passer.side;
@@ -154,6 +168,15 @@ export function updatePass(eng: MatchEngine, dt: number) {
     f.target.urgency = 1;
   }
   if (u < 1) return;
+  // read and picked off
+  if (f.pick && f.pick.state === 'free') {
+    const o = f.pick;
+    eng.say(line('intercept'), 'bad');
+    eng.pop('INTERCEPT!', 'bad');
+    eng.ms.turnovers[o.side]++;
+    eng.giveBall(o);
+    return;
+  }
   // arrival: who can catch it?
   // The intended receiver has a generous reach; anyone else must be right on the ball.
   const tDist = dist(f.target.x, f.target.z, b.x, b.z);
@@ -191,7 +214,11 @@ export function updatePass(eng: MatchEngine, dt: number) {
   }
   const pressure = eng.nearestOpponent(recv, 2) ? 0.06 : 0;
   let pc = (recv.side === 0 || eng.cfg.live ? 0.985 : 0.96) + (recv.r.handling - 75) / 400 - (f.long ? 0.02 : 0) - pressure * 0.5;
-  if (recv.side === 0) pc += eng.userAssist();
+  if (recv.side === 0) {
+    pc += eng.userAssist();
+    // long balls under pressure and tired hands go to ground more on harder levels
+    if (!eng.cfg.live) pc -= ((f.long ? 0.03 : 0.008) * (pressure ? 1.6 : 1) * eng.dc.passRisk + (1 - recv.stamina) * 0.06 * eng.dc.fatigue);
+  }
   pc -= Fun.slippery(eng);
   if (Fun.surePass(eng, recv.side)) pc = 1;
   if (rand.chance(clamp(pc, 0.7, 0.995)) || eng.cfg.drill === 'passing') {
@@ -213,7 +240,10 @@ export function updatePass(eng: MatchEngine, dt: number) {
 export function giveBall(eng: MatchEngine, p: P) {
   const b = eng.ball;
   const changed = b.lastSide !== p.side;
-  if (changed) eng.phaseCount = 0;
+  if (changed) {
+    eng.phaseCount = 0;
+    Brain.endPhase(eng, p.z);
+  }
   b.grubber = false;
   b.penTouch = false;
   if (b.state === 'pass' || b.state === 'air') {
@@ -224,6 +254,7 @@ export function giveBall(eng: MatchEngine, p: P) {
   }
   b.state = 'held';
   b.carrier = p;
+  p.heldTried = false;
   b.pass = null;
   b.goalCheck = null;
   b.lastSide = p.side;
@@ -298,6 +329,7 @@ export function kickVelocity(_eng: MatchEngine, dist: number, aim: number, side:
 
 /** Kick from player p to land `dist` m away along heading `aim` (radians), with kicker-skill error. */
 export function kickTo(eng: MatchEngine, p: P, dist: number, aim: number, type: KickType, exact = false, errMul = 1) {
+  Brain.noteKick(eng, p);
   const skill = clamp(1.15 - p.r.kicking / 100, 0.1, 0.8) * errMul;
   const aimErr = exact ? 0 : (rand.next() - 0.5) * 2 * skill * (type === 'grubber' ? 0.09 : 0.11);
   const distErr = exact ? 1 : 1 + (rand.next() - 0.5) * 2 * skill * 0.18;
@@ -334,7 +366,7 @@ export function kickTo(eng: MatchEngine, p: P, dist: number, aim: number, type: 
 export function tickCharge(eng: MatchEngine, dt: number) {
   // Your conversion: take too long and their line charges you (you can see them coming).
   // Your conversion: their line charges every time once your kicker starts his approach.
-  if (eng.phase === 'placekick' && eng.placeKind === 'conversion' && eng.placeSide === 0 && eng.ball.state === 'dead' && eng.time - eng.placeT > 2.2) {
+  if (eng.phase === 'placekick' && eng.placeKind === 'conversion' && eng.placeSide === 0 && eng.ball.state === 'dead' && (!eng.teeRun || eng.teeRun.stage === 'off') && eng.time - eng.placeT > 2.2) {
     const b = eng.ball;
     if (!eng.cpuCharging) {
       eng.cpuCharging = true;
@@ -342,14 +374,14 @@ export function tickCharge(eng: MatchEngine, dt: number) {
       eng.say('They are charging!', 'bad', 'Kick it before they get there');
       haptic('tackle');
     }
-    const n = CFG.difficulty.cpuChargers[eng.cfg.difficulty];
+    const n = eng.dc.chargers;
     for (const p of eng.teams[1].filter((q) => q.state === 'free').sort((q, r) => dist(q.x, q.z, b.x, b.z) - dist(r.x, r.z, b.x, b.z)).slice(0, n)) {
       p.tx = p.gx = b.x;
       p.tz = p.gz = b.z;
       p.urgency = 0.8;
     }
   } else if (eng.phase !== 'placekick') eng.cpuCharging = false;
-  if (eng.chargeT < 0 || eng.phase !== 'placekick') {
+  if (eng.chargeT < 0 || eng.phase !== 'placekick' || (eng.teeRun && eng.teeRun.stage !== 'off')) {
     eng.charging = false;
     return;
   }
@@ -641,6 +673,12 @@ export function updateBallPhysics(eng: MatchEngine, dt: number) {
       const since = eng.time - (p.side === 0 ? eng.catchPressT : eng.remote!.catchT);
       if (since < 0.45) pc = 0.995;
       else if (since < 1.2) pc -= 0.06;
+      // under it and set, or arriving late / off balance? (a CPU kick only; tighter on harder levels)
+      if (p.side === 0 && !eng.cfg.live && b.kicker && b.kicker.side !== 0) {
+        const off = clamp((bd - 0.3) / (eng.dc.highBallReach * 0.35), 0, 1);
+        const rushing = clamp((Math.hypot(p.vx, p.vz) - 4.5) / 3, 0, 1);
+        pc -= off * 0.16 + rushing * 0.07;
+      }
     }
     if (eng.cfg.weather === 'rain') pc -= 0.07;
     if (Fun.surePass(eng, p.side)) pc = 1;
@@ -671,4 +709,9 @@ export function updateBallPhysics(eng: MatchEngine, dt: number) {
     return;
   }
   eng.giveBall(p);
+}
+
+/** The 9's pass off the base of a ruck is never the risky kind. */
+function fromBaseRuck(eng: MatchEngine): boolean {
+  return eng.atBaseT >= 0;
 }

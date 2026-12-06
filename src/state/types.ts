@@ -1,6 +1,6 @@
 import type { Player, Ratings } from '../data/players';
 
-export type Difficulty = 'easy' | 'medium' | 'hard' | 'elite';
+export type Difficulty = 'easy' | 'medium' | 'hard' | 'elite' | 'legend';
 export type CameraMode = 'broadcast' | 'sideline' | 'close';
 export type HalfLength = 3 | 5 | 8;
 export type Weather = 'dry' | 'rain';
@@ -37,6 +37,10 @@ export interface Settings {
   sfx: number;
   haptics: boolean;
   difficulty: Difficulty;
+  /** Adaptive difficulty: nudge the chosen level a little after each match */
+  adaptive?: boolean;
+  /** current adaptive nudge, -0.25..0.25 (+ = the CPU is a bit sharper) */
+  adaptNudge?: number;
   camera: CameraMode;
   halfLength: HalfLength;
   graphics: 'auto' | 'low' | 'medium' | 'high';

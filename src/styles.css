@@ -2345,6 +2345,42 @@ input[type='email'] {
   background: #ffd400;
   vertical-align: -1px;
 }
+.tee-runner {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18% + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 10px 10px 18px;
+  border-radius: 14px;
+  background: rgba(16, 24, 44, 0.9);
+  border-left: 4px solid #eb8f48;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  animation: popIn 0.2s ease;
+  z-index: 6;
+}
+.tee-runner-text small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #eb8f48;
+}
+.tee-runner-text b {
+  font-size: 18px;
+  color: #dfd6ae;
+}
+.tee-runner-skip {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(223, 214, 174, 0.35);
+  background: rgba(223, 214, 174, 0.1);
+  color: #dfd6ae;
+  font-weight: 800;
+  font-size: 14px;
+}
 .tmo {
   position: absolute;
   left: 50%;
@@ -3042,4 +3078,40 @@ input[type='email'] {
 .debug-ov canvas {
   display: block;
   margin-bottom: 3px;
+}
+
+/* difficulty picker: what each level means */
+.diff-pick .diff-blurb {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: rgba(223, 214, 174, 0.85);
+}
+.diff-pick .diff-blurb.small {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.diff-pick .diff-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #eb8f48;
+}
+.diff-pick .diff-adapt {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 214, 174, 0.3);
+  background: transparent;
+  color: rgba(223, 214, 174, 0.8);
+  font-size: 11px;
+  font-weight: 700;
+}
+.diff-pick .diff-adapt.on {
+  background: #eb8f48;
+  border-color: #eb8f48;
+  color: #10182c;
 }

@@ -31,6 +31,9 @@ import * as Contact from './engine/contact';
 import * as BallPlay from './engine/ball';
 import * as Rules from './engine/rules';
 import * as SetPieces from './engine/setpieces';
+import * as TeeRunner from './engine/teeRunner';
+import * as Brain from './engine/brain';
+import { TUNING, tuningFor, type LevelTuning } from './difficulty';
 import * as Drills from './engine/drills';
 import { SEVENS_ACTIVE } from './engine/shared';
 import { TutorialDirector } from './engine/tutorial';
@@ -182,7 +185,7 @@ export class MatchEngine {
     if (am && !am.done && this.blockingResolve) this.blockingResolve(0.3);
     else this.waitingBlocking = false;
   }
-  ruck: null | { x: number; z: number; att: Side; t: number; dur: number; progress: number; addAtt: number; addDef: number; contest: number; fan: boolean; userDef: 'none' | 'contest' | 'fan'; nineWait?: boolean; tackled?: P; jackal?: P } = null;
+  ruck: null | { x: number; z: number; att: Side; t: number; dur: number; progress: number; addAtt: number; addDef: number; contest: number; fan: boolean; userDef: 'none' | 'contest' | 'fan'; nineWait?: boolean; tackled?: P; jackal?: P; isolated?: boolean } = null;
   ruckArc: THREE.Mesh | null = null;
   ruckArcBg: THREE.Mesh | null = null;
   pendingSetPlay: SetPlayId | null = null;
@@ -191,11 +194,16 @@ export class MatchEngine {
   scrum: null | {
     x: number; z: number; feed: Side; bal: number; t: number; dur: number; user: number; cpu: number; bias: number;
     stage: 'push' | 'choose'; chooseT: number; winner: Side; base: { p: P; x: number; z: number }[];
+    /** the beaten pack's collapse has been judged */
+    collapseCheck?: boolean;
   } = null;
-  maul: null | { x: number; z: number; att: Side; t: number; dur: number; start: number; carrier: P; cpuPush: number; userPush: number } = null;
+  maul: null | { x: number; z: number; att: Side; t: number; dur: number; start: number; carrier: P; cpuPush: number; userPush: number; collapseCheck?: boolean } = null;
   setPlay: null | { id: SetPlayId; targets: P[]; routes: Map<P, () => { x: number; z: number }>; until: number } = null;
   slotTimer = 0;
   aiDecisionT = 0;
+  /** CPU carrier: the gap it is running at (z), re-read every so often */
+  aiGapZ: number | null = null;
+  aiGapT = 0;
   atBaseT = -1;
   lineBreakFrom: number | null = null;
   hudT = 0;
@@ -216,6 +224,20 @@ export class MatchEngine {
   drillScore = 0;
   drillStage = 0;
   ended = false;
+  /** Dev/tests only: a bot plays the user's team with the CPU's brain (difficulty measurements). */
+  simBot = false;
+  /** this match's difficulty tuning (../game/difficulty.ts, with the adaptive nudge) */
+  dc: LevelTuning;
+  /** what the CPU has learnt about how you play */
+  habits: Brain.Habits = Brain.newHabits();
+  /** recent sidesteps / fends (they stop working when spammed) */
+  spam = { step: 0, fend: 0 };
+  /** the CPU decided to send two at this carrier */
+  doubleOn: P | null = null;
+  /** tackle timing bonus for the tackle being made (set by a TACKLE press) */
+  tackleMod = 0;
+  /** with simBot: play the user's team exactly like the CPU (no sprinting, no user tackle button) */
+  simAi = false;
   resizeObs: ResizeObserver;
   /** Dev builds only: `?fast` runs the match clock 20x faster for testing. */
   clockScale = (import.meta.env.DEV && new URLSearchParams(location.search).has('fast')) || (() => {
@@ -256,6 +278,8 @@ export class MatchEngine {
     const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
     this.tac = [cfg.tactics, { attack: pick(['forwards', 'balanced', 'expansive'] as const), defence: pick(['drift', 'balanced', 'blitz'] as const), kicking: pick(['low', 'balanced', 'territory'] as const) }];
     this.cfg = cfg;
+    // live 1v1: both humans, so no level tuning tilts it
+    this.dc = cfg.live ? { ...TUNING.medium, userAssist: 0, statBoost: 0, userTackleEdge: 0.08, cpuTackleEdge: 0.12 } : tuningFor(cfg.difficulty, cfg.adaptNudge ?? 0);
     this.input = input;
     this.listener = listener;
     const level = resolveQuality(cfg.quality);
@@ -481,7 +505,7 @@ export class MatchEngine {
   venue: Venue;
   buildTeams(asset: PlayerAsset | null) {
     this.asset = asset;
-    const diffMod = this.cfg.live ? 0 : CFG.difficulty.cpuRating[this.cfg.difficulty];
+    const diffMod = this.cfg.live ? 0 : this.dc.statBoost;
     const mk = (team: TeamSetup, side: Side) => {
       const kit = asset ? makeTeamKit(team.kit) : null;
       team.players.slice(0, 15).forEach((pl, i) => {
@@ -639,7 +663,7 @@ export class MatchEngine {
     const remain = this.half === 1 ? 4800 - this.gameSec : 2400 - this.gameSec;
     const frac = clamp(remain / 4800, 0, 1);
     const str = (side: Side) => this.teams[side].reduce((a, p) => a + (p.r.pace + p.r.strength + p.r.handling + p.r.tackling + p.r.passing) / 5, 0) / 15;
-    const edge = (str(0) - str(1)) / 12 + CFG.difficulty.simEdge[this.cfg.difficulty];
+    const edge = (str(0) - str(1)) / 12 + this.dc.simEdge;
     for (const side of [0, 1] as Side[]) {
       const exp = 26 * frac * (1 + (side === 0 ? edge : -edge));
       let pts = 0;
@@ -708,6 +732,13 @@ export class MatchEngine {
   /** freeze-frame on big hits (seconds of real time) */
   hitStopT = 0;
   lastHitReplay = -99;
+  /** last replay of any kind (CFG.replays.minGap keeps them spread out) */
+  lastReplayT = -999;
+  /** Sam Griffiths bringing the kicking tee on (SE Davis' conversions) */
+  teeRun: TeeRunner.TeeRun | null = null;
+  skipTeeRun() {
+    TeeRunner.skipTeeRun(this);
+  }
   /** slow motion while the offload window is open */
   timeScale = 1;
   offload: null | { c: P; t: P; left: number } = null;
@@ -766,6 +797,8 @@ export class MatchEngine {
     this.tickReferee(dt);
     this.tickCharge(dt);
     SetPieces.tickPlaceRun(this, dt);
+    TeeRunner.tickTeeRun(this, dt);
+    Brain.tickSpam(this, dt);
     this.tickStats(dt);
     // Once the 9 has played the ball, the ruck breaks up and those players rejoin the game.
     if (this.phase === 'play' && this.atBaseT < 0) this.releaseRuck();
@@ -1079,8 +1112,8 @@ export class MatchEngine {
     return BallPlay.passTarget(this, passer, s, long);
   }
 
-  doPass(passer: P, long: boolean, dirHint: -1 | 0 | 1, spin = false): boolean {
-    return BallPlay.doPass(this, passer, long, dirHint, spin);
+  doPass(passer: P, long: boolean, dirHint: -1 | 0 | 1, spin = false, force?: P): boolean {
+    return BallPlay.doPass(this, passer, long, dirHint, spin, force);
   }
 
   updatePass(dt: number) {

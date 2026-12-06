@@ -5,9 +5,10 @@ import { audio } from '../../util/audio';
 import { haptic } from '../../util/haptics';
 import { clamp, rand } from '../../util/rng';
 import { CFG } from '../gameConfig';
+import * as Brain from './brain';
 import { FIELD } from '../field';
 import type { EngineResult, PenaltyChoice } from '../types';
-import { dirOf, dist, other } from './shared';
+import { dirOf, dist, goalKicker, other } from './shared';
 import type { P, Side } from './shared';
 
 export function timeUp(eng: MatchEngine) {
@@ -68,9 +69,9 @@ export function penaltyAgainst(eng: MatchEngine, off: Side) {
     p.state = 'off';
     if (eng.controlled === p) eng.controlled = null;
     const now = (eng.half - 1) * 2400 + eng.gameSec;
-    eng.binned.push({ p, until: now + 120 });
+    eng.binned.push({ p, until: now + 600 }); // 10 minutes of match time (scaled with the half length)
     eng.pop('YELLOW CARD', off === 0 ? 'bad' : 'good');
-    eng.say('Yellow card!', off === 0 ? 'bad' : 'good', `${p.name} — 2 minutes in the bin`);
+    eng.say('Yellow card!', off === 0 ? 'bad' : 'good', `${p.name} — 10 minutes in the bin`);
   }
 }
 
@@ -144,7 +145,9 @@ export function scoreTry(eng: MatchEngine, c: P) {
   }
   // Rumble and Blitz: tries only, straight back to the kick-off
   if (fun.skipConversion) {
-    eng.after(2.6, () => eng.startReplay(clip, () => eng.stoppage(() => eng.setupKickoff(other(side), 0), 0.4)));
+    const next = () => eng.stoppage(() => eng.setupKickoff(other(side), 0), 0.4);
+    if (wantReplay(eng, side)) eng.after(2.6, () => eng.startReplay(clip, next));
+    else eng.after(2.2, next);
     return;
   }
   const z = clamp(c.z, -30, 30);
@@ -170,7 +173,19 @@ export function scoreTry(eng: MatchEngine, c: P) {
           eng.after(1.6, () => eng.setupScrum(dirOf(side) * (FIELD.tryX - 5), clamp(z, -25, 25), side));
         });
       };
-  eng.after(2.6, () => eng.startReplay(clip, afterReplay));
+  // Fewer replays: your first try, then about one in three of yours and the odd CPU one,
+  // never two within two minutes of play.
+  if (wantReplay(eng, side)) eng.after(2.6, () => eng.startReplay(clip, afterReplay));
+  else eng.after(2.2, afterReplay);
+}
+
+/** Should this try get a replay? (CFG.replays) */
+function wantReplay(eng: MatchEngine, side: Side): boolean {
+  const R = CFG.replays;
+  if (eng.time - eng.lastReplayT < R.minGap) return false;
+  const ok = side === 0 ? eng.tries[0] === 1 || rand.chance(R.userTry) : rand.chance(R.cpuTry);
+  if (ok) eng.lastReplayT = eng.time;
+  return ok;
 }
 
 export function goalResult(eng: MatchEngine, side: Side, kind: 'drop' | 'conversion' | 'penalty' | 'drill', good: boolean) {
@@ -302,7 +317,7 @@ export function awardPenalty(eng: MatchEngine, side: Side, x: number, z: number)
     if (c === 'goal') eng.setupPlaceKick(side, 'penalty', px, pz);
     else if (c === 'touch' && side === 0) {
       // You take the kick: touch the pitch where you want it to go out.
-      const kicker = [...eng.teams[0]].sort((a, b) => b.r.kicking - a.r.kicking)[0];
+      const kicker = goalKicker(eng.teams[0]);
       eng.place(kicker, px, pz);
       kicker.heading = 0;
       eng.ball.carrier = kicker;
@@ -337,8 +352,8 @@ export function awardPenalty(eng: MatchEngine, side: Side, x: number, z: number)
   if (side === 0) {
     eng.emit({ type: 'penalty', canKick, resolve: go });
   } else {
-    const behind = eng.score[1] < eng.score[0];
-    const choice: PenaltyChoice = canKick && (goalDist < 40 || !behind) ? 'goal' : FIELD.tryX - px * d < 25 ? (rand.chance(0.3) ? 'tap' : 'touch') : 'touch';
+    // corner or posts, by the score and the clock (brain.ts)
+    const choice: PenaltyChoice = eng.remote || eng.cfg.live ? (canKick && (goalDist < 40 || eng.score[1] >= eng.score[0]) ? 'goal' : 'touch') : Brain.cpuPenaltyChoice(eng, side, canKick, goalDist, FIELD.tryX - px * d);
     eng.after(1, () => go(choice));
   }
 }

@@ -6,9 +6,10 @@
 import { getProfile } from '../state/store';
 import { getUT } from '../ut/store';
 import { getOnline, updateProfile } from './api';
+import { NATIONS } from '../data/nations';
 
 export type Tier = 'bronze' | 'silver' | 'gold';
-export type Category = 'Attack' | 'Defence' | 'Kicking' | 'Ultimate Team' | 'Social';
+export type Category = 'Attack' | 'Defence' | 'Kicking' | 'Ultimate Team' | 'Social' | 'Legend';
 
 export interface Counters {
   maxTriesMatch: number;
@@ -67,6 +68,8 @@ export interface Facts extends Counters {
   momentStars: number;
   friends: number;
   tutorial: number;
+  /** wins on Legend difficulty, by the nation you played as */
+  legendWins: Record<string, number>;
 }
 
 export interface Achievement {
@@ -138,6 +141,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   A('rumble-wins', 'Rumble King', 'Attack', 'Rugby Rumble wins', [1, 10, 40], (f) => f.rumbleWins),
   A('blitz-wins', 'Break-time Hero', 'Attack', 'Blitz wins', [1, 10, 40], (f) => f.blitzWins),
   A('chaos-wins', 'Agent of Chaos', 'Attack', 'Wins with a Chaos modifier', [1, 5, 20], (f) => f.chaosWins),
+  // ---- Legend: beat Legend difficulty with each nation (bronze 1 win, silver 3, gold 10)
+  A('legend-any', 'Legendary', 'Legend', 'Nations you have beaten Legend with', [1, 5, 15], (f) => Object.values(f.legendWins).filter((n) => n > 0).length),
+  ...NATIONS.map((n) => A(`legend-${n.id}`, `Legend of ${n.name}`, 'Legend', `Wins on Legend as ${n.name}`, [1, 3, 10], (f) => f.legendWins[n.id] ?? 0)),
 ];
 
 // ---------------------------------------------------------------- storage
@@ -145,13 +151,14 @@ const KEY = 'tl-achievements';
 interface Saved {
   counters: Counters;
   unlocked: Record<string, Tier>;
+  legend?: Record<string, number>;
 }
 function load(): Saved {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '') as Saved;
-    return { counters: { ...ZERO, ...s.counters }, unlocked: s.unlocked ?? {} };
+    return { counters: { ...ZERO, ...s.counters }, unlocked: s.unlocked ?? {}, legend: s.legend ?? {} };
   } catch {
-    return { counters: { ...ZERO }, unlocked: {} };
+    return { counters: { ...ZERO }, unlocked: {}, legend: {} };
   }
 }
 let saved = load();
@@ -194,12 +201,17 @@ export function facts(): Facts {
     momentStars: Object.values(ut.moments).reduce((a, b) => a + b, 0),
     friends: getOnline().friends.length,
     tutorial: p.tutorial?.done ? 1 : 0,
+    legendWins: saved.legend ?? {},
   };
 }
 /** after every match: streaks, per-match bests and the scoreline achievements */
-export function noteMatch(r: { us: number; them: number; tries: number; tackles: number; conversions: number; dropGoals: number; penalties: number; trailedAtHalf?: boolean; sevens?: boolean }) {
+export function noteMatch(r: { us: number; them: number; tries: number; tackles: number; conversions: number; dropGoals: number; penalties: number; trailedAtHalf?: boolean; sevens?: boolean; legendAs?: string }) {
   const c = saved.counters;
   const won = r.us > r.them;
+  if (won && r.legendAs) {
+    saved.legend = saved.legend ?? {};
+    saved.legend[r.legendAs] = (saved.legend[r.legendAs] ?? 0) + 1;
+  }
   c.curStreak = won ? c.curStreak + 1 : 0;
   c.bestStreak = Math.max(c.bestStreak, c.curStreak);
   c.maxTriesMatch = Math.max(c.maxTriesMatch, r.tries);

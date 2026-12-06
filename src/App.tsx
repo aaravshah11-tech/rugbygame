@@ -90,9 +90,14 @@ function devRoute(): Route {
     if (scr && ['six', 'league', 'prem'].includes(scr)) return { name: 'comp', kind: scr as CompKind };
     return { name: 'menu' };
   }
-  const opp = id === 'NZL' ? 'ENG' : 'NZL';
   const q = new URLSearchParams(location.search);
+  const opp = q.get('opp') ?? (id === 'NZL' ? 'ENG' : 'NZL');
   const cfg = buildMatch(nationTeam(id), nationTeam(opp), true, getProfile());
+  // difficulty tests (scripts/sim): ?diff=hard&half=5&seed=7
+  const diff = q.get('diff');
+  if (diff) cfg.difficulty = diff as MatchConfig['difficulty'];
+  if (q.get('half')) cfg.halfMinutes = Number(q.get('half')) as MatchConfig['halfMinutes'];
+  if (q.get('seed')) cfg.seed = Number(q.get('seed'));
   const tod = q.get('tod');
   if (tod === 'afternoon' || tod === 'golden' || tod === 'night') cfg.timeOfDay = tod;
   if (q.get('wx') === 'rain') cfg.weather = 'rain';

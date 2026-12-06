@@ -21,6 +21,7 @@ import { clipsSupported, recordClip, shareClip } from '../online/clips';
 import type { CameraMode } from '../state/types';
 import type { LiveMatch } from '../online/live/session';
 import { LiveHud } from '../online/live/LiveHud';
+import { goalCoins, matchGoals } from '../game/goals';
 import { MODIFIERS, modifierInfo, type Modifier } from '../game/engine/fun';
 
 export interface MatchOutcome {
@@ -76,6 +77,9 @@ export function MatchScreen({
   const [penalty, setPenalty] = useState<{ canKick: boolean; resolve: (c: PenaltyChoice) => void } | null>(null);
   const [halftime, setHalftime] = useState(false);
   const [outcome, setOutcome] = useState<MatchOutcome | null>(null);
+  // challenge goals: two bonus objectives for this match (kick-off card, ticked off at full time)
+  const goals = useMemo(() => (onFinish ? matchGoals(cfg) : []), [cfg, onFinish]);
+  const [goalsMet, setGoalsMet] = useState<boolean[] | null>(null);
   const [paused, setPaused] = useState(false);
   const [pauseTab, setPauseTab] = useState<'menu' | 'tactics' | 'subs'>('menu');
   const [plays, setPlays] = useState(false);
@@ -88,6 +92,7 @@ export function MatchScreen({
   const [intro, setIntro] = useState<null | { title: string; sub: string }>(null);
   const [fullStats, setFullStats] = useState<import('../game/types').MatchStats | null>(null);
   const [tmo, setTmo] = useState<null | 'check' | 'try' | 'notry'>(null);
+  const [teeRunner, setTeeRunner] = useState<string | null>(null);
   const [pops, setPops] = useState<{ id: number; text: string; tone: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [sp, setSp] = useState<MatchSponsors | null>(null);
@@ -183,7 +188,17 @@ export function MatchScreen({
           if (finished.current) return;
           finished.current = true;
           if (e.result.match) setFullStats(e.result.match);
-          setTimeout(() => setOutcome(onFinish ? onFinish(e.result) : { title: 'Full time', lines: [], coins: 0 }), 1800);
+          setTimeout(() => {
+            const out = onFinish ? onFinish(e.result) : { title: 'Full time', lines: [], coins: 0 };
+            if (goals.length) {
+              const met = goals.map((g) => g.done(e.result));
+              const bonus = goals.reduce((a, g, i) => a + (met[i] ? goalCoins(g, cfg) : 0), 0);
+              if (bonus) update((p) => (p.coins += bonus));
+              setGoalsMet(met);
+              out.coins += bonus;
+            }
+            setOutcome(out);
+          }, 1800);
           break;
         case 'try': {
           if (e.userScored && clipsSupported()) {
@@ -206,6 +221,9 @@ export function MatchScreen({
           break;
         case 'intro':
           setIntro(e.on ? { title: e.title, sub: e.sub } : null);
+          break;
+        case 'teeRunner':
+          setTeeRunner(e.on ? e.name : null);
           break;
         case 'tmo':
           setTmo(e.stage);
@@ -344,6 +362,16 @@ export function MatchScreen({
                 <span className="vs-wx" aria-label={cfg.weather === 'rain' ? 'Rain' : 'Dry'}>{cfg.weather === 'rain' ? '🌧' : '☾'}</span>
                 {intro.sub}
               </div>
+              {goals.length > 0 && (
+                <div className="match-goals">
+                  <small>Match goals</small>
+                  {goals.map((g) => (
+                    <div key={g.id}>
+                      {g.text} <span className="coins"><i className="coin-dot" />{goalCoins(g, cfg)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {sp && (
                 <div className="vs-sponsor">
                   <small>In association with</small> <BrandLogo sponsor={sp.title} height={20} />
@@ -556,6 +584,17 @@ export function MatchScreen({
                 <i className="ycard" /> {b.team} {b.name} <b>{b.left}</b>
               </div>
             ))}
+          </div>
+        )}
+        {teeRunner && (
+          <div className="tee-runner">
+            <div className="tee-runner-text">
+              <small>Kicking tee</small>
+              <b>{teeRunner}</b>
+            </div>
+            <button className="tee-runner-skip" onClick={() => engine.current?.skipTeeRun()}>
+              Skip
+            </button>
           </div>
         )}
         {tmo && (
@@ -876,6 +915,16 @@ export function MatchScreen({
                 {l}
               </div>
             ))}
+            {goalsMet && (
+              <div className="match-goals end">
+                <small>Match goals</small>
+                {goals.map((g, i) => (
+                  <div key={g.id} className={goalsMet[i] ? 'met' : 'missed'}>
+                    {goalsMet[i] ? '✓' : '✗'} {g.text} {goalsMet[i] && <span className="coins"><i className="coin-dot" />+{goalCoins(g, cfg)}</span>}
+                  </div>
+                ))}
+              </div>
+            )}
             {outcome.coins > 0 && (
               <p>
                 <span className="coins">

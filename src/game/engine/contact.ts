@@ -6,6 +6,7 @@ import { audio } from '../../util/audio';
 import { haptic } from '../../util/haptics';
 import { clamp, rand } from '../../util/rng';
 import { CFG } from '../gameConfig';
+import * as Brain from './brain';
 import { FIELD } from '../field';
 import { dirOf, dist, line, other } from './shared';
 import type { P } from './shared';
@@ -14,6 +15,8 @@ export function updateCarrier(eng: MatchEngine, dt: number, c: P) {
   const d = dirOf(c.side);
   // Try line
   if (c.x * d >= FIELD.tryX && Math.abs(c.z) < FIELD.halfW) {
+    // held up: a CPU defender right on him gets under the ball
+    if (c.side === 0 && !eng.cfg.live && !eng.cfg.drill && heldUp(eng, c)) return;
     eng.scoreTry(c);
     return;
   }
@@ -37,7 +40,7 @@ export function updateCarrier(eng: MatchEngine, dt: number, c: P) {
   const defAhead = eng.teams[other(c.side)].some((o) => o.state === 'free' && (o.x - c.x) * d > -0.5 && (o.x - c.x) * d < 12 && Math.abs(o.z - c.z) < 9);
   if (!defAhead) {
     if (eng.lineBreakFrom === null) eng.lineBreakFrom = c.x;
-    else if (Math.abs(c.x - eng.lineBreakFrom) > 8) {
+    else if (eng.lineBreakFrom !== 1e9 && Math.abs(c.x - eng.lineBreakFrom) > 8) {
       eng.say(line('lineBreak'), 'good');
       eng.ms.breaks[c.side]++;
       eng.ps(c).breaks++;
@@ -46,16 +49,18 @@ export function updateCarrier(eng: MatchEngine, dt: number, c: P) {
     }
   } else if (eng.lineBreakFrom !== 1e9) eng.lineBreakFrom = null;
 
-  if (c.side === 0 && c === eng.controlled && eng.atBaseT >= 0) {
+  if (c.side === 0 && c === eng.controlled && eng.atBaseT >= 0 && !eng.simBot) {
     eng.atBaseT += dt;
     if (Math.hypot(eng.input.moveX, eng.input.moveY) > 0.5) eng.atBaseT = -1; // sniping: the user runs it
     else eng.useItCheck(c);
   }
-  if (c.side === 1 || c !== eng.controlled) eng.cpuCarrier(dt, c);
+  if (c.side === 1 || c !== eng.controlled || eng.simBot) eng.cpuCarrier(dt, c);
 }
 
 export function tryFend(eng: MatchEngine, c: P, d: P) {
-  const chance = clamp(0.35 + (c.r.strength - d.r.strength) / 90 + (c.side === 0 ? eng.userAssist() : -eng.userAssist()), 0.1, 0.85);
+  let chance = clamp(0.35 + (c.r.strength - d.r.strength) / 90 + (c.side === 0 ? eng.userAssist() : -eng.userAssist()), 0.1, 0.85);
+  // fends that are spammed stop working
+  if (c.side === 0) chance *= Brain.spamFactor(eng, 'fend');
   if (rand.chance(chance)) {
     d.state = 'down';
     d.timer = 1.1;
@@ -68,7 +73,7 @@ export function tryFend(eng: MatchEngine, c: P, d: P) {
 
 export function userAssist(eng: MatchEngine) {
   if (eng.cfg.live) return 0;
-  return CFG.difficulty.userAssist[eng.cfg.difficulty];
+  return eng.dc.userAssist;
 }
 
 // ---------------------------------------------------------------- tackles
@@ -88,15 +93,26 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
   const evasion = c.r.strength * 0.45 + c.r.pace * 0.3 + c.r.handling * 0.25;
   let p = 0.62 + (t.r.tackling - evasion) / 110;
   // Fresh legs win contests: a tired carrier is easier to bring down, a tired tackler misses more.
-  p += (1 - c.stamina) * 0.12 - (1 - t.stamina) * 0.1;
+  p += (1 - c.stamina) * 0.12 - (1 - t.stamina) * 0.1 * (t.side === 0 ? eng.dc.fatigue : 1);
+  // your tackle timing (TACKLE press): + timed, - early
+  if (t.side === 0) p += eng.tackleMod;
+  // smother: near their own line the CPU wraps up ball and man
+  if (t.side === 1 && !eng.cfg.live && FIELD.tryX - c.x * dirOf(c.side) < 6) p += 0.12 * eng.dc.decision;
   // Gang tackle: a second defender arriving makes it stick.
   if (eng.teams[t.side].some((o) => o !== t && o.state === 'free' && dist(o.x, o.z, c.x, c.z) < 2.2)) p += 0.1;
   if (dive) p += 0.08;
+  // from behind (an ankle tap) is harder
+  if ((c.x - t.x) * dirOf(c.side) > 0.4 && Math.hypot(c.vx, c.vz) > 5) p -= 0.15;
   if (c.handoffT > 0) p -= 0.12 + (c.r.strength - t.r.strength) / 200;
-  if (c.sidestepT > 0) p -= 0.2 * (c.r.pace / 90);
-  p += eng.cfg.live ? 0 : t.side === 0 ? eng.userAssist() + 0.08 : -eng.userAssist() - 0.12;
+  if (c.sidestepT > 0) {
+    // a step needs space to work, and loses its bite when it's the only trick you've got
+    const room = c.side === 0 ? clamp((c.stepGap ?? 3) / 2.5, 0.35, 1) * Brain.spamFactor(eng, 'step') : 1;
+    p -= 0.2 * (c.r.pace / 90) * room;
+  }
+  // the built-in edge your tacklers had (and the CPU's handicap) shrinks as the level goes up
+  p += eng.cfg.live ? 0 : t.side === 0 ? eng.userAssist() + eng.dc.userTackleEdge : -eng.userAssist() - eng.dc.cpuTackleEdge;
   // Sprinting carriers are harder to bring down.
-  const human = c.side === 0 || (eng.cfg.live && c === eng.remote?.p);
+  const human = c.side === 0 || (eng.cfg.live && c === eng.remote?.p) || (c.side === 1 && !eng.cfg.live && eng.dc.cpuSprint >= 0.85);
   if (human && Math.hypot(c.vx, c.vz) > 6.2) p -= 0.08;
   // Automatic fend: strong carriers driving through contact can bump tacklers off.
   if (c.side === 0 && c === eng.controlled && Math.hypot(eng.input.moveX, eng.input.moveY) > 0.5) p -= Math.max(0, (c.r.strength - t.r.strength) / 160);
@@ -190,7 +206,8 @@ export function tackleMade(eng: MatchEngine, t: P, c: P) {
     eng.pop('BIG HIT!', 'big');
     eng.hitStopT = 0.06;
     // the best hits get a quick slow-mo replay (skippable); play resumes from the ruck after it
-    if (!eng.cfg.drill && (t.side === 0 || c.side === 0) && eng.time - eng.lastHitReplay > 40 && rand.chance(0.5)) {
+    if (!eng.cfg.drill && (t.side === 0 || c.side === 0) && eng.time - eng.lastHitReplay > CFG.replays.hitGap && eng.time - eng.lastReplayT > CFG.replays.minGap && rand.chance(CFG.replays.hitChance)) {
+      eng.lastReplayT = eng.time;
       eng.lastHitReplay = eng.time;
       const clip = eng.history.slice(-60);
       eng.after(0.5, () => {
@@ -234,13 +251,14 @@ export function tackleMade(eng: MatchEngine, t: P, c: P) {
     eng.emit({ type: 'hud', hud: eng.hud() });
     return;
   }
-  // CPU ball players with good hands sometimes get the ball away in contact.
-  if (c.side === 1 && c.r.handling > 78 && rand.chance(0.12)) {
-    const tgt = eng.passTarget(c, c.z < 0 ? 1 : -1, false) ?? eng.passTarget(c, c.z < 0 ? -1 : 1, false);
-    if (tgt && dist(tgt.x, tgt.z, c.x, c.z) < 7) {
+  // CPU offloads in contact when a runner is right there (more when chasing the game late).
+  if (c.side === 1 && !eng.remote && !eng.cfg.live) {
+    const tgt = Brain.offloadTarget(eng, c);
+    const { lead, late } = Brain.scoreState(eng, 1);
+    const k = eng.dc.offload * (c.r.handling / 82) * (late && lead < 0 ? 1.5 : 1) * (big ? 0.4 : 1);
+    if (tgt && rand.chance(k)) {
       eng.pop('OFFLOAD!', 'bad');
-      eng.doPass(c, false, 0);
-      return;
+      if (eng.doPass(c, false, Brain.passHint(eng, tgt.z - c.z), false, tgt)) return;
     }
   }
   eng.afterContact(t, c);
@@ -298,7 +316,9 @@ export function afterContact(eng: MatchEngine, t: P, c: P) {
     }
   }
   // High tackle (more likely when the carrier is ducking out of a step)
-  if (rand.chance(0.03 * eng.strict() * (c.sidestepT > 0 ? 3 : 1))) {
+  // (yours: more on harder levels, and lunging in early makes it likelier)
+  const disc = eng.cfg.live ? 1 : t.side === 0 ? eng.dc.userDiscipline * (eng.tackleMod < 0 ? 2 : 1) : eng.dc.cpuIndiscipline;
+  if (rand.chance(0.03 * eng.strict() * (c.sidestepT > 0 ? 3 : 1) * disc)) {
     eng.whistle();
     eng.say('High tackle!', t.side === 0 ? 'bad' : 'good', `Penalty ${eng.teamShort(c.side)}`);
     const x = c.x;
@@ -319,4 +339,22 @@ export function afterContact(eng: MatchEngine, t: P, c: P) {
     return;
   }
   eng.startRuck(c, t);
+}
+
+/** Your carrier crossing with a CPU defender wrapped round him can be held up (5m scrum). */
+function heldUp(eng: MatchEngine, c: P): boolean {
+  if (c.heldTried) return false;
+  c.heldTried = true;
+  const on = eng.teams[1].some((o) => o.state === 'free' && dist(o.x, o.z, c.x, c.z) < 1.4);
+  if (!on || !rand.chance(0.3 * eng.dc.decision)) return false;
+  const d = dirOf(c.side);
+  const z = clamp(c.z, -25, 25);
+  eng.whistle();
+  eng.pop('HELD UP!', 'bad');
+  eng.say('Held up over the line!', 'bad', '5m scrum');
+  eng.ball.carrier = null;
+  eng.ball.state = 'dead';
+  eng.phase = 'dead';
+  eng.stoppage(() => eng.setupScrum(d * (FIELD.tryX - 5), z, 0));
+  return true;
 }
