@@ -139,7 +139,7 @@ export function WhatsNew({ onClose }: { onClose: () => void }) {
         UPDATE <span>DAY</span>
       </div>
       <div className="wn-slide" key={i}>
-        <img src={`./whatsnew/${s.img}.jpg`} alt={s.title} onError={(e) => ((e.currentTarget.style.display = 'none'))} />
+        <img src={`${import.meta.env.BASE_URL}whatsnew/${s.img}.jpg`} alt={s.title} onError={(e) => ((e.currentTarget.style.display = 'none'))} />
         <div>
           <b>{s.title}</b>
           <small>{s.sub}</small>
