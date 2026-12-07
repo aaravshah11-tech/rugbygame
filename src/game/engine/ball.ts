@@ -144,7 +144,7 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
   eng.ball.z = passer.z;
   eng.ball.y = PASS_RELEASE_Y;
   // no checking stride: the passer runs on through the pass and the follow-through
-  passer.passRunT = PASS_TIMING[kind].total + 0.35;
+  passer.passRunT = PASS_TIMING[kind].total + 0.9;
   // the receiver attacks the ball at pace
   target.urgency = 1;
   eng.ball.lastSide = passer.side;

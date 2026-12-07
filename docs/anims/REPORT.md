@@ -7,7 +7,7 @@ Before/after: `before-sheet.png` vs `after-sheet.png` (same frames of every acti
 |---|---|---|
 | idle / jog / sprint | Idle, Jogging, Sprint | new walk -> jog -> sprint switching, stride-matched so feet don't skate |
 | defensive line stance | Defender (middle section) | defenders near the ball wait in it while the other side attacks |
-| passes (both sides) | Throw Object | the ball stays in the throwing hand until release; mirrored for left |
+| passes (both sides) | procedural two-hand rig (`src/game/view/passRig.ts`) | upper body only, both hands on the ball; Throw Object removed — see `docs/pass/REPORT.md` |
 | normal / high catches | Football Catch (chest-height part) / Receiver Catch (hands-high reach) | upper body only, so the legs keep running; the ball eases into the hands |
 | punts, clearances, drop goals | Goalkeeper Drop Kick | boot meets the ball on the right frame |
 | conversions, penalty goals | Soccer Penalty Kick | |
