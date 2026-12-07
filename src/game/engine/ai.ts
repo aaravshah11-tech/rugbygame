@@ -149,6 +149,17 @@ export function movePlayers(eng: MatchEngine, dt: number) {
       dvz += p.sideDir * 7;
       dvx += dirOf(p.side) * 2;
     }
+    // Passing on the run: the passer keeps his line and pace through the pass and follow-through
+    // (no checking stride, no sudden peel-off to a support spot).
+    if ((p.passRunT ?? 0) > 0) {
+      p.passRunT! -= dt;
+      const cur = Math.hypot(p.vx, p.vz);
+      if (cur > 0.5 && p.state === 'free') {
+        const keep = Math.max(cur, Math.hypot(dvx, dvz) * 0.6);
+        dvx = (p.vx / cur) * keep;
+        dvz = (p.vz / cur) * keep;
+      }
+    }
     // Momentum: ~0.4s to reach top speed, ~0.3s to stop; sharp turns bleed speed,
     // less so for agile players (backs with pace and hands) than for big forwards.
     const { acc: accStat, agi } = moveStats(p);

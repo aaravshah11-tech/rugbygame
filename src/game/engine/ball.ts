@@ -9,6 +9,8 @@ import { FIELD } from '../field';
 import type { InputAction } from '../types';
 import { G, GRUB_FRICTION, GRUB_KEEP, GRUB_REST, GRUB_VY, KICK_MAX, dirOf, dist, line, other, simulateGrubber } from './shared';
 import type { KickType, P, Side } from './shared';
+import { PASS_FLIGHT, PASS_CATCH_Y, PASS_RELEASE_Y, PASS_TIMING, POP_RANGE, passAnim, type PassKind } from '../passMotion';
+import type { PassFlight } from './shared';
 
 export function updateCarriedBall(eng: MatchEngine) {
   const b = eng.ball;
@@ -105,10 +107,15 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
   }
   const speed = spin ? 20 : long ? 21 : 17; // flat, fizzed passes
   const T = clamp(distTo / speed, 0.22, 1.3);
-  // Lead the receiver: aim where he will be, running onto it.
+  const fromBase = eng.atBaseT >= 0;
+  // the motion starts now; the ball stays in the hands until the arms point at the receiver
+  // (from the base of a ruck the 9's sweep has its own timing: the ball goes at once)
+  const kind: PassKind = long ? 'long' : distTo < POP_RANGE && !spin ? 'pop' : 'pass';
+  const hold = fromBase ? 0 : PASS_TIMING[kind].release;
+  // Lead the receiver: aim where he will be when it arrives, so he runs onto it at chest height.
   const run = Math.max(0, target.vx * d);
-  let tx = target.x + target.vx * T + d * Math.min(1.2, run * 0.15);
-  let tz = target.z + target.vz * T;
+  let tx = target.x + target.vx * (T + hold) + d * Math.min(1.2, run * 0.15);
+  let tz = target.z + target.vz * (T + hold);
   let err = (1 - passer.r.passing / 100) * (long ? 1.8 : 0.9);
   if (passer.side === 0 || eng.cfg.live) err *= eng.dc.passError;
   tx += rand.range(-err, err) * 0.5;
@@ -116,7 +123,6 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
   if ((tx - passer.x) * d > -0.3) tx = passer.x - d * 0.3;
   tz += rand.range(-err, err);
   const forward = (tx - passer.x) * d > 1.2;
-  const fromBase = eng.atBaseT >= 0;
   eng.ball.spin = 'spiral';
   eng.ball.state = 'pass';
   eng.ball.carrier = null;
@@ -133,40 +139,67 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
       tz = lane.z;
     }
   }
-  eng.ball.pass = { fx: passer.x, fz: passer.z, tx, tz, t: 0, T, peak: long ? 0.9 : 0.35, target, passer, long, forward, pick };
+  eng.ball.pass = { fx: passer.x, fz: passer.z, tx, tz, t: 0, T, peak: fromBase ? 0.35 : PASS_FLIGHT[kind].peak, target, passer, long, forward, pick, kind, hold, fy: fromBase ? 0.6 : PASS_RELEASE_Y, ty: PASS_CATCH_Y };
+  eng.ball.x = passer.x;
+  eng.ball.z = passer.z;
+  eng.ball.y = PASS_RELEASE_Y;
+  // no checking stride: the passer runs on through the pass and the follow-through
+  passer.passRunT = PASS_TIMING[kind].total + 0.35;
   // the receiver attacks the ball at pace
   target.urgency = 1;
   eng.ball.lastSide = passer.side;
   eng.atBaseT = -1;
   passer.kickT = 0.2;
-  audio.slap(0.45, 1400);
+  if (fromBase) audio.slap(0.45, 1400);
   // from the base of a ruck the 9 sweeps it off the floor; otherwise a pass off the hands
-  if (fromBase) {
-    const left = (tx - passer.x) * Math.sin(passer.face) - (tz - passer.z) * Math.cos(passer.face);
-    passer.fx = left > 0 ? 'basePassL' : 'basePassR';
-  } else passer.fx = 'pass';
+  const left = (tx - passer.x) * Math.sin(passer.face) - (tz - passer.z) * Math.cos(passer.face);
+  if (fromBase) passer.fx = left > 0 ? 'basePassL' : 'basePassR';
+  else passer.fx = passAnim(kind, left > 0);
   if (passer.side === 0) eng.controlled = target;
   return true;
+}
+
+/** Steer the intended receiver onto the ball: he runs through the catch point and takes it in stride. */
+function steerReceiver(eng: MatchEngine, f: PassFlight, u: number) {
+  if (f.target.state !== 'free' || (f.target === eng.controlled && Math.hypot(eng.input.moveX, eng.input.moveY) > 0.12)) return;
+  // aim a couple of metres past the catch point so he arrives at speed
+  const dd = dirOf(f.target.side);
+  f.target.tx = f.tx + dd * 2.5 * (1 - u);
+  f.target.tz = f.tz;
+  f.target.gx = f.target.tx;
+  f.target.gz = f.target.tz;
+  f.target.urgency = 1;
 }
 
 export function updatePass(eng: MatchEngine, dt: number) {
   const b = eng.ball;
   const f = b.pass!;
-  f.t += dt;
+  if (f.hold > 0) {
+    // still in the passer's hands: it leaves on the frame the arms point at the receiver
+    f.hold -= dt;
+    b.x = f.passer.x;
+    b.z = f.passer.z;
+    b.y = f.fy;
+    if (f.hold > 0) {
+      steerReceiver(eng, f, 0);
+      return;
+    }
+    // released: the flight starts from the hands, a little in front of the passer towards the target
+    const dx = f.tx - f.passer.x;
+    const dz = f.tz - f.passer.z;
+    const n = Math.hypot(dx, dz) || 1;
+    f.fx = f.passer.x + (dx / n) * 0.45;
+    f.fz = f.passer.z + (dz / n) * 0.45;
+    f.t = -f.hold; // the part of this frame after the release
+    f.hold = 0;
+    audio.slap(0.45, 1400);
+  } else f.t += dt;
   const u = Math.min(1, f.t / f.T);
   b.x = f.fx + (f.tx - f.fx) * u;
   b.z = f.fz + (f.tz - f.fz) * u;
-  b.y = 1.1 + Math.sin(u * Math.PI) * f.peak;
-  // steer the intended receiver onto the ball
-  if (f.target.state === 'free' && !(f.target === eng.controlled && Math.hypot(eng.input.moveX, eng.input.moveY) > 0.12)) {
-    // run onto the ball: aim a couple of metres past the catch point so he arrives at speed
-    const dd = dirOf(f.target.side);
-    f.target.tx = f.tx + dd * 2.5 * (1 - u);
-    f.target.tz = f.tz;
-    f.target.gx = f.target.tx;
-    f.target.gz = f.target.tz;
-    f.target.urgency = 1;
-  }
+  // hands to chest height, with a small arc (a long ball floats a little higher)
+  b.y = f.fy + (f.ty - f.fy) * u + Math.sin(u * Math.PI) * f.peak;
+  steerReceiver(eng, f, u);
   if (u < 1) return;
   // read and picked off
   if (f.pick && f.pick.state === 'free') {

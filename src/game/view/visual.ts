@@ -12,6 +12,11 @@ export interface Visual {
   trigger(name: AnimName, timeScale?: number, opts?: { fade?: number; from?: number }): void;
   /** Hold the ball tucked under one arm or in two hands (rigged players only). */
   setCarry?(mode: 'R' | 'L' | 'two' | null): void;
+  /** procedural pass / catch (Avatar only) */
+  setPassAim?(world: THREE.Vector3 | null): void;
+  syncPass?(t: number): void;
+  setReach?(ball: THREE.Vector3 | null, eta?: number): void;
+  hasPassRig?: boolean;
   /** far-away detail switch (Avatar only) */
   updateDetail?(camera: THREE.PerspectiveCamera, pxPerMetre: number): void;
   /** Where a held ball sits / the kicking foot (rigged players only). */

@@ -6,6 +6,9 @@ import { FIELD } from '../field';
 import type { AnimName } from '../view/assets';
 import { ANIMS, G, GRUB_FRICTION, GRUB_KEEP, GRUB_REST, REPLAY_SPEED, dirOf, dist } from './shared';
 import { RELEASE_AT } from '../view/poses';
+import { PASS_FLIGHT, PASS_TIMING } from '../passMotion';
+
+const passAimV = new THREE.Vector3();
 import type { P, ReplayFrame } from './shared';
 
 // ---------------------------------------------------------------- rendering
@@ -99,7 +102,12 @@ function reachFor(eng: MatchEngine, p: P): AnimName | null {
   const b = eng.ball;
   if (p.state !== 'free') return null;
   if (b.state === 'pass' && b.pass && b.pass.target === p && !p.reach) {
-    const left = b.pass.T - b.pass.t;
+    const left = b.pass.T - b.pass.t + b.pass.hold;
+    // players with the pass rig turn their hands to the ball procedurally (see the render loop)
+    if (p.av.hasPassRig) {
+      if (left < 0.45) p.reach = true;
+      return null;
+    }
     if (left < 0.24) {
       p.reach = true;
       // height the ball will arrive at: long passes drop in higher
@@ -276,6 +284,19 @@ export function render(eng: MatchEngine, dt: number) {
       const tsc = trig === 'getup' ? 1.8 : trig === 'fall' ? 1.3 : trig === 'getupFront' || trig === 'getupBack' ? 1.15 : 1;
       p.av.trigger(trig, tsc, { fade: hit ? 0.07 : trig.startsWith('getup') ? 0.22 : undefined, from });
     }
+    if (!rf) {
+      // pass rig: the passer turns to where it's going, locked to the engine's release frame;
+      // the receiver turns his hands to the incoming ball and takes it in stride
+      const f = b.state === 'pass' ? b.pass : null;
+      if (f && f.passer === p && p.av.setPassAim) {
+        p.av.setPassAim(passAimV.set(f.tx, f.ty, f.tz));
+        if (f.hold > 0) p.av.syncPass?.(PASS_TIMING[f.kind].release - f.hold);
+      }
+      if (p.av.setReach) {
+        const eta = f && f.target === p && f.hold <= 0 && p.state === 'free' ? f.T - f.t : Infinity;
+        p.av.setReach(eta < 0.5 ? passAimV.set(b.x, b.y, b.z) : null, eta);
+      }
+    }
     p.av.updateDetail?.(eng.camera, lodK);
     p.av.update(animDt);
     m4.makeTranslation(x, 0.02, z);
@@ -288,6 +309,7 @@ export function render(eng: MatchEngine, dt: number) {
 
   // ball: sits in the carrier's hands, otherwise follows physics
   const ballPos = eng.tmpV;
+  const passHold = !rf && b.state === 'pass' && !!b.pass && b.pass.hold > 0;
   if (rf) ballPos.set(rf.bx, rf.by, rf.bz);
   else if (b.state === 'held' && b.carrier && eng.atBaseT >= 0 && eng.phase === 'play') {
     const c = b.carrier;
@@ -306,21 +328,27 @@ export function render(eng: MatchEngine, dt: number) {
   } else if (b.state === 'held' && b.carrier && b.carrier.state !== 'down') {
     (b.carrier.av.ballAnchor ? b.carrier.av.ballAnchor(ballPos) : b.carrier.av.handPosition(ballPos));
     ballPos.y = Math.max(0.3, ballPos.y);
+  } else if (passHold) {
+    // pass wound up but not yet released: it's still in his hands
+    const pp = b.pass!.passer;
+    (pp.av.ballAnchor ? pp.av.ballAnchor(ballPos) : pp.av.handPosition(ballPos));
   } else ballPos.set(b.x, b.y, b.z);
   if (eng.spill && (b.state !== 'dead' || eng.spill.t >= 1.3)) eng.spill = null;
-  const flying = rf ? rf.flying : b.state === 'air' || b.state === 'pass' || !!eng.spill;
+  const flying = rf ? rf.flying : (b.state === 'air' || b.state === 'pass' || !!eng.spill) && !passHold;
   const bv = eng.ballVis;
   if (!rf) {
     // release: ease from the hands / boot onto the flight path instead of jumping
-    if (flying && !bv.flying && bv.held) bv.rel = 0.13;
+    // (a pass leaves from the palms on its release frame: only a touch of easing)
+    const relT = b.state === 'pass' ? 0.04 : 0.13;
+    if (flying && !bv.flying && bv.held) bv.rel = relT;
     if (bv.rel > 0 && flying) {
       bv.rel = Math.max(0, bv.rel - dt);
-      const u = 1 - bv.rel / 0.13;
+      const u = 1 - bv.rel / relT;
       const s = u * u * (3 - 2 * u);
       ballPos.lerpVectors(bv.last, ballPos, s);
     } else bv.rel = 0;
     // catch: the ball is gathered into the hands over a few frames rather than snapping there
-    const heldNow = b.state === 'held' && !!b.carrier;
+    const heldNow = (b.state === 'held' && !!b.carrier) || passHold;
     if (heldNow && !bv.held && bv.flying) bv.grab = 0.1;
     if ((bv.grab ?? 0) > 0 && heldNow) {
       bv.grab = Math.max(0, (bv.grab ?? 0) - dt);
@@ -338,10 +366,15 @@ export function render(eng: MatchEngine, dt: number) {
       vel.normalize();
       bv.q.setFromUnitVectors(bv.axis, vel);
       const spiral = (rf ? true : b.spin !== 'tumble');
-      bv.spin += dt * (spiral ? (b.state === 'pass' ? 14 : 18) : 11);
+      // passes: a pop barely turns, a spin pass rotates, a long one spirals hard
+      bv.spin += dt * (spiral ? (b.state === 'pass' ? (b.pass ? PASS_FLIGHT[b.pass.kind].spin : 14) : 18) : 11);
       bv.r.setFromAxisAngle(spiral ? bv.axis : bv.side, bv.spin);
       eng.ballMesh.quaternion.copy(bv.q).multiply(bv.r);
     }
+  } else if (passHold) {
+    // across the body in both hands, pointing where it's going
+    const pp = b.pass!.passer;
+    eng.ballMesh.rotation.set(0, -pp.face + Math.PI / 2, 0.15);
   } else if (b.carrier && b.state === 'held') {
     // tucked: nose up and forward; in two hands: across the body
     const two = b.carrier.carry === 3;

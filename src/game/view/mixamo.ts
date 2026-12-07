@@ -3,9 +3,9 @@
  * public/models/anims/manifest.json maps game animation names to them:
  *
  *   "idle": "idle.fbx"                                   whole file
- *   "passR": { "file": "throw.fbx", "from": 1.9, "to": 2.9, "release": 0.5 }   a slice of it;
+ *   "punt": { "file": "drop_kick.fbx", "from": 1.55, "to": 2.9, "release": 0.55 }   a slice of it;
  *            "release" = when the ball leaves the hand / boot (seconds into the slice)
- *   "passL": { "file": "throw.fbx", "mirror": true, ... }  left/right swapped
+ *   "hitSideL": { "file": "fall_roll.fbx", "mirror": true, ... }  left/right swapped
  *   "tackleFront": { "compose": "shoulderTackle", "run": "sprint.fbx", "dive": "tackle.fbx", ... }
  *
  * Each clip is retargeted by bone name onto the player model (rotations are taken relative to each

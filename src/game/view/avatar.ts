@@ -3,6 +3,8 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import type { Kit } from '../../data/nations';
 import { findBone, isLite, type AnimName, type PlayerAsset } from './assets';
 import { UPPER_BODY } from './poses';
+import { PassRig } from './passRig';
+import { parsePassAnim } from '../passMotion';
 import type { Sponsor } from '../../data/sponsors';
 import { drawLogo, luminance as lumHex } from '../../sponsors/logo';
 
@@ -264,6 +266,8 @@ export class Avatar {
   private full: THREE.Mesh[] = [];
   private lite: THREE.Mesh[] = [];
   private far = false;
+  /** procedural two-handed pass and catch (upper body, over the legs) */
+  private rig: PassRig | null = null;
   readonly height: number;
 
   constructor(asset: PlayerAsset, team: TeamKit, o: AvatarOptions) {
@@ -431,6 +435,24 @@ export class Avatar {
     }
     this.setBase('idle', 1);
     this.mixer.update(Math.random() * 2);
+    const rig = new PassRig(this.inner, H);
+    if (rig.ok) this.rig = rig;
+  }
+
+  /** where the ball is going (world), while this player is passing */
+  setPassAim(world: THREE.Vector3 | null) {
+    this.rig?.setAim(world);
+  }
+  /** lock the pass motion to the engine's release: seconds since PASS */
+  syncPass(t: number) {
+    this.rig?.syncClock(t);
+  }
+  /** incoming pass: the ball (world) and seconds until it arrives; null when caught or gone */
+  setReach(ball: THREE.Vector3 | null, eta = 0) {
+    this.rig?.setReach(ball, eta);
+  }
+  get hasPassRig() {
+    return !!this.rig;
   }
 
   private fadeTo(next: THREE.AnimationAction, dur: number, syncFrom?: THREE.AnimationAction | null) {
@@ -458,7 +480,15 @@ export class Avatar {
 
   /** One-off action (pass, kick, tackle…), returning to the base motion afterwards. */
   trigger(name: AnimName, timeScale = 1, opts?: { fade?: number; from?: number }) {
+    // a pass: procedural, upper body only, the legs keep running
+    const pp = parsePassAnim(name);
+    if (pp && this.rig) {
+      this.rig.startPass(pp.kind, pp.toLeft);
+      if (this.upper) this.upper.target = 0;
+      return;
+    }
     if ((UPPER_BODY as readonly string[]).includes(name)) return this.triggerUpper(name, timeScale, opts?.from);
+    this.rig?.cancel(); // a full-body action (tackle, fall…) takes over
     const a = this.actions.get(name);
     if (!a) return;
     a.timeScale = timeScale;
@@ -551,14 +581,14 @@ export class Avatar {
       if (!this.applyLayer(this.carryLayer, dt) && !this.carry) this.carryLayer = null;
     }
     if (this.upper && !this.applyLayer(this.upper, dt)) this.upper = null;
+    this.rig?.update(dt);
   }
 
   /** Where the ball sits when this player holds it. */
   ballAnchor(out: THREE.Vector3) {
-    // a one-handed throw (Mixamo passes) carries the ball in the throwing hand until it goes
-    const u = this.upper && this.upper.w > 0.4 ? this.upper.name : null;
-    if ((u === 'passR' || u === 'longR') && this.hand) return this.hand.getWorldPosition(out);
-    if ((u === 'passL' || u === 'longL') && this.lhand) return this.lhand.getWorldPosition(out);
+    // passing: between the palms until the release; just caught: in both hands for a moment
+    if (this.rig?.holding && this.rig.passing) return out.copy(this.rig.ballWorld);
+    if (this.rig?.reaching) return out.copy(this.rig.handsWorld);
     const two = this.carry === 'two' || (this.upper !== null && this.upper.w > 0.4);
     if (two && this.hand && this.lhand) {
       this.hand.getWorldPosition(out);

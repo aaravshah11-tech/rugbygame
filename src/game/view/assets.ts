@@ -41,6 +41,8 @@ export type AnimName =
   | 'passL'
   | 'longR'
   | 'longL'
+  | 'popR'
+  | 'popL'
   | 'catchChest'
   | 'catchHigh'
   | 'catchLow'

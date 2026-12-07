@@ -284,4 +284,4 @@ CORE_POSES.basePassL = mirror(CORE_POSES.basePassR);
 /** Clips that only move the upper body: they play over the legs (running, standing) as a layer. */
 export const UPPER_BODY = ['carryR', 'carryL', 'carry2', 'passR', 'passL', 'longR', 'longL', 'catchChest', 'catchHigh', 'catchLow', 'callBall'] as const;
 /** When the ball leaves the hands / meets the boot, in clip seconds. */
-export const RELEASE_AT: Record<string, number> = { passR: 0.2, passL: 0.2, longR: 0.26, longL: 0.26, punt: 0.2, grubber: 0.18, chip: 0.18, placeKick: 0.12, basePassR: 0.22, basePassL: 0.22, lineoutThrow: 0.16 };
+export const RELEASE_AT: Record<string, number> = { punt: 0.2, grubber: 0.18, chip: 0.18, placeKick: 0.12, basePassR: 0.22, basePassL: 0.22, lineoutThrow: 0.16 };
