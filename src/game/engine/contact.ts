@@ -77,10 +77,17 @@ export function userAssist(eng: MatchEngine) {
 }
 
 // ---------------------------------------------------------------- tackles
+/** the tackle being made is a dive (read by shapeTackle) */
+let curDive = false;
+/** the tackle type chosen when he committed (kept through contact so the motion doesn't restart) */
+let curTk: AnimName | null = null;
 export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
   if (eng.offload || c.state !== 'free') return;
+  curDive = dive;
   t.tackleCD = 0.5;
-  if (!dive) t.fx = 'tackle';
+  // (a committed tackler is already in his tackle motion: don't restart it)
+  const inMotion = !!t.av.busy && (t.av.busy.startsWith('tackle') || t.av.busy === 'ankleTap' || t.av.busy === 'dive');
+  if (!dive && !inMotion) t.fx = 'tackle';
   // Update Day: on-fire sidesteps and spin moves can't be tackled; a Brick Wall always is
   if (Fun.unstoppable(eng, c) && !Fun.forceTackle(eng, t)) {
     t.state = 'down';
@@ -118,12 +125,20 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
   if (c.side === 0 && c === eng.controlled && Math.hypot(eng.input.moveX, eng.input.moveY) > 0.5) p -= Math.max(0, (c.r.strength - t.r.strength) / 160);
   if (eng.remote && c === eng.remote.p && Math.hypot(eng.remote.inp.mx, eng.remote.inp.mz) > 0.5) p -= Math.max(0, (c.r.strength - t.r.strength) / 160);
   p = clamp(p, 0.15, 0.95);
-  if (rand.chance(p)) {
+  // dev captures: force the outcome (scripts/tackle-frames.cjs)
+  const dev = import.meta.env.DEV ? (eng as unknown as { devTackle?: 'make' | 'break' | 'big' }).devTackle : undefined;
+  if (dev ? dev !== 'break' : rand.chance(p)) {
     eng.tackleMade(t, c);
   } else {
     t.state = 'down';
     t.timer = dive ? 1.4 : 1.1;
     t.tackleCD = 1.6;
+    // a hand on him that slips off: the tackler carries on past and down, the carrier checks his stride
+    t.wrap = { o: c, t: 0, T: 0.22 };
+    t.vx *= 0.5;
+    t.vz *= 0.5;
+    c.vx *= 0.75;
+    c.vz *= 0.75;
     // the carrier rides it: a fend if they had their arm out, otherwise a stumble through the contact
     if (!c.av.busy) c.fx = c.handoffT > 0 ? 'handoff' : 'stumble';
     if (rand.chance(0.6)) eng.say(line('brokenTackle'), c.side === 0 ? 'good' : 'bad');
@@ -132,68 +147,203 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
   }
 }
 
-/**
- * How the tackle looks: the type comes from where the tackler hits (front-on, side, from behind,
- * ankle tap), both bodies are lined up at the contact point (shoulder on the hips) and they go
- * down together in matching directions. A second defender close by joins in (gang tackle).
- */
-function shapeTackle(eng: MatchEngine, t: P, c: P, big: boolean) {
+/** Centre-to-centre distance when the tackler's shoulder meets the carrier (ankle taps reach the boots). */
+function gapFor(tk: AnimName) {
+  return tk === 'ankleTap' ? 1.05 : tk === 'dive' ? 0.8 : 0.55;
+}
+/** Seconds into each tackle clip where the shoulder lands (the clip starts that long before contact). */
+const CONTACT_AT: Partial<Record<AnimName, number>> = { tackleFront: 0.26, tackleSide: 0.16, tackleBehind: 0.16, ankleTap: 0.14, dive: 0.18 };
+
+/** The tackle type from where the tackler comes in: front-on, side, from behind (ankle tap). */
+function classify(t: P, c: P, dive: boolean) {
   let ux = c.x - t.x;
   let uz = c.z - t.z;
   const d = Math.hypot(ux, uz) || 1;
   ux /= d;
   uz /= d;
-  const fx = Math.cos(c.heading);
-  const fz = Math.sin(c.heading);
-  const along = ux * fx + uz * fz; // +1: hit from behind, -1: head on
+  const along = ux * Math.cos(c.heading) + uz * Math.sin(c.heading); // +1: from behind, -1: head on
   const lat = ux * Math.sin(c.heading) - uz * Math.cos(c.heading); // > 0: tackler came from the carrier's right
-  const diving = t.diveT > 0 || t.av.busy === 'dive';
   const tSpeed = Math.hypot(t.vx, t.vz);
-  let tk: AnimName;
-  let ck: AnimName;
-  if (along > 0.45) {
-    tk = diving || tSpeed < 4 ? 'ankleTap' : 'tackleBehind';
-    ck = 'hitFwd';
-  } else if (along < -0.45) {
-    tk = diving ? 'dive' : 'tackleFront';
-    ck = big || rand.chance(0.5) ? 'hitBack' : 'hitFwd';
-  } else {
-    tk = diving ? 'dive' : 'tackleSide';
-    ck = lat > 0 ? 'hitSideL' : 'hitSideR';
+  const tk: AnimName = along > 0.45 ? (dive || tSpeed < 4 ? 'ankleTap' : 'tackleBehind') : dive ? 'dive' : along < -0.45 ? 'tackleFront' : 'tackleSide';
+  return { tk, ux, uz, along, lat, d };
+}
+
+/**
+ * Start a tackle. The tackler commits to the hit: his tackle motion starts now and for the last
+ * moments (up to 0.3 s) he is steered so his shoulder lands on the carrier's waist; the tackle is
+ * decided at contact (attemptTackle), not from a metre away.
+ */
+export function startTackle(eng: MatchEngine, t: P, c: P, dive: boolean, mod = 0) {
+  if (t.commit || eng.offload || c.state !== 'free' || t.state !== 'free') return;
+  t.tackleCD = 0.6;
+  const k = classify(t, c, dive);
+  const gap = gapFor(k.tk);
+  // relative closing speed along the line between them (at least a quick lunge)
+  const close = Math.max(6.5, (t.vx - c.vx) * k.ux + (t.vz - c.vz) * k.uz);
+  const left = clamp((k.d - gap) / close, 0, dive ? 0.4 : 0.3);
+  if (left < 0.04) {
+    eng.tackleMod = mod;
+    attemptTackle(eng, t, c, dive);
+    eng.tackleMod = 0;
+    return;
   }
-  t.fx = tk;
+  t.commit = { c, left, dive, mod, tk: k.tk };
+  t.diveT = 0;
+  // the clip starts so its contact frame lands on the contact
+  t.fx = k.tk;
+  t.fxFrom = Math.max(0, (CONTACT_AT[k.tk] ?? 0.15) - left);
+}
+
+/** One step of a committed tackle; true while it owns the tackler's movement. */
+export function tickCommit(eng: MatchEngine, t: P, dt: number): boolean {
+  const k = t.commit!;
+  const c = k.c;
+  if (eng.ball.carrier !== c || c.state !== 'free' || eng.phase !== 'play' || eng.offload || t.state !== 'free') {
+    // the ball's gone (pass, offload) or play stopped: a dive carries on to the ground, a hit pulls out
+    t.commit = undefined;
+    if (k.dive && t.state === 'free') {
+      t.state = 'down';
+      t.timer = 0.9;
+    }
+    return false;
+  }
+  k.left -= dt;
+  const tau = Math.max(0, k.left);
+  // where the carrier will be at contact
+  const px = c.x + c.vx * tau;
+  const pz = c.z + c.vz * tau;
+  const lat0 = classify(t, c, k.dive).lat;
+  let ux = px - t.x;
+  let uz = pz - t.z;
+  const du = Math.hypot(ux, uz) || 1;
+  ux /= du;
+  uz /= du;
+  // head to one side, shoulder on the hips: aim a touch off-centre on the side he came from
+  const sh = (lat0 >= 0 ? 1 : -1) * 0.14;
+  const gap = gapFor(k.tk);
+  const gx = px - ux * gap - uz * sh;
+  const gz = pz - uz * gap + ux * sh;
+  const dx = gx - t.x;
+  const dz = gz - t.z;
+  const need = Math.hypot(dx, dz);
+  const v = Math.min(k.dive ? 10.5 : 9.5, need / Math.max(tau, dt));
+  if (need > 1e-4) {
+    // smooth steer: the velocity turns onto the line rather than snapping
+    const s = Math.min(1, dt * 22);
+    t.vx += ((dx / need) * v - t.vx) * s;
+    t.vz += ((dz / need) * v - t.vz) * s;
+  }
+  t.x += t.vx * dt;
+  t.z += t.vz * dt;
+  t.heading = Math.atan2(uz, ux);
+  const g = dist(t.x, t.z, c.x, c.z);
+  if (g <= gap + 0.05 || k.left <= 0) {
+    t.commit = undefined;
+    if (g > gap + 0.75) {
+      // he's lunged at air: the carrier got away from him
+      t.state = 'down';
+      t.timer = 1.0;
+      t.tackleCD = 1.6;
+      eng.ms.missed[t.side]++;
+      return true;
+    }
+    eng.tackleMod = k.mod;
+    curTk = k.tk;
+    attemptTackle(eng, t, c, k.dive);
+    curTk = null;
+    eng.tackleMod = 0;
+  }
+  return true;
+}
+
+/**
+ * How the tackle looks once the shoulder lands: the type comes from where the tackler hits,
+ * the tackler stays locked on at his shoulder-to-hips gap with both arms round the thighs, and
+ * the two go down together in the direction of the hit (driven back on a dominant tackle,
+ * twisted sideways from the side, carried on forwards from behind).
+ */
+function shapeTackle(eng: MatchEngine, t: P, c: P, big: boolean) {
+  const cls = classify(t, c, curDive || t.diveT > 0 || t.av.busy === 'dive');
+  const { ux, uz, lat } = cls;
+  const tk = curTk ?? cls.tk;
+  // the hit's angle follows the committed type (front-on stays front-on through the last steer)
+  const along = tk === 'tackleFront' ? Math.min(cls.along, -0.5) : tk === 'tackleSide' ? clamp(cls.along, -0.44, 0.44) : cls.along;
+  // dominant: the tackler wins the collision and drives him back
+  const dominant = big || rand.chance(clamp(0.35 + (t.r.tackling + t.r.strength - 2 * c.r.strength) / 160, 0.15, 0.7));
+  let ck: AnimName;
+  let vx: number;
+  let vz: number;
+  const cs = Math.hypot(c.vx, c.vz);
+  if (along > 0.45) {
+    // from behind: he's tripped up and falls forwards, the tackler goes with him
+    ck = 'hitFwd';
+    vx = c.vx * 0.45;
+    vz = c.vz * 0.45;
+  } else if (along < -0.45 && dominant) {
+    // front-on and dominant: knocked backwards
+    ck = 'hitBack';
+    const drive = big ? 4.6 : 2.4;
+    vx = ux * drive;
+    vz = uz * drive;
+  } else {
+    // side-on, or a passive front-on tackle: twisted round and down sideways
+    ck = lat > 0 ? 'hitSideL' : 'hitSideR';
+    const k = along < -0.45 ? 0.15 : 0.35;
+    vx = ux * (dominant ? 2.2 : 1.3) + c.vx * k;
+    vz = uz * (dominant ? 2.2 : 1.3) + c.vz * k;
+  }
+  void cs;
+  if (t.av.busy !== tk) t.fx = tk;
+  else t.fx = null;
   c.fx = ck;
-  // line the bodies up: tackler's shoulder on the carrier's hips (ankle taps reach the boots)
-  const gap = tk === 'ankleTap' ? 1.2 : tk === 'dive' ? 0.9 : 0.55;
-  const nx = c.x - ux * gap;
-  const nz = c.z - uz * gap;
+  // residual alignment (render-only, eases out): the steer has already brought him to the hips
+  const gap = gapFor(tk);
+  const sh = (lat >= 0 ? 1 : -1) * 0.14;
+  const nx = c.x - ux * gap - uz * sh;
+  const nz = c.z - uz * gap + ux * sh;
   t.visDx = (t.visDx ?? 0) + (t.x - nx);
   t.visDz = (t.visDz ?? 0) + (t.z - nz);
   t.x = nx;
   t.z = nz;
   t.heading = t.face = Math.atan2(uz, ux);
-  t.vx = ux * 1.5;
-  t.vz = uz * 1.5;
-  // gang tackle: a second defender right there goes in on the ball carrier too
-  const mate = eng.teams[t.side].find((o) => o !== t && o.state === 'free' && dist(o.x, o.z, c.x, c.z) < 2.4);
+  // the carrier turns into the hit as it lands (render eases the turn)
+  if (ck === 'hitBack') c.heading = Math.atan2(-uz, -ux);
+  // both go down together: same momentum, the tackler locked on at his offset
+  c.vx = t.vx = vx;
+  c.vz = t.vz = vz;
+  t.bind = { o: c, ox: t.x - c.x, oz: t.z - c.z, t: 0, T: 0.75 };
+  if (tk !== 'ankleTap') t.wrap = { o: c, t: 0, T: 0.95 };
+  // gang tackle: a second defender right there lunges in on the ball carrier too
+  const mate = eng.teams[t.side].find((o) => o !== t && o.state === 'free' && !o.commit && dist(o.x, o.z, c.x, c.z) < 2.4);
   if (mate && eng.cfg.drill !== 'tackling') {
-    const mx = c.x - mate.x;
-    const mz = c.z - mate.z;
+    // he comes in from his own side of the carrier, round from the first tackler
+    let mx = c.x - mate.x;
+    let mz = c.z - mate.z;
     const md = Math.hypot(mx, mz) || 1;
+    mx /= md;
+    mz /= md;
+    // keep clear of the first tackler: at least ~70 degrees round from him
+    if (mx * ux + mz * uz > 0.35) {
+      const s = mx * uz - mz * ux >= 0 ? 1 : -1;
+      mx = ux * 0.35 + uz * s * 0.94;
+      mz = uz * 0.35 - ux * s * 0.94;
+    }
     mate.fx = 'tackleSide';
     mate.state = 'down';
     mate.timer = 1.0;
     mate.heading = mate.face = Math.atan2(mz, mx);
-    mate.visDx = mate.x - (c.x - (mx / md) * 0.6);
-    mate.visDz = mate.z - (c.z - (mz / md) * 0.6);
-    mate.x -= mate.visDx;
-    mate.z -= mate.visDz;
+    mate.vx = vx;
+    mate.vz = vz;
+    // he lunges from where he is onto the hips (no teleport): the bind pulls him in over ~0.15 s
+    mate.bind = { o: c, ox: -mx * 0.6, oz: -mz * 0.6, t: 0, T: 0.75 };
+    mate.wrap = { o: c, t: 0, T: 0.85 };
   }
 }
 
 export function tackleMade(eng: MatchEngine, t: P, c: P) {
   const speed = Math.hypot(t.vx, t.vz) + Math.hypot(c.vx, c.vz);
-  const big0 = t.r.tackling > 78 && (speed > 9 || rand.chance(0.2));
+  const devBig = import.meta.env.DEV && (eng as unknown as { devTackle?: string }).devTackle;
+  const big0 = devBig ? devBig === 'big' : t.r.tackling > 78 && (speed > 9 || rand.chance(0.2));
   const mega = Fun.isMegaHit(eng, t, big0);
   const big = big0 || mega;
   if (t.side === 0) eng.stats.tackles++;
@@ -216,14 +366,13 @@ export function tackleMade(eng: MatchEngine, t: P, c: P) {
     }
   }
   shapeTackle(eng, t, c, big);
+  curDive = false;
   if (big) eng.camShake = Math.max(eng.camShake, mega ? 1 : 0.7);
   c.state = 'down';
   c.timer = 1.5; // tackled players are back on their feet after 1.5s
   eng.particles.dust(c.x, c.z, big ? 0.6 : 0.3);
-  c.vx *= 0.3;
-  c.vz *= 0.3;
-  // Dominant tackle: the carrier is driven back about a metre towards their own line.
-  if (big) c.vx = -dirOf(c.side) * 6;
+  // grass kicked up where they land (a big puff on the big ones)
+  eng.particles.puff(c.x, 0.15, c.z, 0.33, 0.55, 0.22, big ? 22 : 8, big ? 3 : 1.8, big ? 0.5 : 0.35);
   if (mega) Fun.megaHit(eng, t, c);
   else if (eng.cfg.snow) eng.particles.puff(c.x, 0.3, c.z, 1, 1, 1, 18, 2.5, 0.35);
   t.state = 'down';

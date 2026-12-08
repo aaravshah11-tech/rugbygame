@@ -105,14 +105,7 @@ export function remoteActions(eng: MatchEngine) {
       case 'dive': {
         const carrier = eng.ball.carrier;
         if (c && carrier && carrier.side === 0 && c.state === 'free' && c.tackleCD <= 0 && dist(c.x, c.z, carrier.x, carrier.z) < 3.4) {
-          c.diveT = 0.45;
-          c.fx = 'dive';
-          const n = dist(c.x, c.z, carrier.x, carrier.z) || 1;
-          c.vx = ((carrier.x - c.x) / n) * 7;
-          c.vz = ((carrier.z - c.z) / n) * 7;
-          eng.after(0.25, () => {
-            if (eng.ball.carrier === carrier && eng.phase === 'play' && dist(c.x, c.z, carrier.x, carrier.z) < 2.2) eng.attemptTackle(c, carrier, true);
-          });
+          eng.startTackle(c, carrier, true);
         }
         break;
       }

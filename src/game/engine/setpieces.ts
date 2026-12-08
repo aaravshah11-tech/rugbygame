@@ -114,6 +114,8 @@ export function resetStates(eng: MatchEngine) {
     p.jackal = false;
     p.lifting = 0;
     p.visDx = p.visDz = 0;
+    p.commit = p.bind = p.wrap = p.roll = undefined;
+    p.getupT = 0;
   }
   eng.loHold = null;
   eng.ruck = null;
@@ -310,18 +312,26 @@ export function startRuck(eng: MatchEngine, c: P, t: P) {
   b.x = x - d * 0.6;
   b.y = 0.12;
   b.z = z;
-  // Two from each side join the ruck.
-  const join = (side: Side, off: number, n = 2) => {
+  // Two from each side join the ruck: bound shoulder to shoulder over the tackled player, the
+  // two sides' shoulders meeting above him (feet ~1.15 m back), a third binding on behind.
+  const SLOTS = [
+    [1.15, -0.42],
+    [1.15, 0.42],
+    [2.05, 0],
+  ];
+  const join = (side: Side, sgn: number, n = 2) => {
     const cands = eng.teams[side].filter((p) => p.state === 'free' && p !== eng.controlled && p.num !== 9).sort((p, q) => dist(p.x, p.z, x, z) - dist(q.x, q.z, x, z));
     cands.slice(0, n).forEach((p, i) => {
+      const [back, across] = SLOTS[Math.min(i, 2)];
       p.state = 'bound';
-      p.tx = x + off;
-      p.tz = z + (i ? 0.5 : -0.5);
+      p.tx = x + sgn * back;
+      p.tz = z + across;
       p.urgency = 1;
+      p.commit = p.bind = p.wrap = undefined;
     });
   };
-  join(att, -d * 1.1, clamp(Math.round(eng.customTac(att).ruck), 1, 3));
-  join(other(att), d * 1.1);
+  join(att, -d, clamp(Math.round(eng.customTac(att).ruck), 1, 3));
+  join(other(att), d);
   eng.ruck.tackled = c;
   // the first defender in often goes for the ball (jackal) until an attacker clears him out
   const firstDef = eng.teams[other(att)].find((p) => p.state === 'bound' && p !== t);
@@ -330,8 +340,9 @@ export function startRuck(eng: MatchEngine, c: P, t: P) {
     const r = eng.ruck;
     r.jackal = firstDef;
     firstDef.jackal = true;
-    firstDef.tx = x - d * 0.35;
-    firstDef.tz = z + 0.15;
+    // over the tackled player, hands reaching down to the ball placed behind him
+    firstDef.tx = b.x + d * 0.55;
+    firstDef.tz = z;
     eng.after(0.55, () => {
       if (eng.ruck !== r || firstAtt.state !== 'bound') return;
       firstAtt.fx = 'clearout';

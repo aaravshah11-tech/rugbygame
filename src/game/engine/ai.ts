@@ -7,6 +7,7 @@ import { FIELD } from '../field';
 import { dirOf, dist, moveStats, other } from './shared';
 import type { P, Side } from './shared';
 import * as Brain from './brain';
+import * as Contact from './contact';
 
 /** Average distance of a side's support players from their attacking slots. */
 export function attackSpread(eng: MatchEngine, side: Side): number {
@@ -23,6 +24,26 @@ export function attackSpread(eng: MatchEngine, side: Side): number {
 }
 
 // ---------------------------------------------------------------- movement
+/**
+ * Players on the ground at a ruck roll away before getting up: the tackler (and anyone else down
+ * near the ball) log-rolls about a metre clear, away from the ball, in the last moments on the floor.
+ */
+function maybeRollAway(eng: MatchEngine, p: P) {
+  const r = eng.ruck;
+  if (!r || eng.phase !== 'ruck' || p === r.tackled || p.timer > 0.75 || p.timer < 0.3) return;
+  const fx = Math.cos(p.face);
+  const fz = Math.sin(p.face);
+  // across the body (the roll axis is along it)
+  const nx = -fz;
+  const nz = fx;
+  const bx = eng.ball.x;
+  const bz = eng.ball.z;
+  if (dist(p.x, p.z, bx, bz) > 2.4) return;
+  const dir = (p.x - bx) * nx + (p.z - bz) * nz >= 0 ? 1 : -1;
+  p.roll = { t: 0, T: 0.6, dir, x0: p.x, z0: p.z, nx, nz };
+  p.timer = Math.max(p.timer, 0.62);
+}
+
 export function maxSpeed(eng: MatchEngine, p: P) {
   const R = CFG.run;
   let s = R.base + (p.r.pace / 100) * R.perPace;
@@ -46,6 +67,9 @@ export function movePlayers(eng: MatchEngine, dt: number) {
     p.sidestepT -= dt;
     p.handoffT -= dt;
     p.kickT -= dt;
+    // committed to a tackle: steered onto the carrier's hips until contact
+    if (p.commit && Contact.tickCommit(eng, p, dt)) continue;
+    if (p.getupT) p.getupT = Math.max(0, p.getupT - dt);
     if (p.diveT > 0) {
       p.diveT -= dt;
       p.x += p.vx * dt;
@@ -57,11 +81,42 @@ export function movePlayers(eng: MatchEngine, dt: number) {
     if (p.state === 'off') continue;
     if (p.state === 'down') {
       p.timer -= dt;
-      p.vx *= 1 - dt * 6;
-      p.vz *= 1 - dt * 6;
-      p.x += p.vx * dt;
-      p.z += p.vz * dt;
-      if (p.timer <= 0) p.state = 'free';
+      p.vx *= 1 - dt * 5;
+      p.vz *= 1 - dt * 5;
+      const b = p.bind;
+      if (b) {
+        // going down together: locked on to the other body (a gang tackler lunges in first)
+        b.t += dt;
+        const k = Math.min(1, dt * 16);
+        p.x += (b.o.x + b.ox - p.x) * k;
+        p.z += (b.o.z + b.oz - p.z) * k;
+        if (b.t >= b.T) p.bind = undefined;
+      } else if (p.roll) {
+        // rolling away from the breakdown (log roll across the body)
+        const r = p.roll;
+        r.t += dt;
+        const u = Math.min(1, r.t / r.T);
+        const e = u * u * (3 - 2 * u);
+        p.x = r.x0 + r.nx * r.dir * 0.9 * e;
+        p.z = r.z0 + r.nz * r.dir * 0.9 * e;
+        p.vx = p.vz = 0;
+        if (u >= 1) p.roll = undefined;
+      } else {
+        p.x += p.vx * dt;
+        p.z += p.vz * dt;
+        maybeRollAway(eng, p);
+      }
+      if (p.timer <= 0 && !p.roll) {
+        p.state = 'free';
+        p.vx = p.vz = 0;
+        // the get-up plays out before he runs anywhere (no popping upright into a sprint)
+        p.getupT = 0.85;
+        p.tackleCD = Math.max(p.tackleCD, 0.85);
+      }
+      continue;
+    }
+    if (p.getupT) {
+      p.vx = p.vz = 0;
       continue;
     }
     let dvx = 0;
@@ -194,6 +249,8 @@ export function movePlayers(eng: MatchEngine, dt: number) {
     for (let j = i + 1; j < ps.length; j++) {
       const b = ps[j];
       if (b.state === 'off' || b.state === 'down') continue;
+      // a tackler closing on his man is meant to reach him
+      if (a.commit?.c === b || b.commit?.c === a) continue;
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const d2 = dx * dx + dz * dz;
@@ -208,6 +265,31 @@ export function movePlayers(eng: MatchEngine, dt: number) {
         b.x += ux * push;
         b.z += uz * push;
       }
+    }
+  }
+  // nobody runs through a body on the ground: standing players step round it (a capsule along
+  // the lying body), and two bodies on the ground don't sink into each other
+  for (const q of ps) {
+    if (q.state !== 'down' || q.roll) continue;
+    const fx = Math.cos(q.face);
+    const fz = Math.sin(q.face);
+    for (const a of ps) {
+      if (a === q || a.state === 'off' || a.state === 'bound' || a.commit || a.bind?.o === q || q.bind?.o === a || a.roll) continue;
+      if (a.state === 'down' && a.bind) continue;
+      const dx = a.x - q.x;
+      const dz = a.z - q.z;
+      if (dx * dx + dz * dz > 4) continue;
+      const k = clamp(dx * fx + dz * fz, -0.8, 0.8);
+      const ox = dx - fx * k;
+      const oz = dz - fz * k;
+      const d = Math.hypot(ox, oz);
+      const min = a.state === 'down' ? 0.4 : 0.45;
+      if (d >= min) continue;
+      const push = (min - d) * Math.min(1, dt * 12);
+      const nx = d > 1e-4 ? ox / d : -fz;
+      const nz = d > 1e-4 ? oz / d : fx;
+      a.x += nx * push;
+      a.z += nz * push;
     }
   }
 }
@@ -391,24 +473,29 @@ export function updateAI(eng: MatchEngine, dt: number) {
   const uc = eng.controlled;
   if (carrier && eng.phase === 'play' && eng.atBaseT < 0 && uc && eng.input.tackleHold && uc.side !== carrier.side && uc.state === 'free' && uc.tackleCD <= 0) {
     const reach = eng.dc.userHold;
-    if (dist(uc.x, uc.z, carrier.x, carrier.z) <= reach) eng.attemptTackle(uc, carrier, false);
+    if (dist(uc.x, uc.z, carrier.x, carrier.z) <= reach && !uc.commit) eng.startTackle(uc, carrier, false);
   }
   // live: the guest's player tackles like the host's: hold TACKLE, same reach
   const rp = eng.remote?.p;
   if (rp && carrier && eng.phase === 'play' && eng.atBaseT < 0 && eng.remote!.inp.tackle && rp.side !== carrier.side && rp.state === 'free' && rp.tackleCD <= 0) {
-    if (dist(rp.x, rp.z, carrier.x, carrier.z) <= eng.dc.userHold) eng.attemptTackle(rp, carrier, false);
+    if (dist(rp.x, rp.z, carrier.x, carrier.z) <= eng.dc.userHold && !rp.commit) eng.startTackle(rp, carrier, false);
   }
   // CPU tackles (the user's controlled defender only tackles when the button is pressed)
   // The ball at the base of a ruck is still part of it: nobody may tackle the 9 until he plays it.
   if (carrier && eng.phase === 'play' && eng.atBaseT < 0) {
     for (const p of eng.teams[def]) {
-      if (p.state !== 'free' || p.tackleCD > 0 || (p === eng.controlled && !eng.simAi) || p === rp) continue;
+      if (p.state !== 'free' || p.tackleCD > 0 || p.commit || (p === eng.controlled && !eng.simAi) || p === rp) continue;
       const d = dist(p.x, p.z, carrier.x, carrier.z);
       // Only tackle from in front or the side, not by catching up from behind on a sprinter.
       // (a sharp CPU cover defender can still ankle-tap from behind: eng.dc.cpuSprint)
       const fromBehind = (carrier.x - p.x) * dirOf(carrier.side) > 0.4 && Math.hypot(carrier.vx, carrier.vz) > 5 && !(def === 1 && eng.dc.cpuSprint >= 0.8 && !eng.remote && !eng.cfg.live);
-      if (d < CFG.tackle.cpu && !fromBehind) {
-        eng.attemptTackle(p, carrier, false);
+      // commit inside the last ~0.3 s before contact (the tackle itself is decided at contact)
+      const ux = (carrier.x - p.x) / (d || 1);
+      const uz = (carrier.z - p.z) / (d || 1);
+      const closing = (p.vx - carrier.vx) * ux + (p.vz - carrier.vz) * uz;
+      const soon = d < 2.4 && closing > 3.5 && (d - 0.55) / closing <= 0.3;
+      if ((d < CFG.tackle.cpu || soon) && !fromBehind) {
+        eng.startTackle(p, carrier, false);
         if (eng.ball.carrier !== carrier) break;
       }
     }

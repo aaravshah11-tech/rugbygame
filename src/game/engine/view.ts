@@ -9,6 +9,88 @@ import { RELEASE_AT } from '../view/poses';
 import { PASS_FLIGHT, PASS_TIMING } from '../passMotion';
 
 const passAimV = new THREE.Vector3();
+const wrapA = new THREE.Vector3();
+const wrapB = new THREE.Vector3();
+const rollQ = new THREE.Quaternion();
+const rollAxis = new THREE.Vector3();
+const capA = new THREE.Vector3();
+const capB = new THREE.Vector3();
+
+/** Hands for a tackle wrap (round the carrier's thighs) or a jackal (on the ball); weight, or 0 for none. */
+function handsFor(eng: MatchEngine, p: P, dt: number): number {
+  const W = p.wrap;
+  if (W) {
+    W.t += dt;
+    if (W.t >= W.T || W.o.state === 'off') {
+      p.wrap = undefined;
+      return 0;
+    }
+    if (!W.o.av.thighs?.(wrapA, wrapB)) return 0;
+    // round the back of the legs: push both targets through to the far side of the thighs
+    const ux = W.o.x - p.x;
+    const uz = W.o.z - p.z;
+    const n = Math.hypot(ux, uz) || 1;
+    wrapA.x += (ux / n) * 0.09;
+    wrapA.z += (uz / n) * 0.09;
+    wrapB.x += (ux / n) * 0.09;
+    wrapB.z += (uz / n) * 0.09;
+    // squeeze: hands come together behind the thighs
+    const mx = (wrapA.x + wrapB.x) / 2;
+    const mz = (wrapA.z + wrapB.z) / 2;
+    wrapA.x += (mx - wrapA.x) * 0.35;
+    wrapA.z += (mz - wrapA.z) * 0.35;
+    wrapB.x += (mx - wrapB.x) * 0.35;
+    wrapB.z += (mz - wrapB.z) * 0.35;
+    return Math.min(1, W.t / 0.07) * Math.min(1, (W.T - W.t) / 0.22);
+  }
+  // jackal: crouched over the tackled player, both hands on the ball
+  const r = eng.ruck;
+  if (p.jackal && p.state === 'bound' && r && eng.ball.state === 'dead' && dist(p.x, p.z, eng.ball.x, eng.ball.z) < 1.4) {
+    const b = eng.ballMesh.position;
+    const ax = b.x - p.x;
+    const az = b.z - p.z;
+    const n = Math.hypot(ax, az) || 1;
+    wrapA.set(b.x - (az / n) * 0.09, b.y + 0.04, b.z + (ax / n) * 0.09);
+    wrapB.set(b.x + (az / n) * 0.09, b.y + 0.04, b.z - (ax / n) * 0.09);
+    p.jackalW = Math.min(1, (p.jackalW ?? 0) + dt * 4);
+    return p.jackalW;
+  }
+  p.jackalW = 0;
+  return 0;
+}
+
+/**
+ * Keep the ball out of bodies on the ground: a point inside anyone lying down (a capsule from his
+ * feet to his head) is pushed out to the edge.
+ */
+function clearOfBodies(eng: MatchEngine, pos: THREE.Vector3) {
+  for (const q of eng.players) {
+    if (q.state !== 'down') continue;
+    if (Math.abs(q.x - pos.x) > 2.2 || Math.abs(q.z - pos.z) > 2.2) continue;
+    if (!q.av.footPosition) continue;
+    q.av.footPosition(capA);
+    q.av.headPosition(capB);
+    const sx = capB.x - capA.x;
+    const sz = capB.z - capA.z;
+    const L2 = sx * sx + sz * sz || 1;
+    const k = clamp(((pos.x - capA.x) * sx + (pos.z - capA.z) * sz) / L2, 0, 1);
+    const cx = capA.x + sx * k;
+    const cz = capA.z + sz * k;
+    let dx = pos.x - cx;
+    let dz = pos.z - cz;
+    const d = Math.hypot(dx, dz);
+    const R = 0.3;
+    if (d >= R) continue;
+    if (d < 1e-4) {
+      // dead centre: out to the side of the body
+      dx = -sz;
+      dz = sx;
+    }
+    const n = Math.hypot(dx, dz) || 1;
+    pos.x = cx + (dx / n) * R;
+    pos.z = cz + (dz / n) * R;
+  }
+}
 import type { P, ReplayFrame } from './shared';
 
 // ---------------------------------------------------------------- rendering
@@ -169,6 +251,7 @@ export function render(eng: MatchEngine, dt: number) {
       return;
     }
     let x: number, z: number, heading: number, base: AnimName, ts: number, trig: AnimName | null;
+    let fxFrom: number | undefined;
     let carry = 0;
     if (rf) {
       const o = i * 6;
@@ -204,6 +287,8 @@ export function render(eng: MatchEngine, dt: number) {
       heading = p.face;
       trig = p.fx ? variantFor(eng, p, p.fx) : null;
       p.fx = null;
+      if (trig) fxFrom = p.fxFrom;
+      p.fxFrom = undefined;
       if (dt > 0) {
         const down = p.state === 'down';
         // went down without a specific action: a ball carrier is knocked back, anyone else goes to ground forwards
@@ -273,6 +358,14 @@ export function render(eng: MatchEngine, dt: number) {
         p.av.root.rotation.z = p.spinAng;
       } else p.spinAng = 0;
       if (p.spinT) p.av.root.rotation.y = -heading - (1 - p.spinT / 0.6) * Math.PI * 2;
+      // rolling away from the ruck: a log roll along the body, lifted so it rolls over the grass
+      if (p.roll && p.state === 'down') {
+        const u = Math.min(1, p.roll.t / p.roll.T);
+        const ang = p.roll.dir * Math.PI * 2 * (u * u * (3 - 2 * u));
+        rollAxis.set(Math.cos(heading), 0, Math.sin(heading));
+        p.av.root.quaternion.premultiply(rollQ.setFromAxisAngle(rollAxis, ang));
+        p.av.root.position.y += 0.14 * (1 - Math.cos(ang)) + 0.1 * Math.abs(Math.sin(ang));
+      }
     }
     p.av.setBase(base, ts);
     p.av.setCarry?.(CARRY_MODES[carry] ?? null);
@@ -280,8 +373,8 @@ export function render(eng: MatchEngine, dt: number) {
       // impacts cut in fast; throws and kicks start just before the release so the ball leaves on the right frame
       const hit = trig.startsWith('hit') || trig.startsWith('tackle') || trig === 'ankleTap' || trig === 'dive' || trig === 'stumble';
       const rel = RELEASE_AT[trig];
-      const from = rel !== undefined && trig !== 'placeKick' ? Math.max(0, rel - 0.09) : 0;
-      const tsc = trig === 'getup' ? 1.8 : trig === 'fall' ? 1.3 : trig === 'getupFront' || trig === 'getupBack' ? 1.15 : 1;
+      const from = fxFrom !== undefined ? fxFrom : rel !== undefined && trig !== 'placeKick' ? Math.max(0, rel - 0.09) : 0;
+      const tsc = trig === 'getup' ? 1.8 : trig === 'fall' ? 1.3 : trig === 'getupFront' || trig === 'getupBack' ? 2 : 1;
       p.av.trigger(trig, tsc, { fade: hit ? 0.07 : trig.startsWith('getup') ? 0.22 : undefined, from });
     }
     if (!rf) {
@@ -295,6 +388,11 @@ export function render(eng: MatchEngine, dt: number) {
       if (p.av.setReach) {
         const eta = f && f.target === p && f.hold <= 0 && p.state === 'free' ? f.T - f.t : Infinity;
         p.av.setReach(eta < 0.9 ? passAimV.set(b.x, b.y, b.z) : null, eta);
+      }
+      // arms round the thighs in a tackle / hands on the ball over a ruck
+      if (p.av.setWrap) {
+        const w = dt > 0 ? handsFor(eng, p, dt) : 0;
+        p.av.setWrap(w > 0 ? wrapA : null, wrapB, w);
       }
     }
     p.av.updateDetail?.(eng.camera, lodK);
@@ -324,7 +422,10 @@ export function render(eng: MatchEngine, dt: number) {
     // placed back: under the tackled player's hand, on the grass
     eng.ruck.tackled.av.handPosition(ballPos);
     ballPos.y = 0.13;
-    if (dist(ballPos.x, ballPos.z, b.x, b.z) > 1.6) ballPos.set(b.x, b.y, b.z);
+    // only if he's put it back on his own side (towards his team); otherwise where it was placed
+    const d = dirOf(eng.ruck.att);
+    if (dist(ballPos.x, ballPos.z, b.x, b.z) > 1.6 || (ballPos.x - eng.ruck.tackled.x) * d > 0.1) ballPos.set(b.x, b.y, b.z);
+    clearOfBodies(eng, ballPos);
   } else if (b.state === 'held' && b.carrier && b.carrier.state !== 'down') {
     (b.carrier.av.ballAnchor ? b.carrier.av.ballAnchor(ballPos) : b.carrier.av.handPosition(ballPos));
     ballPos.y = Math.max(0.3, ballPos.y);

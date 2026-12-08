@@ -153,9 +153,9 @@ export function handleAction(eng: MatchEngine, a: InputAction) {
           // lunging in from the edge of your reach is early and slips off more often
           const ideal = reach * 0.55;
           const w = eng.dc.tackleWindow / 2;
-          eng.tackleMod = Math.abs(dd - ideal) <= w ? eng.dc.timedTackle : dd > ideal + w ? -eng.dc.earlyTackle * Math.min(1, (dd - ideal - w) / Math.max(0.2, reach - ideal - w)) : 0;
-          eng.attemptTackle(c, b.carrier, false);
-          eng.tackleMod = 0;
+          const mod = Math.abs(dd - ideal) <= w ? eng.dc.timedTackle : dd > ideal + w ? -eng.dc.earlyTackle * Math.min(1, (dd - ideal - w) / Math.max(0.2, reach - ideal - w)) : 0;
+          // he commits: steered onto the hips, the tackle is decided at contact
+          eng.startTackle(c, b.carrier, false, mod);
         }
       }
       break;
@@ -163,15 +163,16 @@ export function handleAction(eng: MatchEngine, a: InputAction) {
       if (c && live && eng.atBaseT < 0 && c.state === 'free' && b.carrier && b.carrier.side === 1) {
         const carrier = b.carrier;
         const d = dist(c.x, c.z, carrier.x, carrier.z);
-        c.diveT = 0.45;
-        c.fx = 'dive';
-        const ang = Math.atan2(carrier.z - c.z, carrier.x - c.x);
-        c.vx = Math.cos(ang) * 9;
-        c.vz = Math.sin(ang) * 9;
-        if (d <= 4) eng.after(0.18, () => {
-          if (eng.ball.carrier === carrier && eng.phase === 'play') eng.attemptTackle(c, carrier, true);
-        });
-        else {
+        if (d <= 4) {
+          // a dive at the legs: steered onto him, decided when he gets there
+          eng.startTackle(c, carrier, true);
+        } else {
+          // too far: a dive into thin air
+          c.diveT = 0.45;
+          c.fx = 'dive';
+          const ang = Math.atan2(carrier.z - c.z, carrier.x - c.x);
+          c.vx = Math.cos(ang) * 9;
+          c.vz = Math.sin(ang) * 9;
           c.state = 'down';
           c.timer = 1.1;
         }

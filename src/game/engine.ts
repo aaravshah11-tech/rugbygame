@@ -1080,6 +1080,10 @@ export class MatchEngine {
   attemptTackle(t: P, c: P, dive: boolean) {
     return Contact.attemptTackle(this, t, c, dive);
   }
+  /** commit to a tackle: steered onto the hips, decided at contact */
+  startTackle(t: P, c: P, dive: boolean, mod = 0) {
+    return Contact.startTackle(this, t, c, dive, mod);
+  }
 
   tackleMade(t: P, c: P) {
     return Contact.tackleMade(this, t, c);

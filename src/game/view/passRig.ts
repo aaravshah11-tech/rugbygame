@@ -89,6 +89,9 @@ export class PassRig {
   holding = false;
   private palmDir = new THREE.Vector3();
 
+  // ---- tackle wrap / jackal hands (world targets)
+  private wrap: { a: THREE.Vector3; b: THREE.Vector3; w: number } | null = null;
+
   // ---- catch state
   private reach: { ball: THREE.Vector3; eta: number; w: number; caught: number } | null = null;
   readonly handsWorld = new THREE.Vector3();
@@ -191,6 +194,17 @@ export class PassRig {
       else this.reach = null;
     }
   }
+  /** both hands to two points (world), blended in by w (0..1); null lets go */
+  setWrap(a: THREE.Vector3 | null, b: THREE.Vector3 | null, w: number) {
+    if (!a || !b || w <= 0) {
+      this.wrap = null;
+      return;
+    }
+    if (!this.wrap) this.wrap = { a: a.clone(), b: b.clone(), w };
+    this.wrap.a.copy(a);
+    this.wrap.b.copy(b);
+    this.wrap.w = w;
+  }
   cancel() {
     this.pass = null;
     this.reach = null;
@@ -200,13 +214,14 @@ export class PassRig {
   // ------------------------------------------------------------------ per frame (after the mixer)
 
   update(dt: number) {
-    if (!this.ok || (!this.pass && !this.reach)) return;
+    if (!this.ok || (!this.pass && !this.reach && !this.wrap)) return;
     this.inner.updateMatrixWorld(true);
     this.refresh();
     this.touched.forEach((b, i) => this.saved[i].copy(b.quaternion));
     let w = 0;
     if (this.pass) w = this.updatePass(dt);
     else if (this.reach) w = this.updateReach(dt);
+    else if (this.wrap) w = this.updateWrap();
     // blend the solved pose over the animated one
     if (w < 1) this.touched.forEach((b, i) => b.quaternion.copy(this.saved[i].slerp(b.quaternion, w)));
     this.inner.updateMatrixWorld(true);
@@ -379,6 +394,29 @@ export class PassRig {
       this.orientHand(arm, fingers, palm);
     }
     return R.w;
+  }
+
+  /** arms round the carrier's thighs (or hands on the ball over a ruck): two-bone IK to each target */
+  private updateWrap() {
+    const W = this.wrap!;
+    const a = this.v1.copy(W.a).applyMatrix4(this.toModel()).clone();
+    const b = this.v2.copy(W.b).applyMatrix4(this.toModel()).clone();
+    // left hand (+X in model space) takes the target on his left
+    const [tl, tr] = a.x >= b.x ? [a, b] : [b, a];
+    const u = this.u;
+    for (const arm of this.arms) {
+      const tgt = arm.side > 0 ? tl : tr;
+      const S = this.mp(arm.up, this.v3);
+      // elbows out and up: round the body, not through it
+      const pole = new THREE.Vector3(S.x + arm.side * 0.5 * u, S.y + 0.15 * u, S.z - 0.1 * u);
+      this.solveArm(arm, tgt, pole);
+      // palms in towards the other hand, fingers on past the target
+      const other = arm.side > 0 ? tr : tl;
+      const f = new THREE.Vector3().subVectors(tgt, S).normalize();
+      const palm = new THREE.Vector3().subVectors(other, tgt).normalize();
+      this.orientHand(arm, f, palm);
+    }
+    return W.w;
   }
 
   // ------------------------------------------------------------------ helpers (model space)

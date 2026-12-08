@@ -16,6 +16,10 @@ export interface Visual {
   setPassAim?(world: THREE.Vector3 | null): void;
   syncPass?(t: number): void;
   setReach?(ball: THREE.Vector3 | null, eta?: number): void;
+  /** tackles / jackal: both hands to these points (world), blended by w; null lets go */
+  setWrap?(a: THREE.Vector3 | null, b?: THREE.Vector3, w?: number): void;
+  /** mid-thigh of each leg (world): where a tackler's arms wrap */
+  thighs?(l: THREE.Vector3, r: THREE.Vector3): boolean;
   hasPassRig?: boolean;
   /** far-away detail switch (Avatar only) */
   updateDetail?(camera: THREE.PerspectiveCamera, pxPerMetre: number): void;

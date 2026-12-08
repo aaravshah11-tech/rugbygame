@@ -52,6 +52,8 @@ export interface P {
   av: Visual;
   /** one-shot animation requested by the game logic this frame */
   fx: AnimName | null;
+  /** start the requested one-shot this many seconds in (tackles: so contact lands on the hit) */
+  fxFrom?: number;
   celebrateT: number;
   wasDown: boolean;
   /** rendered facing, eased towards `heading` so players turn smoothly */
@@ -83,6 +85,18 @@ export interface P {
   visDz?: number;
   /** first defender over the ball at a ruck */
   jackal?: boolean;
+  /** tackles: committed to a hit, steering the shoulder onto the carrier's waist until contact */
+  commit?: { c: P; left: number; dive: boolean; mod: number; tk: AnimName };
+  /** tackles: locked to another body while the two go down together (offset from it, metres) */
+  bind?: { o: P; ox: number; oz: number; t: number; T: number };
+  /** tackles: arms wrapped round this player's thighs (render only), seconds held */
+  wrap?: { o: P; t: number; T: number };
+  /** rolling away from the breakdown before getting up: 0..1, direction (+1 / -1 across the body) */
+  roll?: { t: number; T: number; dir: number; x0: number; z0: number; nx: number; nz: number };
+  /** jackal hands-on-ball blend (render) */
+  jackalW?: number;
+  /** getting up: no running off until the body is upright (seconds left) */
+  getupT?: number;
   /** under a high kick, arm up calling for it */
   calling?: boolean;
   /** lineout lifter: 0..1 how far into the lift */

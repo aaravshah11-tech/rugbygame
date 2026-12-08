@@ -428,6 +428,7 @@ export class Avatar {
   private hand: THREE.Object3D | null;
   private lhand: THREE.Object3D | null;
   private foot: THREE.Object3D | null;
+  private legs: (readonly [THREE.Object3D | null, THREE.Object3D | null])[] = [];
   private head: THREE.Object3D | null;
   private upperBones = new Map<string, THREE.Object3D>();
   private clips = new Map<AnimName, THREE.AnimationClip>();
@@ -503,6 +504,7 @@ export class Avatar {
     this.hand = findBone(this.inner, 'RHand');
     this.lhand = findBone(this.inner, 'LHand');
     this.foot = findBone(this.inner, 'RFoot');
+    this.legs = (['L', 'R'] as const).map((k) => [findBone(this.inner, `${k}UpLeg`), findBone(this.inner, `${k}Leg`)] as const);
     for (const k of UPPER_KEYS) {
       const b = findBone(this.inner, k);
       if (b) this.upperBones.set(b.name, b);
@@ -659,6 +661,17 @@ export class Avatar {
   /** incoming pass: the ball (world) and seconds until it arrives; null when caught or gone */
   setReach(ball: THREE.Vector3 | null, eta = 0) {
     this.rig?.setReach(ball, eta);
+  }
+  /** tackles / jackal: both hands to two points (world) */
+  setWrap(a: THREE.Vector3 | null, b?: THREE.Vector3, w = 1) {
+    this.rig?.setWrap(a, b ?? a, w);
+  }
+  thighs(l: THREE.Vector3, r: THREE.Vector3) {
+    const [L, R] = this.legs;
+    if (!L?.[0] || !L[1] || !R?.[0] || !R[1]) return false;
+    L[0].getWorldPosition(l).lerp(L[1].getWorldPosition(this.tmpL), 0.45);
+    R[0].getWorldPosition(r).lerp(R[1].getWorldPosition(this.tmpL), 0.45);
+    return true;
   }
   get hasPassRig() {
     return !!this.rig;
