@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(`http://127.0.0.1:5295/?device=iphone&devmatch=IRE&opp=FRA&diff=hard&seed=11${extra}`);
+  await p.goto(`http://127.0.0.1:${process.env.PORT || 5295}/?device=iphone&devmatch=IRE&opp=FRA&diff=hard&seed=11${extra}`);
   await p.waitForFunction(() => window.__engine && window.__engine.asset, null, { timeout: 180000 });
   await p.waitForTimeout(3000);
   await p.getByText('Kick off', { exact: false }).first().click({ timeout: 60000 }).catch(() => {});
