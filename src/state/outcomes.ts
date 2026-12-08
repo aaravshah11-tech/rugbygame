@@ -135,7 +135,7 @@ export function finishSeason(cfg: MatchConfig, fixtureId: string, r: EngineResul
   return { title: verdict(r), lines, coins: coins + bonus };
 }
 
-const DRILL_NAMES: Record<Drill, string> = { passing: 'Passing', kicking: 'Kicking', tackling: 'Tackling', setpieces: 'Set Pieces', tutorial: 'Tutorial', snowball: 'Snowball Kick', presents: 'Present Run' };
+const DRILL_NAMES: Record<Drill, string> = { passing: 'Passing', kicking: 'Kicking', tackling: 'Tackling', setpieces: 'Set Pieces', tutorial: 'Tutorial' };
 
 export function finishDrill(drill: Drill, score: number, total: number): MatchOutcome {
   const first = !getProfile().trainingDone[drill];

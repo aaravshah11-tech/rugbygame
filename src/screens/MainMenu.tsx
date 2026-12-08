@@ -16,8 +16,7 @@ import { AdminPanel } from '../ui/AdminPanel';
 import { IconCrown, IconGear, IconGift, IconPlaybook, IconSave, IconGlobe, IconPosts, IconShield, IconTarget, IconTrophy, IconWhistle } from '../ui/icons';
 import { audio } from '../util/audio';
 import { isStandalone } from '../util/device';
-import { FairyLights, SnowOverlay, SpinWheel, WhatsNew } from '../ui/UpdateDay';
-import { isXmas } from '../state/xmas';
+import { SpinWheel, WhatsNew } from '../ui/UpdateDay';
 import { isNew, splashDue, type NewKey } from '../state/whatsNew';
 import { spinReady, xpBonus } from '../state/missions';
 import { checkUnlocks } from '../state/locker';
@@ -221,9 +220,7 @@ export function MainMenu({ go }: { go: Go }) {
   const scenDone = p.scenarios && p.scenarios.date === today() ? p.scenarios.done.length : 0;
   const kickPassed = Object.values(p.kickLevels ?? {}).filter((k) => k.passed).length;
   const drills = Object.keys(p.trainingDone).length;
-  const xmas = isXmas();
   const tiles: ModeTile[] = [
-    ...(xmas ? [{ key: 'xmas', title: 'Christmas Event', sub: 'Until 31 December', hint: 'Advent calendar · snow · Christmas Legends', accent: '#d6223a', icon: IconGift, route: { name: 'xmas' } as Route, isNew: 'xmas' as NewKey }] : []),
     { key: 'blitz', title: 'Blitz · 90s', sub: '7-a-side · tries only', hint: 'One tap: straight into a match', accent: '#ffd23f', icon: IconWhistle, route: { name: 'quick' }, isNew: 'blitz', run: () => (audio.click(), playFun(go, { home, away, mode: 'blitz' }, { name: 'menu' })) },
     { key: 'locker', title: 'The Locker', sub: 'Cosmetics', hint: 'Kits, boots, caps, celebrations', accent: '#c07bff', icon: IconShirt, route: { name: 'locker' }, isNew: 'locker' },
     { key: 'plays', title: 'Set Plays', sub: 'Playbook · design', hint: `${(p.settings.customPlays ?? []).length} of your own · ${(p.settings.favPlays ?? []).length} starred`, accent: '#eb8f48', icon: IconPlaybook, route: { name: 'setplays' } },
@@ -274,10 +271,9 @@ export function MainMenu({ go }: { go: Go }) {
     const t = p.trophies.championship + p.trophies.worldCup + p.trophies.seasons + (p.trophies.league ?? 0) + (p.trophies.prem ?? 0);
     if (t) items.push(`${t} ${t === 1 ? 'trophy' : 'trophies'} in the cabinet`);
     items.push(`Daily streak: day ${Math.max(1, p.daily.streak)} of 7`);
-    // monthly friends ladder + the Christmas event
+    // monthly friends ladder
     const top = cachedTop();
     if (top.length) items.push(`${monthName(new Date().toISOString().slice(0, 7))} ladder: ${top.map((r, i) => `${i + 1}. ${r.name} ${r.pts}`).join('  ')}`);
-    if (isXmas()) items.push('🎄 Christmas event live: advent calendar, snow pitches, Christmas Legends');
     return items;
   }, [p.recent, p.stats, p.trophies, p.daily.streak]);
 
@@ -472,13 +468,6 @@ export function MainMenu({ go }: { go: Go }) {
         </div>
       </div>
 
-      {xmas && <SnowOverlay />}
-      {xmas && <FairyLights />}
-      {xmas && !intro && (
-        <button className="xmas-banner" onClick={() => nav({ name: 'xmas' })}>
-          🎄 CHRISTMAS EVENT
-        </button>
-      )}
       {intro && <LaunchIntro onDone={endIntro} />}
       {!intro && !tutOffer && whatsNew && <WhatsNew onClose={() => setWhatsNew(false)} />}
       {!intro && !whatsNew && spin && <SpinWheel onClose={() => setSpin(false)} />}

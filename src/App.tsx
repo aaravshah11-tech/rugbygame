@@ -12,7 +12,6 @@ import { UTRoot } from './ut/UTRoot';
 import { SetPlays } from './screens/SetPlays';
 import { Rumble } from './screens/Rumble';
 import { Locker } from './screens/Locker';
-import { ChristmasHub } from './screens/ChristmasHub';
 import { OnlineHub } from './online/Hub';
 import { OnlineOverlay } from './online/Overlay';
 import { installOnlineHooks } from './online/hooks';
@@ -52,7 +51,6 @@ export type Route =
   | { name: 'setplays' }
   | { name: 'rumble' }
   | { name: 'locker' }
-  | { name: 'xmas' }
   | { name: 'online'; tab?: import('./online/Hub').OnlineTab; challenge?: string }
   | { name: 'ut'; page?: string }
   | { name: 'challenges' }
@@ -85,7 +83,7 @@ function devRoute(): Route {
     if (import.meta.env.DEV && q0.has('tutorial')) return { name: 'tutorial' };
     // dev: ?screen=kicking etc. opens a screen directly (tests)
     const scr = import.meta.env.DEV ? q0.get('screen') : null;
-    if (scr && ['kicking', 'training', 'ut', 'online', 'quick', 'championship', 'worldcup', 'setplays', 'challenges', 'controls', 'settings', 'viewer', 'rumble', 'locker', 'xmas'].includes(scr)) return { name: scr } as Route;
+    if (scr && ['kicking', 'training', 'ut', 'online', 'quick', 'championship', 'worldcup', 'setplays', 'challenges', 'controls', 'settings', 'viewer', 'rumble', 'locker'].includes(scr)) return { name: scr } as Route;
     if (scr === 'stadiums') return { name: 'stadiums', back: { name: 'menu' } };
     if (scr && ['six', 'league', 'prem'].includes(scr)) return { name: 'comp', kind: scr as CompKind };
     return { name: 'menu' };
@@ -173,9 +171,6 @@ export function App() {
       break;
     case 'locker':
       screen = <Locker go={go} />;
-      break;
-    case 'xmas':
-      screen = <ChristmasHub go={go} />;
       break;
     case 'setplays':
       screen = <SetPlays go={go} />;

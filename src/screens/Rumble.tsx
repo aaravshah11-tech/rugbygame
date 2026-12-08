@@ -6,7 +6,6 @@ import { TopBar } from '../ui/common';
 import { audio } from '../util/audio';
 import { getProfile } from '../state/store';
 import { playFun, type FunOpts } from '../state/funModes';
-import { isXmas } from '../state/xmas';
 import { markTried } from '../state/whatsNew';
 import { POWERS } from '../game/engine/fun';
 
@@ -19,12 +18,11 @@ export function Rumble({ go }: { go: Go }) {
   const [away, setAway] = useState(p.lastQuick?.away ?? 'NZL');
   const [chaos, setChaos] = useState(false);
   const [bigHead, setBigHead] = useState(false);
-  const [snow, setSnow] = useState(isXmas());
   const [mode, setMode] = useState<'rumble' | 'blitz'>('rumble');
   markTried('rumble');
   const start = () => {
     audio.click();
-    const o: FunOpts = { home, away, mode, chaos, bigHead, snow };
+    const o: FunOpts = { home, away, mode, chaos, bigHead };
     playFun(go, o, { name: 'rumble' });
   };
   const pick = (side: 'home' | 'away', id: string) => (audio.click(), side === 'home' ? setHome(id) : setAway(id));
@@ -80,7 +78,6 @@ export function Rumble({ go }: { go: Go }) {
           </div>
           <Tog on={chaos} set={setChaos} label="🎰 Chaos" sub="A random modifier every match" />
           <Tog on={bigHead} set={setBigHead} label="🗿 Big Heads" sub="Exactly what it sounds like" />
-          {isXmas() && <Tog on={snow} set={setSnow} label="❄️ Snow pitch" sub="Christmas event" />}
           <small className="muted">Tricks: double-tap PASS for a behind-the-back pass, SIDESTEP is a spin move.</small>
           <button className="btn primary rb-play" onClick={start}>
             {nationById(home).short} v {nationById(away).short} · PLAY

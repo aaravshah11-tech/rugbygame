@@ -12,7 +12,6 @@ import { buildMatch, nationTeam } from '../state/teams';
 import { nationOvr, simulateScore } from '../state/tournaments';
 import { finishQuick } from '../state/outcomes';
 import { finishFun, funConfig, type FunOpts } from '../state/funModes';
-import { isXmas } from '../state/xmas';
 import { markTried } from '../state/whatsNew';
 import type { HalfLength, Weather } from '../state/types';
 import { TacticsPanel } from '../ui/tactics';
@@ -61,10 +60,9 @@ export function QuickMatch({ go }: { go: Go }) {
   };
   const [blitz, setBlitz] = useState(false);
   const [chaos, setChaos] = useState(false);
-  const [snow, setSnow] = useState(false);
   const kickOff = () => {
     // Update Day: Blitz, Chaos, snow pitch and your Locker kit all go through the fun-mode config
-    const o: FunOpts = { home, away, mode: blitz ? 'blitz' : 'normal', chaos, snow, sevens, venue: ground };
+    const o: FunOpts = { home, away, mode: blitz ? 'blitz' : 'normal', chaos, sevens, venue: ground };
     const cfg = funConfig(o);
     if (tod !== 'auto') cfg.timeOfDay = tod;
     if (blitz) markTried('blitz');
@@ -158,11 +156,6 @@ export function QuickMatch({ go }: { go: Go }) {
               <button className={`btn ${chaos ? 'primary' : 'ghost'} grow`} onClick={() => (audio.click(), setChaos(!chaos))}>
                 🎰 Chaos {chaos ? 'on' : 'off'}
               </button>
-              {isXmas() && (
-                <button className={`btn ${snow ? 'primary' : 'ghost'} grow`} onClick={() => (audio.click(), setSnow(!snow))}>
-                  ❄️ Snow pitch
-                </button>
-              )}
             </div>
             <div>
               <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Half length{sevens ? ' (sevens: up to 3 min)' : ''}</div>

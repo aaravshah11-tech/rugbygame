@@ -99,7 +99,7 @@ export const itemById = (id: string) => ITEMS.find((i) => i.id === id);
 export const sourceText = (src: string) => {
   const [k, n] = src.split(':');
   return (
-    { start: 'Starter item', level: `Reach level ${n}`, ach: `Unlock ${n} achievements`, pack: 'Chance in any pack', pass: `Online season pass level ${n}`, advent: `Advent calendar, ${n} December`, xmas: 'Christmas challenges', ladder: 'Win the monthly friends ladder', streak: 'Day 7 login streak', spin: 'Daily spin' } as Record<string, string>
+    { start: 'Starter item', level: `Reach level ${n}`, ach: `Unlock ${n} achievements`, pack: 'Chance in any pack', pass: `Online season pass level ${n}`, advent: 'Christmas event (ended)', xmas: 'Christmas event (ended)', ladder: 'Win the monthly friends ladder', streak: 'Day 7 login streak', spin: 'Daily spin' } as Record<string, string>
   )[k] ?? src;
 };
 

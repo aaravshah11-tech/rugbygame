@@ -9,7 +9,6 @@ import { clamp, rand } from '../util/rng';
 import { dirOf, dist, hashCode, indicatorColor } from './engine/shared';
 import * as Remote from './engine/remote';
 import * as Fun from './engine/fun';
-import * as Xmas from './engine/xmas';
 import type { Ball, KickType, P, Phase, ReplayFrame, Side } from './engine/shared';
 import { CFG } from './gameConfig';
 import { BALL_SCALE, createBall } from './model';
@@ -255,8 +254,6 @@ export class MatchEngine {
   afterRender: (() => void) | null = null;
   /** Update Day: Rugby Rumble / Blitz / Chaos */
   fun!: Fun.FunState;
-  /** Christmas challenges */
-  xmas: { snowmen: { g: THREE.Group; z0: number; speed: number; alive: boolean }[]; presents: { m: THREE.Mesh; x: number; z: number }[]; t: number; total: number } | null = null;
   /** live 1v1 host: the guest controls side 1 */
   remote: import('./engine/remote').RemoteState | null = null;
   /** live 1v1 host: the frame just drawn (sent to the guest) */
@@ -807,7 +804,6 @@ export class MatchEngine {
     }
     this.handleActions();
     Fun.funTick(this, dt);
-    Xmas.xmasTick(this, dt);
     if (this.remote) {
       Remote.remoteControl(this);
       Remote.remoteActions(this);

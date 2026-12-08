@@ -222,7 +222,6 @@ export function useProfile(): Profile {
 
 export function applySettings() {
   audio.setVolumes(profile.settings.music, profile.settings.sfx);
-  audio.festive = !!profile.settings.festiveMusic;
   setHapticsEnabled(profile.settings.haptics);
   // the stylesheet reads these: data-motion="reduce" cuts big animations, data-gfx="low" the blur and glow
   const root = document.documentElement;

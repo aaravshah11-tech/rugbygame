@@ -203,7 +203,7 @@ export function goalResult(eng: MatchEngine, side: Side, kind: 'drop' | 'convers
     return;
   }
   if (kind === 'drill') {
-    if (good && eng.cfg.drill !== 'snowball') eng.drillScore++;
+    if (good) eng.drillScore++;
     eng.say(good ? 'Over!' : 'Missed', good ? 'good' : 'bad');
     // Kicking Challenge: one miss ends the attempt
     if (!good && eng.cfg.kickChallenge) {

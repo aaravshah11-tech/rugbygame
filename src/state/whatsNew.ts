@@ -3,7 +3,7 @@ import { update } from './store';
 
 const SEEN = 'tl-update-day';
 const TRIED = 'tl-tried';
-export const NEW_KEYS = ['rumble', 'blitz', 'chaos', 'xmas', 'locker'] as const;
+export const NEW_KEYS = ['rumble', 'blitz', 'chaos', 'locker'] as const;
 export type NewKey = (typeof NEW_KEYS)[number];
 
 const read = (k: string) => {

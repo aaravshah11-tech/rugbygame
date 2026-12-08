@@ -24,7 +24,7 @@ export interface SquadLine {
   off: boolean;
 }
 
-export type Drill = 'passing' | 'kicking' | 'tackling' | 'setpieces' | 'tutorial' | 'snowball' | 'presents';
+export type Drill = 'passing' | 'kicking' | 'tackling' | 'setpieces' | 'tutorial';
 
 export interface MatchConfig {
   user: TeamSetup;

@@ -1,63 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { audio } from '../util/audio';
 import { haptic } from '../util/haptics';
 import { givePrize, markSpun, SPIN_PRIZES, type SpinPrize } from '../state/missions';
 import { claimWelcome, dismissSplash } from '../state/whatsNew';
-
-/** Falling snow over the menu (Christmas). Low graphics: fewer flakes, no canvas when reduce-motion. */
-export function SnowOverlay() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current!;
-    const g = c.getContext('2d')!;
-    const low = document.documentElement.dataset.gfx === 'low';
-    const reduce = document.documentElement.dataset.motion === 'reduce';
-    const N = reduce ? 0 : low ? 30 : 80;
-    let w = 0;
-    let h = 0;
-    const size = () => {
-      w = c.width = c.clientWidth;
-      h = c.height = c.clientHeight;
-    };
-    size();
-    const flakes = Array.from({ length: N }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, s: 0.02 + Math.random() * 0.05, d: Math.random() * 6 }));
-    let raf = 0;
-    let last = performance.now();
-    const loop = (t: number) => {
-      const dt = Math.min(0.05, (t - last) / 1000);
-      last = t;
-      g.clearRect(0, 0, w, h);
-      g.fillStyle = 'rgba(255,255,255,0.85)';
-      for (const f of flakes) {
-        f.y += f.s * dt * 3;
-        f.x += Math.sin(t / 1000 + f.d) * 0.0004;
-        if (f.y > 1) (f.y = -0.02), (f.x = Math.random());
-        g.beginPath();
-        g.arc(f.x * w, f.y * h, f.r, 0, Math.PI * 2);
-        g.fill();
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    if (N) raf = requestAnimationFrame(loop);
-    addEventListener('resize', size);
-    return () => {
-      cancelAnimationFrame(raf);
-      removeEventListener('resize', size);
-    };
-  }, []);
-  return <canvas ref={ref} className="snow-ov" aria-hidden />;
-}
-
-/** a string of fairy lights along the top of the menu */
-export function FairyLights() {
-  return (
-    <div className="fairy" aria-hidden>
-      {Array.from({ length: 28 }, (_, i) => (
-        <i key={i} style={{ animationDelay: `${(i % 4) * 0.4}s`, background: ['#ff4d5e', '#ffd23f', '#4fd88a', '#5cc8ff'][i % 4] }} />
-      ))}
-    </div>
-  );
-}
 
 /** Daily spin: once a day after your first match. */
 export function SpinWheel({ onClose }: { onClose: () => void }) {
@@ -121,7 +66,6 @@ const SLIDES = [
   { img: 'rumble', title: 'Rugby Rumble', sub: 'Arcade rugby: MEGA HITs, ON FIRE, power-ups, big heads' },
   { img: 'blitz', title: 'Blitz', sub: '90-second 7-a-side matches. Golden try if it is level. Play again instantly' },
   { img: 'chaos', title: 'Chaos', sub: 'Ice pitch, low gravity, all props, fog, mirror… one random twist per match' },
-  { img: 'xmas', title: 'Christmas Event', sub: 'Snow pitches, advent calendar, Snowball Kick, Present Run, Christmas Legends' },
   { img: 'locker', title: 'The Locker', sub: 'Kits, boots, scrum caps, celebrations, banners: friends see them online' },
 ];
 /** The first open after Update Day: what's new + a free Welcome Back pack. */
