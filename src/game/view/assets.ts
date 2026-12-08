@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { prepareMuscle } from './muscle';
 import { CORE_POSES } from './poses';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -149,6 +150,10 @@ export interface PlayerAsset {
   shorts: THREE.Vector3;
   headCenter: THREE.Vector3;
   headRadius: number;
+  /** the bare skull (no hair): centre at eye height, half-widths x/z and the height above the eyes */
+  skull: { c: THREE.Vector3; rx: number; ry: number; rz: number };
+  /** the head bone's world matrix when the anchors were measured (rest pose, not the idle pose) */
+  headRest: THREE.Matrix4;
   eyes: THREE.Vector3[];
   /** realistic textured model (face painted in the skin texture): no cartoon proportions or eyebrows */
   textured: boolean;
@@ -310,6 +315,78 @@ function measure(meshes: THREE.SkinnedMesh[]) {
     (m.userData as { pts?: THREE.Vector3[] }).pts = list;
   }
   return { box, byMat };
+}
+
+/**
+ * Per-vertex look masks (vec4 aLook), so one skin material can paint variety without new textures:
+ * x = beard/stubble area, y = scalp (buzz cut), z = tape (1 thigh, 0.6 wrist), w = sock depth from its top
+ * (0..1 down the sock, -1 elsewhere: rolled-down socks).
+ */
+function lookMasks(meshes: THREE.SkinnedMesh[], scene: THREE.Object3D, height: number, hc: THREE.Vector3, r0: number, eyes: THREE.Vector3[]) {
+  const sm = (a: number, b: number, x: number) => {
+    const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const r = r0 * 0.85; // skull, without the hair
+  const ey = eyes.length ? eyes.reduce((a, e) => a + e.y, 0) / eyes.length : hc.y - r * 0.1;
+  const ez = eyes.length ? eyes.reduce((a, e) => a + e.z, 0) / eyes.length : hc.z + r;
+  const neckY = findBone(scene, 'Neck')?.getWorldPosition(new THREE.Vector3()).y ?? hc.y - r * 1.4;
+  const knee = findBone(scene, 'LLeg')?.getWorldPosition(new THREE.Vector3()).y ?? height * 0.28;
+  const hip = findBone(scene, 'LUpLeg')?.getWorldPosition(new THREE.Vector3()).y ?? height * 0.5;
+  const shortsBottom = knee + (hip - knee) * 0.42;
+  const sockTop = knee - height * 0.035;
+  const wrists = (['L', 'R'] as const).map((k) => {
+    const h = findBone(scene, `${k}Hand`)?.getWorldPosition(new THREE.Vector3());
+    const e = findBone(scene, `${k}ForeArm`)?.getWorldPosition(new THREE.Vector3());
+    return h && e ? { h, d: h.clone().sub(e).normalize() } : null;
+  });
+  const v = new THREE.Vector3();
+  for (const m of meshes) {
+    const name = (m.material as THREE.Material).name.toLowerCase();
+    const pos = m.geometry.attributes.position;
+    const look = new Float32Array(pos.count * 4);
+    const skinPart = name === 'skin' || name === 'pants';
+    const sockPart = name.startsWith('sock') || name === 'pants';
+    let sockMaxY = -Infinity;
+    if (name.startsWith('sock')) for (let i = 0; i < pos.count; i++) sockMaxY = Math.max(sockMaxY, m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).y);
+    for (let i = 0; i < pos.count; i++) {
+      m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
+      let beard = 0;
+      let scalp = 0;
+      let tape = 0;
+      let sock = -1;
+      if (name === 'skin' && v.y > neckY - r * 0.2) {
+        const fz = (v.z - hc.z) / r; // +1 front of the face, -1 back of the head
+        // beard: jaw, chin, cheeks below the cheekbones and the upper lip, front half of the head
+        const below = sm(ey - r * 0.4, ey - r * 0.62, v.y);
+        const front = sm(-0.35, 0.1, fz);
+        const neckFade = sm(neckY - r * 0.15, neckY + r * 0.25, v.y);
+        const lips = Math.abs(v.x - hc.x) < r * 0.2 && v.y < ey - r * 0.62 && v.y > ey - r * 0.82 && v.z > ez - r * 0.1 ? 0.25 : 1;
+        beard = below * front * neckFade * lips;
+        // scalp: above a hairline that is high at the front and low at the back
+        const line = ey + r * (0.42 - 0.75 * sm(0.3, -0.6, fz));
+        scalp = sm(line - r * 0.05, line + r * 0.12, v.y) * (1 - beard);
+      }
+      if (skinPart && v.y > sockTop && v.y < shortsBottom) {
+        // thigh tape just above the knee (lifting tape on lineout forwards)
+        if (v.y > knee + height * 0.03 && v.y < knee + height * 0.062) tape = 1;
+      }
+      if (name === 'skin') {
+        for (const w of wrists) {
+          if (!w) continue;
+          const t = v.clone().sub(w.h).dot(w.d);
+          const rad = v.clone().sub(w.h).addScaledVector(w.d, -t).length();
+          if (t > -height * 0.04 && t < -height * 0.012 && rad < height * 0.04) tape = 0.6;
+        }
+      }
+      if (sockPart) {
+        if (name === 'pants' && v.y <= sockTop) sock = (sockTop - v.y) / (height * 0.2);
+        else if (name.startsWith('sock')) sock = (sockMaxY - v.y) / (height * 0.2);
+      }
+      look.set([beard, scalp, tape, sock], i * 4);
+    }
+    m.geometry.setAttribute('aLook', new THREE.BufferAttribute(look, 4));
+  }
 }
 
 function prepare(gltfScene: THREE.Object3D, animations: THREE.AnimationClip[]): PlayerAsset {
@@ -487,6 +564,24 @@ function prepare(gltfScene: THREE.Object3D, animations: THREE.AnimationClip[]): 
     .filter((l) => l.length)
     .map((l) => l.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / l.length));
 
+  // the head bone's world matrix in the pose the anchors were measured in (attach head gear in its frame)
+  const headRest = (findBone(scene, 'Head')?.matrixWorld ?? new THREE.Matrix4()).clone();
+  // the skull without the hair (scrum caps): an ellipsoid round the top of the head, centred at eye height
+  let skull = { c: headCenter.clone(), rx: headRadius * 0.85, ry: headRadius * 0.85, rz: headRadius * 0.9 };
+  {
+    const ey = eyes.length ? eyes.reduce((a, e) => a + e.y, 0) / eyes.length : headCenter.y;
+    const top = (byMat.get('Skin') ?? []).filter((p) => p.y > ey - headRadius * 0.05);
+    if (top.length > 20) {
+      const b = new THREE.Box3().setFromPoints(top);
+      skull = { c: new THREE.Vector3((b.min.x + b.max.x) / 2, ey, (b.min.z + b.max.z) / 2), rx: (b.max.x - b.min.x) / 2, ry: b.max.y - ey, rz: (b.max.z - b.min.z) / 2 };
+    }
+  }
+  // per-body-part muscle (realistic model) and the look masks: beard, scalp, tape, sock roll
+  const tm0 = performance.now();
+  prepareMuscle(meshes, height, isLite, findBone(scene, 'Head')?.getWorldPosition(new THREE.Vector3()).y ?? height * 0.88);
+  lookMasks(meshes, scene, height, headCenter, headRadius, eyes);
+  if (import.meta.env.DEV) console.info(`[player] muscle + look masks ${(performance.now() - tm0).toFixed(0)} ms`);
+
   // Generated / derived clips, then fill any gaps with Idle so nothing can T-pose.
   const fall = clips.get('fall');
   if (fall) clips.set('getup', reverseClip(fall, 'getup'));
@@ -516,7 +611,7 @@ function prepare(gltfScene: THREE.Object3D, animations: THREE.AnimationClip[]): 
   mixer.uncacheRoot(scene);
   scene.updateMatrixWorld(true);
     const textured = meshes.some((m) => /^skin$/i.test((m.material as THREE.Material).name) && !!(m.material as THREE.MeshStandardMaterial).map);
-  return { scene, clips, height, backZ, backY, frontZ, sleeve, shorts, headCenter, headRadius, eyes, textured, rootRest, gaitSpeed };
+  return { scene, clips, height, backZ, backY, frontZ, sleeve, shorts, headCenter, headRadius, skull, headRest, eyes, textured, rootRest, gaitSpeed };
 }
 
 // ------------------------------------------------------------------ procedural clips

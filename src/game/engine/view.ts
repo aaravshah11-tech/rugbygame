@@ -294,7 +294,7 @@ export function render(eng: MatchEngine, dt: number) {
       }
       if (p.av.setReach) {
         const eta = f && f.target === p && f.hold <= 0 && p.state === 'free' ? f.T - f.t : Infinity;
-        p.av.setReach(eta < 0.5 ? passAimV.set(b.x, b.y, b.z) : null, eta);
+        p.av.setReach(eta < 0.9 ? passAimV.set(b.x, b.y, b.z) : null, eta);
       }
     }
     p.av.updateDetail?.(eng.camera, lodK);

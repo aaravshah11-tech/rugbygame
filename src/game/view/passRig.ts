@@ -31,11 +31,11 @@ interface Arm {
 /** per kind: how far the torso turns towards the receiver, the counter-turn first, the swing */
 const STYLE: Record<PassKind, { turn: number; maxTurn: number; wind: number; windAt: number; reach: number; dy: number; flick: number }> = {
   // tiny flick off the chest: little turn, hands start near the chest
-  pop: { turn: 0.32, maxTurn: 0.55, wind: 0.04, windAt: 0.3, reach: 0.4, dy: -0.15, flick: 0.6 },
+  pop: { turn: 0.32, maxTurn: 0.55, wind: 0.04, windAt: 0.3, reach: 0.42, dy: -0.1, flick: 0.6 },
   // standard pass: hips and shoulders open towards him
-  pass: { turn: 0.5, maxTurn: 1.0, wind: 0.2, windAt: 0.45, reach: 0.5, dy: -0.12, flick: 1 },
+  pass: { turn: 0.5, maxTurn: 1.0, wind: 0.2, windAt: 0.45, reach: 0.52, dy: -0.08, flick: 1 },
   // long: big wind-up away from the target, more rotation, longer arms
-  long: { turn: 0.62, maxTurn: 1.3, wind: 0.42, windAt: 0.5, reach: 0.56, dy: -0.07, flick: 1.2 },
+  long: { turn: 0.66, maxTurn: 1.35, wind: 0.52, windAt: 0.52, reach: 0.58, dy: -0.04, flick: 1.2 },
 };
 
 const Y = new THREE.Vector3(0, 1, 0);
@@ -44,6 +44,9 @@ const smooth = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
+/** after the release the arms stay extended at the receiver, then relax back into the run */
+const RELAX_FROM = -0.03;
+const RELAX_TO = 0.16;
 /** finger direction while holding (forward and up around the ball), turning to the receiver on the flick */
 function fingersOf(ball: THREE.Vector3, chest: THREE.Vector3, aimDir: THREE.Vector3, t: number, release: number, flick: number) {
   const toBall = new THREE.Vector3().subVectors(ball, chest).setY(0);
@@ -51,7 +54,7 @@ function fingersOf(ball: THREE.Vector3, chest: THREE.Vector3, aimDir: THREE.Vect
   toBall.normalize();
   const after = smooth(release - 0.01, release + 0.07, t);
   const hold = toBall.multiplyScalar(0.75).addScaledVector(Y, 0.55).normalize();
-  const fl = new THREE.Vector3().copy(aimDir).multiplyScalar(0.95).addScaledVector(Y, -0.25 * flick).normalize();
+  const fl = new THREE.Vector3().copy(aimDir).addScaledVector(Y, -0.08 * flick).normalize();
   return hold.lerp(fl, after).normalize();
 }
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -64,6 +67,8 @@ export class PassRig {
   private head: THREE.Object3D | null;
   private arms: Arm[] = [];
   private touched: THREE.Object3D[] = [];
+  /** finger joints and their straight (bind) rotations: the hands open on the follow-through */
+  private fingers: { bone: THREE.Object3D; rest: THREE.Quaternion }[] = [];
   private saved: THREE.Quaternion[] = [];
   private u: number;
   private inv = new THREE.Matrix4();
@@ -117,7 +122,30 @@ export class PassRig {
       if (palmM.x * Math.sign(handM.x || side) > 0) palmL.negate();
       this.arms.push({ up, fore, hand, side, fingerL, palmL });
     }
-    this.touched = [this.hips, this.spine, this.chest, this.neck, this.head, ...this.arms.flatMap((a) => [a.up, a.fore, a.hand])].filter(
+    // straight fingers from the bind pose (the run's hands are half-closed)
+    let skel: THREE.Skeleton | null = null;
+    inner.traverse((o) => {
+      if (!skel && (o as THREE.SkinnedMesh).isSkinnedMesh) skel = (o as THREE.SkinnedMesh).skeleton;
+    });
+    if (skel) {
+      const sk = skel as THREE.Skeleton;
+      const restW = (b: THREE.Object3D) => {
+        const i = sk.bones.indexOf(b as THREE.Bone);
+        return i < 0 ? null : sk.boneInverses[i].clone().invert();
+      };
+      for (const arm of this.arms)
+        arm.hand.traverse((b) => {
+          if (b === arm.hand || !b.parent) return;
+          const w = restW(b);
+          const pw = restW(b.parent);
+          if (!w || !pw) return;
+          const local = pw.invert().multiply(w);
+          const q = new THREE.Quaternion();
+          local.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+          this.fingers.push({ bone: b, rest: q });
+        });
+    }
+    this.touched = [this.hips, this.spine, this.chest, this.neck, this.head, ...this.arms.flatMap((a) => [a.up, a.fore, a.hand]), ...this.fingers.map((f) => f.bone)].filter(
       (b, i, all): b is THREE.Object3D => !!b && all.indexOf(b) === i,
     );
     this.saved = this.touched.map(() => new THREE.Quaternion());
@@ -187,7 +215,7 @@ export class PassRig {
       const L = this.mp(this.arms[0].hand, new THREE.Vector3());
       const R = this.mp(this.arms[1].hand, new THREE.Vector3());
       const mid = L.add(R).multiplyScalar(0.5);
-      if (this.pass) mid.addScaledVector(this.palmDir, 0.07 * this.u);
+      if (this.pass) mid.addScaledVector(this.palmDir, 0.05 * this.u);
       (this.pass ? this.ballWorld : this.handsWorld).copy(mid).applyMatrix4(this.inner.matrixWorld);
     }
   }
@@ -198,12 +226,12 @@ export class PassRig {
     const T = PASS_TIMING[P.kind];
     const S = STYLE[P.kind];
     const t = P.t;
-    if (t > T.total + 0.12) {
+    if (t > T.total + RELAX_TO) {
       this.pass = null;
       this.holding = false;
       return 0;
     }
-    const w = smooth(0, 0.045, t + 0.016) * (1 - smooth(T.total - 0.04, T.total + 0.12, t));
+    const w = smooth(0, 0.045, t + 0.016) * (1 - smooth(T.total + RELAX_FROM, T.total + RELAX_TO, t));
     const u = this.u;
     // where he's passing: a flat line from the chest
     const C = this.mp(this.chest!, this.v1).clone();
@@ -225,24 +253,29 @@ export class PassRig {
     this.yaw(this.hips, phi * 0.22);
     this.yaw(this.spine, phi * 0.33);
     if (this.chest !== this.spine) this.yaw(this.chest, phi * 0.45);
-    // a little forward lean into the swing
-    this.pitch(this.chest, 0.1 * smooth(tw, T.release, t) * (P.kind === 'pop' ? 0.4 : 1), phi);
+    // chest up and head up through the pass (the run leans forward): passers look at the target
+    const up = smooth(0, tw + 0.02, t) * (P.kind === 'pop' ? 0.7 : 1);
+    this.pitch(this.spine, -0.11 * up, phi * 0.33);
+    this.pitch(this.chest, -0.12 * up, phi);
     // eyes on the receiver from the first frame
     const look = clamp(theta - phi, -1.1, 1.1);
     this.yaw(this.neck, look * 0.35);
     this.yaw(this.head, look * 0.5);
+    this.pitch(this.head, -0.1 * up, theta);
 
     // ---- the ball's path (model space), in the turned torso's frame
     const C2 = this.mp(this.chest!, this.v1);
     const rot = this.q1.setFromAxisAngle(Y, phi);
     const torso = (x: number, y: number, z: number, out: THREE.Vector3) => out.set(x * u, y * u, z * u).applyQuaternion(rot).add(C2);
-    const hip = torso(-sigma * 0.21, -0.44, 0.16, new THREE.Vector3());
+    // held in close at waist height on the far side, both hands on it
+    const hip = torso(-sigma * 0.16, -0.34, 0.15, new THREE.Vector3());
     const windPt =
-      P.kind === 'pop' ? torso(-sigma * 0.1, -0.28, 0.3, new THREE.Vector3()) : P.kind === 'long' ? torso(-sigma * 0.3, -0.36, -0.02, new THREE.Vector3()) : torso(-sigma * 0.24, -0.4, 0.08, new THREE.Vector3());
+      P.kind === 'pop' ? torso(-sigma * 0.07, -0.24, 0.24, new THREE.Vector3()) : P.kind === 'long' ? torso(-sigma * 0.27, -0.3, -0.01, new THREE.Vector3()) : torso(-sigma * 0.2, -0.32, 0.09, new THREE.Vector3());
     const rel = new THREE.Vector3().copy(P.aimDir).multiplyScalar(S.reach * u).add(C2);
     rel.y += S.dy * u;
-    const follow = new THREE.Vector3().copy(P.aimDir).multiplyScalar((S.reach + 0.1) * u).add(C2);
-    follow.y += (S.dy + 0.05) * u;
+    // follow-through: arms extended at the receiver
+    const follow = new THREE.Vector3().copy(P.aimDir).multiplyScalar((S.reach + 0.17) * u).add(C2);
+    follow.y += (S.dy + 0.03) * u;
     const ball = new THREE.Vector3();
     if (t < tw) ball.lerpVectors(P.kind === 'pop' ? windPt : hip, windPt, easeInOut(t / tw));
     else if (t < T.release) {
@@ -258,7 +291,7 @@ export class PassRig {
       const a = a0 + da * k;
       const r = r0 + (r1 - r0) * k + Math.sin(k * Math.PI) * 0.05 * u;
       ball.set(C2.x + Math.sin(a) * r, windPt.y + (rel.y - windPt.y) * k + Math.sin(k * Math.PI) * 0.04 * u, C2.z + Math.cos(a) * r);
-    } else ball.lerpVectors(rel, follow, smooth(T.release, T.release + 0.08, t));
+    } else ball.lerpVectors(rel, follow, smooth(T.release, T.release + 0.09, t));
     this.holding = t < T.release;
     this.palmDir.copy(fingersOf(ball, C2, P.aimDir, t, T.release, S.flick));
 
@@ -268,18 +301,22 @@ export class PassRig {
     toBall.normalize();
     const n = this.v4.crossVectors(Y, toBall).normalize(); // to the ball's left
     const after = smooth(T.release - 0.01, T.release + 0.07, t);
-    const spread = (0.105 - 0.025 * after) * u;
+    // palms on the sides of the (real-size) ball; they come together a little as the arms extend
+    const spread = (0.088 - 0.03 * after) * u;
     const fingers = fingersOf(ball, C2, P.aimDir, t, T.release, S.flick);
     for (const arm of this.arms) {
       const s = arm.side;
       // the wrists sit back along the fingers so the palms, not the wrists, are on the ball
-      const target = new THREE.Vector3().copy(ball).addScaledVector(n, s * spread).addScaledVector(fingers, -0.07 * u);
+      const target = new THREE.Vector3().copy(ball).addScaledVector(n, s * spread).addScaledVector(fingers, -0.06 * u);
       const pole = torso(s * 0.45, -0.55, -0.2, new THREE.Vector3());
       this.solveArm(arm, target, pole);
-      // palms face the ball; through the flick they turn down and out
-      const palm = new THREE.Vector3().copy(n).multiplyScalar(-s).lerp(new THREE.Vector3(0, -0.7, 0).addScaledVector(n, -s * 0.3), after * 0.8).normalize();
+      // palms face the ball; after the release they turn down and in, fingers pointing at the target
+      const palm = new THREE.Vector3().copy(n).multiplyScalar(-s).lerp(new THREE.Vector3(0, -1, 0).addScaledVector(n, -s * 0.35), after * 0.85).normalize();
       this.orientHand(arm, fingers, palm);
     }
+    // open hands on the follow-through (no claw): fingers straighten towards the bind pose
+    const open = after * 0.85;
+    if (open > 0.01) for (const f of this.fingers) f.bone.quaternion.slerp(f.rest, open);
     return w;
   }
 
@@ -293,15 +330,16 @@ export class PassRig {
         return 0;
       }
     }
-    // hands come up over the last ~0.4 s, then give the ball to the carry
-    const target = clamp((0.45 - R.eta) / 0.25, 0, 1);
+    // hands up as a target from ~0.9 s out, then take it in front of the chest
+    const target = clamp((0.9 - R.eta) / 0.3, 0, 1);
+    const track = smooth(0.35, 0.05, R.eta);
     R.w = R.caught > 0 ? Math.max(0, 1 - R.caught / 0.2) : Math.max(R.w, target);
     if (R.w <= 0) return 0;
     const C = this.mp(this.chest!, this.v1).clone();
     const b = this.v2.copy(R.ball).applyMatrix4(this.toModel());
     const flat = this.v3.subVectors(b, C).setY(0);
     const theta = flat.lengthSq() > 1e-4 ? Math.atan2(flat.x, flat.z) : 0;
-    const phi = clamp(theta * 0.4, -0.6, 0.6) * R.w;
+    const phi = clamp(theta * 0.45, -0.65, 0.65) * R.w;
     this.yaw(this.hips, phi * 0.15);
     this.yaw(this.spine, phi * 0.35);
     if (this.chest !== this.spine) this.yaw(this.chest, phi * 0.5);
@@ -309,20 +347,26 @@ export class PassRig {
     this.yaw(this.neck, look * 0.35);
     this.yaw(this.head, look * 0.5);
     const C2 = this.mp(this.chest!, this.v1);
-    // hands meet the ball: as far out towards it as they reach, between the waist and the chin
+    // a target in front of the chest, turned towards the ball; in the last moments the hands go a
+    // little out to meet it, but the catch is made in front of the chest
     const dir = this.v3.subVectors(b, C2);
-    const d = dir.length();
     dir.normalize();
-    const reach = Math.min(d, 0.5 * u);
-    const centre = new THREE.Vector3().copy(C2).addScaledVector(dir, reach);
-    centre.y = clamp(centre.y, C2.y - 0.36 * u, C2.y + 0.22 * u);
+    const fwdT = new THREE.Vector3(Math.sin(phi), 0, Math.cos(phi));
+    const flatB = new THREE.Vector3(dir.x, 0, dir.z);
+    if (flatB.lengthSq() < 1e-6) flatB.copy(fwdT);
+    flatB.normalize();
+    const centre = new THREE.Vector3()
+      .copy(C2)
+      .addScaledVector(fwdT, 0.36 * u)
+      .addScaledVector(flatB, 0.1 * u * track);
+    centre.y = C2.y - 0.04 * u + clamp(dir.y, -0.5, 0.5) * 0.1 * u * track;
     this.handsWorld.copy(centre).applyMatrix4(this.inner.matrixWorld);
-    const toBall = this.v4.copy(dir).setY(0);
+    const toBall = this.v4.copy(flatB);
     if (toBall.lengthSq() < 1e-6) toBall.set(0, 0, 1);
     toBall.normalize();
     const n = new THREE.Vector3().crossVectors(Y, toBall).normalize();
     const close = smooth(0.25, 0, R.eta);
-    const spread = (0.13 - 0.03 * close) * u;
+    const spread = (0.11 - 0.025 * close) * u;
     const rot = this.q1.setFromAxisAngle(Y, phi);
     for (const arm of this.arms) {
       const s = arm.side;

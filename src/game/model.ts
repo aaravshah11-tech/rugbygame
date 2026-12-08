@@ -134,6 +134,12 @@ function lerpAngle(a: number, b: number, t: number) {
   return a + (b - a) * Math.min(1, t);
 }
 
+/**
+ * Match ball scale on createBall()'s unit ball (30 cm long at 1): a real ball is ~29 cm; 1.1 keeps it
+ * readable on a phone without the old cartoon size.
+ */
+export const BALL_SCALE = 1.1;
+
 export function createBall(): THREE.Mesh {
   const g = new THREE.SphereGeometry(1, 12, 8);
   g.scale(0.15, 0.095, 0.095);

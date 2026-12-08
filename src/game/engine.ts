@@ -12,7 +12,7 @@ import * as Fun from './engine/fun';
 import * as Xmas from './engine/xmas';
 import type { Ball, KickType, P, Phase, ReplayFrame, Side } from './engine/shared';
 import { CFG } from './gameConfig';
-import { createBall } from './model';
+import { BALL_SCALE, createBall } from './model';
 import { FIELD } from './field';
 import type { CommentaryTone, EngineEvent, EngineResult, HudState, InputAction, InputState, KickKind, MatchConfig, MiniGameKind, SetPlayId, TeamSetup } from './types';
 import type { AnimName, PlayerAsset } from './view/assets';
@@ -339,7 +339,7 @@ export class MatchEngine {
     }
 
     this.ballMesh = createBall();
-    this.ballMesh.scale.setScalar(1.45);
+    this.ballMesh.scale.setScalar(BALL_SCALE);
     this.ballMesh.castShadow = true;
     this.scene.add(this.ballMesh);
     this.ballFx = new BallFx(this.scene);
@@ -520,7 +520,7 @@ export class MatchEngine {
         const scrumCap = (!!team.kit.caps && team.kit.caps !== 'none') || ([2, 4, 5, 6, 7].includes(i + 1) && h % 3 !== 0 && team.kit.caps !== 'none');
         const d = this.sponsors ? ((side === 0) === this.cfg.userIsHome ? this.sponsors.home : this.sponsors.away) : null;
         const logos = d ? { front: d.shirt, kit: d.kit, sleeve: d.sleeve, back: d.back, detail: this.quality.level } : undefined;
-        const av: Visual = asset && kit ? new Avatar(asset, kit, { num: i + 1, forward: i < 8, skin, hair: h % 6, scrumCap, size: this.cfg.chaos === 'allprops' ? 1.16 : pl.size, logos }) : new LegacyVisual(team.kit, skin, i < 8);
+        const av: Visual = asset && kit ? new Avatar(asset, kit, { num: i + 1, forward: i < 8, skin, hair: h % 6, scrumCap, size: this.cfg.chaos === 'allprops' ? 1.16 : pl.size, logos, look: Math.abs(hashCode(pl.id + 'look')) }) : new LegacyVisual(team.kit, skin, i < 8);
         av.root.rotation.order = 'YXZ'; // heading first, then the body lean in the player's own frame
         this.scene.add(av.root);
         const p: P = {

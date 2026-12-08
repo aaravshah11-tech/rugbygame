@@ -10,7 +10,7 @@ import { GLOW_TEX } from '../stadium/textures';
 export class SquadViewerScene {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+  readonly camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
   private group = new THREE.Group();
   private players: { av: Visual; spin: THREE.Group }[] = [];
   private raf = 0;
@@ -62,6 +62,7 @@ export class SquadViewerScene {
       this.renderer.render(this.scene, this.camera);
     };
     this.raf = requestAnimationFrame(loop);
+    if (import.meta.env.DEV) (window as unknown as { __squad: unknown }).__squad = this;
   }
 
   private resize() {
@@ -102,6 +103,8 @@ export class SquadViewerScene {
       const idx = forward ? i : i - 8;
       const n = forward ? 8 : 7;
       spin.position.set((idx - (n - 1) / 2) * 1.75, 0, row ? 1.4 : -2.2);
+      // dev: ?line puts all 15 in one row (1..15) to compare builds side by side
+      if (import.meta.env.DEV && new URLSearchParams(location.search).has('line')) spin.position.set((num - 8) * 1.25, 0, 0);
       spin.rotation.y = import.meta.env.DEV && new URLSearchParams(location.search).has('close') ? -Math.PI / 2 : -Math.PI / 2 + idx * 0.5; // avatar local +x is forward; start facing the camera, staggered
       spin.add(av.root);
       av.setShadow(true);

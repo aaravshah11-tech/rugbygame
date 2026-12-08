@@ -4,6 +4,8 @@ import type { Kit } from '../../data/nations';
 import { findBone, isLite, type AnimName, type PlayerAsset } from './assets';
 import { UPPER_BODY } from './poses';
 import { PassRig } from './passRig';
+import { buildFor, builtGeometry, muscleStats } from './muscle';
+if (import.meta.env.DEV) (window as unknown as { __muscle: unknown }).__muscle = muscleStats;
 import { parsePassAnim } from '../passMotion';
 import type { Sponsor } from '../../data/sponsors';
 import { drawLogo, luminance as lumHex } from '../../sponsors/logo';
@@ -20,13 +22,92 @@ const bootCache = new Map<string, THREE.MeshStandardMaterial>();
 /** average skin colour painted in the textured model's skin map: each tone is a tint relative to it */
 const TEX_SKIN = new THREE.Color('#a27867');
 const texCache = new Map<string, THREE.MeshStandardMaterial>();
-/** Textured skin (face, hands, knees painted in) tinted to a skin tone; one material per tone. */
-function texturedSkin(map: THREE.Texture, tone: number) {
-  const key = `skin|${map.uuid}|${tone}`;
+
+// ---------------------------------------------------------------- rim light
+/**
+ * A soft rim on every player material (stronger on top), so players read against the green pitch
+ * instead of looking flat. One shared uniform set: the engine can dim it for night/rain if needed.
+ */
+export const RIM = { uRimColor: { value: new THREE.Color('#fff2dd') }, uRimK: { value: 0.32 } };
+function withRim<T extends THREE.Material>(m: T): T {
+  if (m.userData.rim) return m;
+  m.userData.rim = true;
+  const prev = m.onBeforeCompile.bind(m);
+  const prevKey = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (sh, r) => {
+    prev(sh, r);
+    Object.assign(sh.uniforms, RIM);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor; uniform float uRimK;')
+      .replace(
+        '#include <opaque_fragment>',
+        `{ float ndv = saturate(dot(normal, normalize(vViewPosition)));
+  float rim = pow(1.0 - ndv, 3.0) * (0.55 + 0.45 * saturate(normal.y + 0.4));
+  outgoingLight += uRimColor * rim * uRimK * (0.35 + 0.65 * diffuseColor.rgb); }
+#include <opaque_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => `${prevKey()}|rim`;
+  return m;
+}
+
+/** how a player looks beyond the kit: face/hair variant, facial hair, tape, socks */
+interface Look {
+  /** 0 hair, 1 buzz cut, 2 shaved */
+  style: number;
+  /** 0 clean-shaven .. 1 full beard */
+  beard: number;
+  tapeThigh: boolean;
+  tapeWrist: boolean;
+  socksDown: boolean;
+}
+
+/**
+ * Textured skin (face, hands, knees painted in) tinted to a skin tone, with the look masks (aLook)
+ * painted on top: stubble/beard, a buzz-cut scalp, white tape on thighs and wrists.
+ */
+function texturedSkin(map: THREE.Texture, tone: number, hair: number, look: Look) {
+  const beard = Math.round(look.beard * 4) / 4;
+  const scalp = look.style === 1 ? 0.9 : look.style === 2 ? 0.25 : 0;
+  const key = `skin|${map.uuid}|${tone}|${hair}|${beard}|${scalp}|${+look.tapeThigh}${+look.tapeWrist}`;
   let m = texCache.get(key);
   if (!m) {
     const c = new THREE.Color(SKIN_TONES[tone % SKIN_TONES.length]);
-    m = new THREE.MeshStandardMaterial({ map, color: new THREE.Color(c.r / TEX_SKIN.r, c.g / TEX_SKIN.g, c.b / TEX_SKIN.b), roughness: 0.7 });
+    m = new THREE.MeshStandardMaterial({ map, color: new THREE.Color(c.r / TEX_SKIN.r, c.g / TEX_SKIN.g, c.b / TEX_SKIN.b), roughness: 0.66 });
+    // hair colour, darkened to sit on skin; very fair hair still shows as stubble
+    const hc = new THREE.Color(HAIR[hair % HAIR.length]).multiplyScalar(0.75);
+    const u = {
+      uHairC: { value: hc },
+      uBeard: { value: beard },
+      uScalp: { value: scalp },
+      uTape: { value: new THREE.Vector2(look.tapeThigh ? 1 : 0, look.tapeWrist ? 1 : 0) },
+    };
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec4 aLook;\nvarying vec4 vLook;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLook = aLook;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uHairC; uniform float uBeard; uniform float uScalp; uniform vec2 uTape;\nvarying vec4 vLook;')
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+{ vec2 g = floor(vMapUv * 2600.0);
+  float n = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
+  // stubble is speckled, a beard nearly solid
+  float hairy = mix(0.55 + 0.45 * n, 0.85 + 0.15 * n, smoothstep(0.5, 1.0, uBeard));
+  float b = vLook.x * min(1.0, uBeard * 1.4) * hairy;
+  // facial hair darkens the skin towards the hair colour (never lighter than the skin)
+  vec3 fh = min(diffuseColor.rgb * 0.8, uHairC);
+  diffuseColor.rgb = mix(diffuseColor.rgb, fh, clamp(b, 0.0, 0.9));
+  float sc = vLook.y * uScalp * (0.55 + 0.45 * n);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uHairC * 0.9, clamp(sc, 0.0, 0.9));
+  float tp = vLook.z > 0.8 ? uTape.x : (vLook.z > 0.3 ? uTape.y : 0.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.92, 0.88), tp * (0.92 + 0.08 * n)); }`,
+        );
+    };
+    m.customProgramCacheKey = () => 'skinlook';
+    withRim(m);
     texCache.set(key, m);
   }
   return m;
@@ -37,7 +118,41 @@ function texturedHair(map: THREE.Texture, hair: number) {
   let m = texCache.get(key);
   if (!m) {
     const c = new THREE.Color(HAIR[hair % HAIR.length]).multiplyScalar(1.7);
-    m = new THREE.MeshStandardMaterial({ map, color: c, roughness: 0.85, alphaTest: 0.45, side: THREE.DoubleSide });
+    m = withRim(new THREE.MeshStandardMaterial({ map, color: c, roughness: 0.85, alphaTest: 0.45, side: THREE.DoubleSide }));
+    texCache.set(key, m);
+  }
+  return m;
+}
+
+/**
+ * Socks rolled down to the ankle-top: the top of the sock (aLook.w) shows the calf in the player's
+ * skin tone, then a thick fold.
+ */
+function rolledSocks(team: TeamKit, tone: number) {
+  const key = `socks|${team.kit.socks}|${team.kit.secondary}|${tone}`;
+  let m = texCache.get(key);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ color: team.kit.socks, roughness: 0.9 });
+    const u = { uSkinC: { value: new THREE.Color(SKIN_TONES[tone % SKIN_TONES.length]).multiplyScalar(0.92) }, uTrim: { value: new THREE.Color(team.kit.secondary) } };
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec4 aLook;\nvarying float vSock;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSock = aLook.w;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uSkinC; uniform vec3 uTrim;\nvarying float vSock;')
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+if (vSock >= 0.0) {
+  if (vSock < 0.34) diffuseColor.rgb = uSkinC;
+  else if (vSock < 0.46) diffuseColor.rgb *= 0.82 + 0.18 * sin((vSock - 0.34) / 0.12 * 3.14159);
+  else if (vSock > 0.5 && vSock < 0.56) diffuseColor.rgb = uTrim;
+}`,
+        );
+    };
+    m.customProgramCacheKey = () => 'socksdown';
+    withRim(m);
     texCache.set(key, m);
   }
   return m;
@@ -141,12 +256,15 @@ export interface TeamKit {
 
 /** Shirt (primary + secondary collar/cuffs), shorts, socks (with secondary hoops): separate, recolourable materials. */
 export function makeTeamKit(kit: Kit): TeamKit {
+  const capColor = kit.caps && kit.caps !== 'none' ? kit.caps : kit.secondary === kit.primary ? '#1a1a1a' : kit.secondary;
+  const pad = capTexture();
   return {
-    shirt: shirtMaterial(kit, 0.85, true),
-    panel: shirtMaterial(kit, 0.85, false),
-    shorts: new THREE.MeshStandardMaterial({ color: kit.shorts, roughness: 0.7 }),
-    socks: trimmedMaterial(kit.socks, kit.secondary, 0.9),
-    cap: new THREE.MeshStandardMaterial({ color: kit.caps && kit.caps !== 'none' ? kit.caps : (kit.secondary === kit.primary ? '#1a1a1a' : kit.secondary), roughness: 0.6 }),
+    shirt: withRim(shirtMaterial(kit, 0.85, true)),
+    panel: withRim(shirtMaterial(kit, 0.85, false)),
+    shorts: withRim(new THREE.MeshStandardMaterial({ color: kit.shorts, roughness: 0.7 })),
+    socks: withRim(trimmedMaterial(kit.socks, kit.secondary, 0.9)),
+    // padded fabric cap: panel seams and quilting in the map and the bump, not a shiny dome
+    cap: withRim(new THREE.MeshStandardMaterial({ color: capColor, map: pad, bumpMap: pad, bumpScale: 1.2, roughness: 0.82 })),
     kit,
   };
 }
@@ -179,6 +297,44 @@ function numberTexture(num: number, kit: Kit): THREE.CanvasTexture {
   return t;
 }
 
+let capTex: THREE.CanvasTexture | null = null;
+/**
+ * Scrum-cap fabric (greyscale, multiplied by the team colour): six padded panels from the crown,
+ * a band round the rim, quilted stitching in each panel. Mapped on a sphere: u around, v crown to rim.
+ */
+function capTexture() {
+  if (capTex) return capTex;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#d6d6d6';
+  g.fillRect(0, 0, 256, 128);
+  // quilted padding: soft diamonds
+  for (let y = 8; y < 112; y += 14)
+    for (let x = 0; x < 256; x += 16) {
+      const gr = g.createRadialGradient(x + 8, y + 7, 1, x + 8, y + 7, 9);
+      gr.addColorStop(0, '#f2f2f2');
+      gr.addColorStop(1, '#bcbcbc');
+      g.fillStyle = gr;
+      g.fillRect(x + 1, y + 1, 14, 12);
+    }
+  // panel seams (six, meeting at the crown)
+  g.fillStyle = '#6e6e6e';
+  for (let i = 0; i < 6; i++) g.fillRect((i * 256) / 6 - 1.5, 0, 3, 128);
+  // rim band
+  g.fillStyle = '#a4a4a4';
+  g.fillRect(0, 108, 256, 20);
+  g.fillStyle = '#707070';
+  g.fillRect(0, 107, 256, 2);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  capTex = t;
+  return t;
+}
+
 /** Attach `obj` to `bone`, keeping the world transform it has right now (template space). */
 function attachKeepWorld(bone: THREE.Object3D, obj: THREE.Object3D, worldPos: THREE.Vector3, worldQuat: THREE.Quaternion) {
   bone.updateWorldMatrix(true, false);
@@ -187,6 +343,21 @@ function attachKeepWorld(bone: THREE.Object3D, obj: THREE.Object3D, worldPos: TH
   obj.position.copy(bone.worldToLocal(worldPos.clone()));
   obj.quaternion.copy(bq.invert().multiply(worldQuat));
   obj.scale.set(1 / bs.x, 1 / bs.y, 1 / bs.z);
+  bone.add(obj);
+}
+
+/**
+ * Attach `obj` to `bone` at a point measured in the model's rest pose (`rest` = the bone's world matrix
+ * then), so head gear sits where the measured head actually is in every pose.
+ */
+function attachAtRest(bone: THREE.Object3D, rest: THREE.Matrix4, obj: THREE.Object3D, point: THREE.Vector3, worldQuat = new THREE.Quaternion()) {
+  const p = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  rest.decompose(p, q, sc);
+  obj.position.copy(point).applyMatrix4(rest.clone().invert());
+  obj.quaternion.copy(q.invert().multiply(worldQuat));
+  obj.scale.set(1 / sc.x, 1 / sc.y, 1 / sc.z);
   bone.add(obj);
 }
 
@@ -218,6 +389,8 @@ export interface AvatarOptions {
   scrumCap: boolean;
   /** body size multiplier (taller and broader) */
   size?: number;
+  /** seed for face/hair style, facial hair, tape and socks (defaults from num/skin/hair) */
+  look?: number;
   /** kit sponsors: front of shirt, kit maker (chest + shorts), sleeve, back. detail: how many to show */
   logos?: { front?: Sponsor; kit?: Sponsor; sleeve?: Sponsor; back?: Sponsor; detail: 'low' | 'medium' | 'high' };
 }
@@ -268,12 +441,26 @@ export class Avatar {
   private far = false;
   /** procedural two-handed pass and catch (upper body, over the legs) */
   private rig: PassRig | null = null;
+  readonly look: Look;
   readonly height: number;
 
   constructor(asset: PlayerAsset, team: TeamKit, o: AvatarOptions) {
     this.inner = cloneSkinned(asset.scene);
     this.inner.updateMatrixWorld(true);
     const H = asset.height;
+
+    // Look: 3 face/hair styles per skin tone, facial hair on some, tape on forwards, socks down on some
+    const seed = Math.abs(o.look ?? o.num * 2654435761 + o.hair * 97 + o.skin * 13) >>> 0;
+    const pick = (k: number, n: number) => Math.floor(seed / k) % n;
+    const look: Look = {
+      style: o.scrumCap ? 1 : pick(1, 3),
+      beard: [0, 0, 0.35, 0.5, 1][pick(3, 5)],
+      tapeThigh: o.forward && pick(15, 3) !== 0,
+      tapeWrist: (o.forward && pick(45, 2) === 0) || pick(45, 6) === 0,
+      socksDown: !o.forward ? pick(90, 3) === 0 : pick(90, 8) === 0,
+    };
+    this.look = look;
+    const build = buildFor(o.num, o.forward, o.size ?? 1);
 
     // Materials by part name: every part is a separate, recolourable material.
     this.inner.traverse((obj) => {
@@ -282,8 +469,9 @@ export class Avatar {
       const orig = m.material as THREE.MeshStandardMaterial;
       const name = orig.name.toLowerCase();
       let mat: THREE.Material | THREE.Material[];
-      const skin = asset.textured && orig.map && name === 'skin' ? texturedSkin(orig.map, o.skin) : skinMats[o.skin % skinMats.length];
-      if (name === 'pants' && m.userData.legSplit) mat = [team.shorts, skin, team.socks];
+      const skin = asset.textured && orig.map && name === 'skin' ? texturedSkin(orig.map, o.skin, o.hair, look) : skinMats[o.skin % skinMats.length];
+      const socks = look.socksDown && asset.textured ? rolledSocks(team, o.skin) : team.socks;
+      if (name === 'pants' && m.userData.legSplit) mat = [team.shorts, skin, socks];
       else if (name === 'shirt') {
         mat = team.shirt;
         fitShirt(team.shirt, m.geometry);
@@ -292,7 +480,7 @@ export class Avatar {
         fitShirt(team.panel, m.geometry);
       }
       else if (name === 'pants' || name === 'shorts') mat = team.shorts;
-      else if (name.startsWith('sock')) mat = team.socks;
+      else if (name.startsWith('sock')) mat = socks;
       else if (name.startsWith('shoe')) mat = team.kit.boots ? (bootCache.get(team.kit.boots) ?? bootCache.set(team.kit.boots, new THREE.MeshStandardMaterial({ color: team.kit.boots, roughness: 0.4 })).get(team.kit.boots)!) : bootMat;
       else if (name.startsWith('hair')) mat = asset.textured && orig.map ? texturedHair(orig.map, o.hair) : hairMats[o.hair % hairMats.length];
       else if (name.startsWith('eye')) mat = eyeMat;
@@ -300,8 +488,10 @@ export class Avatar {
       m.material = mat;
       m.castShadow = false;
       m.frustumCulled = false;
-      // under a scrum cap, and on some players (cropped / shaved heads), no hair cards
-      if (name.startsWith('hair') && (o.scrumCap || (asset.textured && (o.num * 7 + o.hair) % 4 === 0))) m.userData.hidden = true;
+      // under a scrum cap, and with a buzz cut or shaved head, no hair cards
+      if (name.startsWith('hair') && (o.scrumCap || (asset.textured && look.style !== 0))) m.userData.hidden = true;
+      // per-body-part muscle for this player's build (shared, cached geometry)
+      if (asset.textured) m.geometry = builtGeometry(m.geometry, build);
       (isLite(m) ? this.lite : this.full).push(m);
       m.visible = !m.userData.hidden && !isLite(m);
       this.meshes.push(m);
@@ -376,50 +566,69 @@ export class Avatar {
       for (const eye of asset.eyes) {
         const brow = new THREE.Mesh(new THREE.BoxGeometry(r * 0.3, r * 0.08, r * 0.1), browMats[o.hair % browMats.length]);
         const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (eye.x > 0 ? -1 : 1) * 0.12);
-        attachKeepWorld(head, brow, new THREE.Vector3(eye.x * 0.92, eye.y + r * 0.22, eye.z + r * 0.02), tilt);
+        attachAtRest(head, asset.headRest, brow, new THREE.Vector3(eye.x * 0.92, eye.y + r * 0.22, eye.z + r * 0.02), tilt);
         this.meshes.push(brow);
       }
-      // Scrum cap: padded helmet with ear guards, in the team's secondary colour.
+      // Scrum cap: tight padded fabric sized to the skull (headRadius includes the hair), sitting low
+      // with small thin ear guards and a chin strap.
       if (o.scrumCap) {
+        const sk = asset.skull;
+        const pad = Math.max(sk.rx, sk.rz) * 0.07; // padding thickness
         const cap = new THREE.Group();
-        const shell = new THREE.Mesh(new THREE.SphereGeometry(r * 1.12, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), team.cap);
-        shell.scale.set(1, 0.95, 1.08);
+        // a unit dome down to just above the eyes at the front, lower at the back (tilted)
+        const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), team.cap);
+        shell.scale.set(sk.rx + pad, sk.ry + pad * 0.6, sk.rz + pad * 1.4);
+        shell.rotation.x = -0.22;
+        shell.position.set(0, sk.ry * 0.12, sk.rz * 0.01);
         cap.add(shell);
         for (const s of [-1, 1]) {
-          const ear = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.38, r * 0.38, r * 0.16, 12), team.cap);
-          ear.rotation.z = Math.PI / 2;
-          ear.position.set(s * r * 1.02, -r * 0.35, 0);
+          // small, thin ear guards over the ears
+          const ear = new THREE.Mesh(new THREE.CylinderGeometry(sk.ry * 0.33, sk.ry * 0.36, pad * 0.9, 16), team.cap);
+          ear.rotation.z = (s * Math.PI) / 2;
+          ear.scale.set(1, 1, 1.15);
+          ear.position.set(s * (sk.rx + pad * 0.9), -sk.ry * 0.3, -sk.rz * 0.1);
           cap.add(ear);
         }
-        const strap = new THREE.Mesh(new THREE.TorusGeometry(r * 0.95, r * 0.05, 6, 20, Math.PI), team.cap);
-        strap.rotation.set(0, Math.PI / 2, Math.PI);
-        strap.position.y = -r * 0.35;
+        // thin chin strap from guard to guard under the jaw
+        const strap = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 5, 20, Math.PI), team.cap);
+        strap.rotation.set(0.25, 0, Math.PI);
+        strap.scale.set(sk.rx + pad * 0.4, sk.ry * 0.62, sk.rx);
+        strap.position.set(0, -sk.ry * 0.3, -sk.rz * 0.08);
         cap.add(strap);
-        attachKeepWorld(head, cap, asset.headCenter.clone().add(new THREE.Vector3(0, r * 0.05, -r * 0.05)), new THREE.Quaternion());
+        attachAtRest(head, asset.headRest, cap, sk.c);
         cap.traverse((c) => (c as THREE.Mesh).isMesh && this.meshes.push(c as THREE.Mesh));
       }
     }
 
-    // Athletic proportions: broad shoulders, stocky build (and, on the stylised model, a big head + hands).
-    const headK = asset.textured ? 1.03 : 1.12;
-    const handK = asset.textured ? 1.06 : 1.18;
-    head?.scale.multiplyScalar(headK);
+    // Athletic proportions: broad shoulders (wider frame for bigger builds); on the stylised model a
+    // big head + hands. Heads get a slightly different shape per player (face variety).
+    const headK = asset.textured ? 1.0 : 1.12;
+    const handK = asset.textured ? 1.04 : 1.18;
+    if (head) {
+      head.scale.multiplyScalar(headK);
+      if (asset.textured) head.scale.multiply(new THREE.Vector3(1 + (pick(7, 5) - 2) * 0.012, 1 + (pick(11, 5) - 2) * 0.01, 1 + (pick(13, 5) - 2) * 0.01));
+    }
     findBone(this.inner, 'LHand')?.scale.multiplyScalar(handK);
     findBone(this.inner, 'RHand')?.scale.multiplyScalar(handK);
+    const frame = !asset.textured ? 0.022 : o.forward ? (o.num <= 5 ? 0.03 : 0.027) : o.num === 9 ? 0.015 : 0.021;
     for (const key of ['LShoulder', 'RShoulder']) {
       const b = findBone(this.inner, key);
       if (!b?.parent) continue;
       const wp = b.getWorldPosition(new THREE.Vector3());
-      wp.x += Math.sign(wp.x || (key === 'LShoulder' ? 1 : -1)) * H * 0.022;
+      wp.x += Math.sign(wp.x || (key === 'LShoulder' ? 1 : -1)) * H * frame;
       b.position.copy(b.parent.worldToLocal(wp));
     }
 
     const size = o.size ?? 1;
     const targetH = (o.forward ? (o.num === 4 || o.num === 5 ? 1.98 : o.num <= 3 ? 1.84 : 1.9) : o.num === 9 ? 1.75 : 1.83) * size;
     const s = targetH / (H * 1.02);
-    const bulk = (o.forward ? 1.15 : 1) * 1.08 * (1 + (size - 1) * 1.6); // big men are broader, not just taller
     this.height = targetH;
-    this.inner.scale.set(s * bulk, s, s * bulk);
+    if (asset.textured) this.inner.scale.setScalar(s); // the build is in the mesh (muscle), not a stretch
+    else {
+      // stylised model: stockier by stretching
+      const bulk = (o.forward ? 1.15 : 1) * 1.08 * (1 + (size - 1) * 1.6);
+      this.inner.scale.set(s * bulk, s, s * bulk);
+    }
     this.inner.rotation.y = Math.PI / 2; // model faces +Z; the game's local forward is +X
     this.root.add(this.inner);
 

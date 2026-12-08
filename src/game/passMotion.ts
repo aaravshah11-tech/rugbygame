@@ -24,8 +24,8 @@ export const PASS_CATCH_Y = 1.3;
 /** arc above the straight line, and spin rate in flight (radians / s about the long axis) */
 export const PASS_FLIGHT: Record<PassKind, { peak: number; spin: number }> = {
   pop: { peak: 0.06, spin: 2 },
-  pass: { peak: 0.2, spin: 11 },
-  long: { peak: 0.5, spin: 24 },
+  pass: { peak: 0.2, spin: 16 },
+  long: { peak: 0.5, spin: 42 },
 };
 
 /** a pass to a team-mate this close is popped, not spun */

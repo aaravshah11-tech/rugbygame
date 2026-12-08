@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { MatchEngine } from '../engine';
 import { FIELD } from '../field';
+import { BALL_SCALE } from '../model';
 import { audio } from '../../util/audio';
 import { haptic } from '../../util/haptics';
 import { rand } from '../../util/rng';
@@ -273,7 +274,7 @@ export function onTry(eng: MatchEngine, side: Side): { pts: number; endNow: bool
   if (f.giant) {
     pts += 3;
     f.giant = false;
-    eng.ballMesh.scale.setScalar(1);
+    eng.ballMesh.scale.setScalar(BALL_SCALE);
     eng.pop('GIANT BALL +3!', 'big');
   }
   // a try by the other team puts out the fire
@@ -448,7 +449,7 @@ export function givePower(eng: MatchEngine, side: Side, kind: PowerKind) {
   if (kind === 'rocket') s.rocket = true;
   if (kind === 'giant') {
     f.giant = true;
-    eng.ballMesh.scale.setScalar(3);
+    eng.ballMesh.scale.setScalar(BALL_SCALE * 2.7);
   }
   audio.coin();
   eng.pop(`${POWERS[kind].icon} ${POWERS[kind].name.toUpperCase()}!`, side === 0 ? 'good' : 'bad');
