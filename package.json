@@ -12,8 +12,12 @@
     "bake-anims": "node scripts/bake-anims.cjs"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/unbounded": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.0",
     "@fontsource/inter": "^5.3.0",
+    "@fontsource/saira-condensed": "^5.3.1",
     "@supabase/supabase-js": "^2.45.4",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",

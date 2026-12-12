@@ -122,3 +122,17 @@ export const IconUser = (p: IconProps) => (
     <path d="M10 56c2-12 11-18 22-18s20 6 22 18" />
   </S>
 );
+/** flame (Rumble) */
+export const IconFlame = (p: IconProps) => (
+  <S {...p}>
+    <path d="M32 58c-11 0-18-7-18-17 0-9 6-14 9-22 1 6 4 9 7 10-1-9 3-17 10-23 0 10 14 17 14 33 0 11-9 19-22 19z" />
+    <path d="M32 58c-5 0-8-3-8-8 0-6 5-8 6-13 3 4 10 7 10 13 0 5-3 8-8 8z" />
+  </S>
+);
+/** a runner (Career) */
+export const IconRunner = (p: IconProps) => (
+  <S {...p}>
+    <circle cx="40" cy="10" r="5" />
+    <path d="M22 22l12-4 8 8 8 2M34 18l-6 16 10 8-4 16M28 34l-10 6-6-2" />
+  </S>
+);

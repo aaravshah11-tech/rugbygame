@@ -49,7 +49,7 @@
   position: relative;
   font-family: var(--font-display);
   font-weight: 900;
-  font-style: italic;
+  font-style: var(--display-italic);
   font-size: 38px;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -94,7 +94,7 @@ html[data-gfx='low'] .mlogo .l {
 }
 .mlevel b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 800;
   font-size: 14px;
   letter-spacing: 0.08em;
@@ -130,7 +130,7 @@ html[data-gfx='low'] .mlogo .l {
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 800;
   font-size: 15px;
   letter-spacing: 0.08em;
@@ -238,7 +238,7 @@ html[data-gfx='low'] .mlogo .l {
 .hero-play {
   font-family: var(--font-display);
   font-weight: 900;
-  font-style: italic;
+  font-style: var(--display-italic);
   font-size: 54px;
   line-height: 0.85;
   letter-spacing: -0.02em;
@@ -264,7 +264,7 @@ html[data-gfx='low'] .mlogo .l {
   align-items: center;
   gap: 8px;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 800;
   font-size: 17px;
 }
@@ -408,7 +408,7 @@ html[data-gfx='low'] .mlogo .l {
   background: var(--pink);
   color: #fff;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 13px;
   letter-spacing: 0.1em;
@@ -547,7 +547,7 @@ html[data-gfx='low'] .mlogo .l {
 .launch-logo {
   font-family: var(--font-display);
   font-weight: 900;
-  font-style: italic;
+  font-style: var(--display-italic);
   font-size: clamp(64px, 14vw, 140px);
   letter-spacing: -0.03em;
   line-height: 1;
@@ -642,7 +642,7 @@ html[data-gfx='low'] .mlogo .l {
 }
 .day-chip b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-size: 16px;
   color: var(--gold);
 }
@@ -801,7 +801,7 @@ html[data-gfx='low'] .mlogo .l {
 .ut-hero-cards i:nth-child(3) { left: 32px; transform: rotate(12deg); background: repeating-conic-gradient(from 0deg at 50% 38%, rgba(255, 255, 255, 0.3) 0 6deg, transparent 6deg 12deg), linear-gradient(160deg, #fff7d0, #f7cf45 40%, #b77f00); }
 .ut-hero-new { position: absolute; top: 10px; left: 12px; padding: 2px 8px; border-radius: 999px; background: #ff3d7f; font-size: 10px; font-weight: 900; letter-spacing: 0.1em; z-index: 1; }
 .ut-hero-label { position: relative; font-size: 10px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: #f2c94c; z-index: 1; }
-.ut-hero-title { position: relative; font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 30px; line-height: 0.9; text-transform: uppercase; z-index: 1; background: linear-gradient(180deg, #fff7d0, #f2c94c 60%, #c48d00); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6)); }
+.ut-hero-title { position: relative; font-family: var(--font-display); font-style: var(--display-italic); font-weight: 900; font-size: 30px; line-height: 0.9; text-transform: uppercase; z-index: 1; background: linear-gradient(180deg, #fff7d0, #f2c94c 60%, #c48d00); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6)); }
 .ut-hero-sub { position: relative; margin-top: 3px; font-size: 11px; color: rgba(255, 255, 255, 0.8); z-index: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 [data-motion='reduce'] .ut-hero, [data-motion='reduce'] .ut-hero-rays, [data-motion='reduce'] .ut-hero::after { animation: none; }
 
@@ -817,7 +817,7 @@ html[data-gfx='low'] .mlogo .l {
 .admin-dots i.on { background: var(--neon); border-color: var(--neon); }
 .admin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 .admin-pad .btn { font-size: 20px; padding: 12px 0; }
-.admin-h { margin: 14px 0 6px; font-family: var(--font-display); font-style: italic; text-transform: uppercase; font-size: 15px; }
+.admin-h { margin: 14px 0 6px; font-family: var(--font-display); font-style: var(--display-italic); text-transform: uppercase; font-size: 15px; }
 .admin-input { padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.3); color: #fff; font: inherit; max-width: 140px; }
 .admin-input option { background: #10162a; }
 .admin-cards { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -836,37 +836,44 @@ html[data-gfx='low'] .mlogo .l {
 @keyframes onPing { 0% { transform: scale(0.7); opacity: 1; } 100% { transform: scale(1.15); opacity: 0.2; } }
 .on-hero-badge { position: absolute; top: 10px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #ff3d5e; font-weight: 900; font-size: 12px; display: grid; place-items: center; box-shadow: 0 0 10px rgba(255, 61, 94, 0.7); z-index: 1; }
 .on-hero-label { position: relative; font-size: 10px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: #2ee6ff; }
-.on-hero-title { position: relative; font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 30px; line-height: 0.95; text-transform: uppercase; }
+.on-hero-title { position: relative; font-family: var(--font-display); font-style: var(--display-italic); font-weight: 900; font-size: 30px; line-height: 0.95; text-transform: uppercase; }
 .on-hero-sub { position: relative; display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11px; color: rgba(255, 255, 255, 0.8); white-space: nowrap; }
 [data-motion='reduce'] .on-hero-ring { animation: none; }
 
 /* ---------------------------------------------------------------- Update Day */
-.rb-hero { position: relative; flex: 0.9; min-width: 140px; overflow: hidden; border: 0; border-radius: var(--r-xl, 20px); padding: 12px; text-align: left; color: #fff; background: radial-gradient(90% 80% at 70% 20%, rgba(255, 210, 63, 0.35), transparent 60%), linear-gradient(150deg, #eb8f48, #c2442e 60%, #3a2044); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; justify-content: flex-end; }
+.rb-hero { position: relative; flex: 0.9; min-width: 140px; overflow: hidden; border: 0; border-radius: var(--r-xl, 20px); padding: 12px; text-align: left; color: #fff; background: radial-gradient(90% 80% at 70% 20%, rgba(255, 210, 63, 0.35), transparent 60%), linear-gradient(150deg, var(--neon), #c2442e 60%, #3a2044); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; justify-content: flex-end; }
 .rb-hero .rbh-label { font: 900 10px var(--font-body); letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
-.rb-hero .rbh-title { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 30px; line-height: 0.9; text-transform: uppercase; transform: skewX(-6deg); }
+.rb-hero .rbh-title { font-family: var(--font-display); font-style: var(--display-italic); font-weight: 900; font-size: 30px; line-height: 0.9; text-transform: uppercase; transform: skewX(-6deg); }
 .rb-hero .rbh-sub { font: 700 11px var(--font-body); opacity: 0.9; }
 .rb-hero .rbh-fire { position: absolute; top: 8px; right: 10px; font-size: 26px; animation: mballBob 2s ease-in-out infinite; }
-.mnew { position: absolute; top: 6px; left: 8px; z-index: 2; padding: 2px 7px; border-radius: 999px; background: #ffd23f; color: #1e2640; font: 900 9px var(--font-body); letter-spacing: 0.1em; font-style: normal; }
+.mnew { position: absolute; top: 6px; left: 8px; z-index: 2; padding: 2px 7px; border-radius: 999px; background: #ffd23f; color: var(--neon-ink); font: 900 9px var(--font-body); letter-spacing: 0.1em; font-style: normal; }
 .spin-card { text-align: center; max-width: 360px; }
 .spin-wrap { position: relative; width: 240px; height: 240px; margin: 6px auto 10px; }
 .spin-pointer { position: absolute; top: -6px; left: 50%; z-index: 2; width: 0; height: 0; transform: translateX(-50%); border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 20px solid #ffd23f; }
-.spin-wheel { position: absolute; inset: 0; border-radius: 50%; border: 4px solid #fff; background: conic-gradient(#eb8f48 0 45deg, #1e2640 45deg 90deg, #eb8f48 90deg 135deg, #3a2044 135deg 180deg, #eb8f48 180deg 225deg, #274245 225deg 270deg, #eb8f48 270deg 315deg, #1e2640 315deg 360deg); transition: transform 3.5s cubic-bezier(0.15, 0.85, 0.2, 1); }
+.spin-wheel { position: absolute; inset: 0; border-radius: 50%; border: 4px solid #fff; background: conic-gradient(var(--neon) 0 45deg, var(--neon-ink) 45deg 90deg, var(--neon) 90deg 135deg, #3a2044 135deg 180deg, var(--neon) 180deg 225deg, #274245 225deg 270deg, var(--neon) 270deg 315deg, var(--neon-ink) 315deg 360deg); transition: transform 3.5s cubic-bezier(0.15, 0.85, 0.2, 1); }
 .spin-wheel span { position: absolute; left: 50%; top: 50%; width: 70px; margin: -22px 0 0 -35px; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 50%; }
 .spin-wheel b { font-size: 20px; }
 .spin-wheel small { font: 800 8px var(--font-body); color: #fff; text-align: center; }
 .spin-won { font: 600 15px var(--font-body); }
-.wn { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; background: radial-gradient(70% 60% at 50% 30%, rgba(235, 143, 72, 0.35), transparent 70%), #131a2c; color: #fff; animation: fadeIn 0.3s; }
-.wn-title { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: clamp(34px, 7vw, 64px); line-height: 1; transform: skewX(-6deg); animation: popIn 0.6s var(--ease-spring); }
-.wn-title span { color: #eb8f48; }
+.wn { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; background: radial-gradient(70% 60% at 50% 30%, rgba(235, 143, 72, 0.35), transparent 70%), var(--bg); color: #fff; animation: fadeIn 0.3s; }
+.wn-title { font-family: var(--font-display); font-style: var(--display-italic); font-weight: 900; font-size: clamp(34px, 7vw, 64px); line-height: 1; transform: skewX(-6deg); animation: popIn 0.6s var(--ease-spring); }
+.wn-title span { color: var(--neon); }
 .wn-slide { display: flex; align-items: center; gap: 12px; width: min(720px, 94vw); padding: 8px; border-radius: 16px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); animation: wnIn 0.45s var(--ease-out); }
 .wn-slide img { width: 52%; aspect-ratio: 844 / 390; object-fit: cover; border-radius: 10px; }
-.wn-slide b { display: block; font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 26px; text-transform: uppercase; }
+.wn-slide b { display: block; font-family: var(--font-display); font-style: var(--display-italic); font-weight: 900; font-size: 26px; text-transform: uppercase; }
 .wn-slide small { font: 600 13px/1.35 var(--font-body); color: #cfd6e3; }
 @keyframes wnIn { from { opacity: 0; transform: translateX(30px); } }
 .wn-dots { display: flex; gap: 6px; }
 .wn-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); cursor: pointer; }
-.wn-dots i.on { background: #eb8f48; }
+.wn-dots i.on { background: var(--neon); }
 .unlock-toasts { position: fixed; z-index: 150; top: calc(var(--sat) + 10px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .unlock-toast { padding: 8px 16px; border-radius: 12px; border: 2px solid; background: rgba(19, 26, 44, 0.95); color: #fff; text-align: center; animation: popIn 0.4s var(--ease-spring); }
 .unlock-toast small { display: block; font: 800 10px var(--font-body); letter-spacing: 0.12em; }
 .unlock-toast b { font: 800 15px var(--font-body); }
+
+/* Season 2 logo on the splash */
+.launch-logo2 {
+  position: relative;
+  z-index: 2;
+  animation: shake 0.35s 1.05s;
+}

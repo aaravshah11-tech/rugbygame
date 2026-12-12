@@ -1,3 +1,4 @@
+import { brandName } from '../brand';
 /** Nations and their kits, in each team's real colours. */
 export type KitPattern = 'plain' | 'hoops' | 'stripes' | 'sash' | 'chevron' | 'halves' | 'shoulders' | 'zigzag' | 'band' | 'quarters';
 
@@ -98,7 +99,7 @@ export const LEAGUE_SOUTH = ['NZL', 'RSA', 'AUS', 'ARG', 'FIJ', 'JPN'];
 export const CLUB_ID = 'CLB';
 export const CLUB_NATION: Nation = {
   id: CLUB_ID,
-  name: 'Try Line XV',
+  name: `${brandName()} XV`,
   short: 'TLX',
   strength: 70,
   region: 'anglo',

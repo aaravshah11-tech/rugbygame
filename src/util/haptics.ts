@@ -25,9 +25,10 @@ function iosSwitch() {
   switchLabel.click();
 }
 
-export type HapticKind = 'light' | 'tackle' | 'bighit' | 'try';
+export type HapticKind = 'light' | 'medium' | 'tackle' | 'bighit' | 'try';
 const patterns: Record<HapticKind, number | number[]> = {
   light: 10,
+  medium: 22,
   tackle: 35,
   bighit: [60, 30, 80],
   try: [80, 50, 80, 50, 160],
@@ -44,7 +45,7 @@ export function haptic(kind: HapticKind) {
     }
   }
   try {
-    const pulses = kind === 'light' ? 1 : kind === 'tackle' ? 1 : kind === 'bighit' ? 2 : 3;
+    const pulses = kind === 'light' || kind === 'medium' ? 1 : kind === 'tackle' ? 1 : kind === 'bighit' ? 2 : 3;
     for (let i = 0; i < pulses; i++) setTimeout(iosSwitch, i * 120);
   } catch {
     /* ignore */

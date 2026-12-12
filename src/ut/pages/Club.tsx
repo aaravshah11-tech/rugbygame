@@ -1,3 +1,4 @@
+import { brandName } from '../../brand';
 import { useRef, useState } from 'react';
 import { VENUES } from '../../data/venues';
 import { nationById } from '../../data/nations';
@@ -155,7 +156,7 @@ export function ClubPage({ nav }: { nav: UTNav }) {
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
                   if (!f) return;
-                  say(importBackup(await f.text()) ? 'Backup restored' : 'That file is not a Try Line backup');
+                  say(importBackup(await f.text()) ? 'Backup restored' : `That file is not a ${brandName()} backup`);
                 }}
               />
             </div>

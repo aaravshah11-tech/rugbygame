@@ -10,7 +10,7 @@ const ALL = ['menu', 'quick', 'ut', 'online', 'setplays', 'six', 'rumble', 'lock
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   for (const s of list.split(',')) {
-    const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const ctx = await b.newContext({ viewport: { width: +(process.env.W || 844), height: +(process.env.H || 390) }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await ctx.addInitScript(() => {
       sessionStorage.setItem('tl-install-tip', '1');
       localStorage.setItem('tl-update-day', '1');
@@ -25,7 +25,7 @@ const ALL = ['menu', 'quick', 'ut', 'online', 'setplays', 'six', 'rumble', 'lock
     p.on('pageerror', (e) => errs.push(e.message));
     try {
       if (s === 'match') {
-        await p.goto(`${BASE}?device=iphone&fast&devmatch=IRE&opp=FRA&seed=5`);
+        await p.goto(`${BASE}?device=iphone&fast${process.env.Q || ""}&devmatch=IRE&opp=FRA&seed=5`);
         await p.waitForFunction(() => window.__engine && window.__engine.asset, null, { timeout: 180000 });
         // past the line-up / walkout card, into open play
         for (let k = 0; k < 6; k++) {
@@ -39,10 +39,10 @@ const ALL = ['menu', 'quick', 'ut', 'online', 'setplays', 'six', 'rumble', 'lock
         await p.waitForFunction(() => window.__engine.phase === 'play', null, { timeout: 60000 }).catch(() => {});
         await p.waitForTimeout(6000);
       } else if (s === 'menu') {
-        await p.goto(`${BASE}?device=iphone&fast`);
+        await p.goto(`${BASE}?device=iphone&fast${process.env.Q || ""}`);
         await p.waitForTimeout(7000);
       } else {
-        await p.goto(`${BASE}?device=iphone&fast&screen=${s}`);
+        await p.goto(`${BASE}?device=iphone&fast${process.env.Q || ""}&screen=${s}`);
         await p.waitForTimeout(5000);
       }
       await p.screenshot({ path: path.join(out, `${s}.png`) });

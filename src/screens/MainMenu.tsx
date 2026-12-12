@@ -1,3 +1,6 @@
+import { GameLogo } from '../ui/GameLogo';
+import './hub.css';
+import { BRAND } from '../brand';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Go, Route } from '../App';
 import { MenuScene } from '../game/menuScene';
@@ -11,7 +14,6 @@ import { GROUND_TITLE, COMP_TITLE } from '../data/sponsors';
 import { pickMatchSponsors } from '../sponsors/manager';
 import { getUT } from '../ut/store';
 import { SaveSheet } from '../ui/SaveSheet';
-import { OnlineTile } from '../online/Tile';
 import { AdminPanel } from '../ui/AdminPanel';
 import { IconCrown, IconGear, IconGift, IconPlaybook, IconSave, IconGlobe, IconPosts, IconShield, IconTarget, IconTrophy, IconWhistle } from '../ui/icons';
 import { audio } from '../util/audio';
@@ -22,14 +24,13 @@ import { spinReady, xpBonus } from '../state/missions';
 import { checkUnlocks } from '../state/locker';
 import { getAchievements } from '../online/achievements';
 import { passLevel } from '../online/rank';
-import { cachedTop, settleLastMonth, monthName } from '../online/ladder';
-import { getOnline } from '../online/api';
+import { settleLastMonth, monthName } from '../online/ladder';
+import { activityText, getOnline, useOnline } from '../online/api';
+import { ClubBadge } from '../ut/ui';
 import { playFun } from '../state/funModes';
-import { IconShirt, IconStadium } from '../ui/icons';
+import { IconCards, IconFlame, IconRunner, IconShirt, IconStadium } from '../ui/icons';
 
 let dailyShown = false;
-/** title sponsor on each mode tile */
-const TILE_SPONSOR: Record<string, string> = { league: COMP_TITLE.league, six: COMP_TITLE.six, prem: COMP_TITLE.prem, wc: COMP_TITLE.wc, squad: COMP_TITLE.club, ch: COMP_TITLE.challenge, kick: COMP_TITLE.kick, train: COMP_TITLE.training };
 const today = () => new Date().toISOString().slice(0, 10);
 /** the launch intro plays once per app launch */
 let introPlayed = false;
@@ -122,8 +123,8 @@ function LaunchIntro({ onDone }: { onDone: () => void }) {
         <i style={{ animationDelay: '0.38s' }} />
         <i style={{ animationDelay: '0.64s' }} />
       </div>
-      <div className="launch-logo">
-        TRY <span>LINE</span>
+      <div className="launch-logo2">
+        <GameLogo size={64} animated edition />
       </div>
       <div className="launch-flash" />
       <small className="launch-skip">Tap to skip</small>
@@ -150,6 +151,17 @@ export function MainMenu({ go }: { go: Go }) {
     if (getOnline().status === 'ready') void settleLastMonth().then((r) => r && r.rank <= 3 && setTimeout(() => alert(`${monthName(r.month)} ladder: you finished ${r.rank} of ${r.of}!`), 400));
   }, []);
   const [admin, setAdmin] = useState(false);
+  const [more, setMore] = useState(false);
+  const [soon, setSoon] = useState('');
+  useEffect(() => {
+    if (!soon) return;
+    const t = setTimeout(() => setSoon(''), 2600);
+    return () => clearTimeout(t);
+  }, [soon]);
+  const on = useOnline();
+  const ut = getUT();
+  const utPacks = ut.packs.length;
+  const meName = on.me?.username ?? (ut.started ? ut.club.name : 'Player');
   const lastBallTap = useRef(0);
   const [installTip, setInstallTip] = useState(!isStandalone() && !sessionStorage.getItem('tl-install-tip'));
   const fav = nationById(p.lastQuick?.home ?? CLUB_NATION.id);
@@ -234,48 +246,14 @@ export function MainMenu({ go }: { go: Go }) {
     { key: 'stadiums', title: 'Stadiums', sub: 'Explore', hint: 'Every ground in 3D', accent: '#b9c6ff', icon: IconStadium, route: { name: 'stadiums', back: { name: 'menu' } } },
   ];
 
-  // carousel: the tile nearest the left edge is "focused"
-  const rail = useRef<HTMLDivElement>(null);
-  const [focus, setFocus] = useState(0);
-  const onRail = () => {
-    const el = rail.current;
-    if (!el) return;
-    const kids = [...el.children] as HTMLElement[];
-    const x = el.scrollLeft;
-    let best = 0;
-    let bd = Infinity;
-    kids.forEach((k, i) => {
-      const d = Math.abs(k.offsetLeft - el.offsetLeft - x);
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
-    });
-    setFocus(best);
-  };
-
-  // ticker: the player's own recent results and record
-  const ticker = useMemo(() => {
-    const items: string[] = [];
-    const recent = p.recent ?? [];
-    recent.forEach((r, i) => {
-      const hs = nationById(r.home).short;
-      const as = nationById(r.away).short;
-      items.push(`${i === 0 ? 'Last match' : 'Result'}: ${hs} ${r.homeScore}–${r.awayScore} ${as} · ${r.tries} ${r.tries === 1 ? 'try' : 'tries'}`);
-    });
-    const s = p.stats;
-    if (s.matches) {
-      items.push(`Record: W${s.wins} D${s.draws} L${s.losses}`);
-      items.push(`${s.tries} tries · ${s.tackles} tackles`);
-    } else items.push('Welcome to Try Line · play a Quick Match to start your record');
-    const t = p.trophies.championship + p.trophies.worldCup + p.trophies.seasons + (p.trophies.league ?? 0) + (p.trophies.prem ?? 0);
-    if (t) items.push(`${t} ${t === 1 ? 'trophy' : 'trophies'} in the cabinet`);
-    items.push(`Daily streak: day ${Math.max(1, p.daily.streak)} of 7`);
-    // monthly friends ladder
-    const top = cachedTop();
-    if (top.length) items.push(`${monthName(new Date().toISOString().slice(0, 7))} ladder: ${top.map((r, i) => `${i + 1}. ${r.name} ${r.pts}`).join('  ')}`);
-    return items;
-  }, [p.recent, p.stats, p.trophies, p.daily.streak]);
+  const small = [
+    { key: 'six', title: 'Six Nations', icon: IconCrown, route: { name: 'comp', kind: 'six' } as Route, run: undefined as undefined | (() => void), isNew: undefined as NewKey | undefined },
+    { key: 'plays', title: 'Set Plays', icon: IconPlaybook, route: { name: 'setplays' } as Route, run: undefined, isNew: undefined },
+    { key: 'rumble', title: 'Rumble', icon: IconFlame, route: { name: 'rumble' } as Route, run: undefined, isNew: 'rumble' as NewKey },
+  ];
+  const onSub =
+    on.status === 'disabled' ? 'Not set up' : on.status === 'offline' ? 'Offline' : on.status === 'connecting' ? 'Connecting…' : on.status === 'noprofile' ? 'Make your name' : `${on.online.size} friend${on.online.size === 1 ? '' : 's'} online`;
+  const friendNews = on.status !== 'ready' ? ['Go online to see what your friends are up to'] : on.friends.length === 0 ? ['Add friends with your friend code'] : on.friends.slice(0, 3).map((f) => `${f.username} · ${on.online.has(f.id) ? activityText(on.activity[f.id]) : `level ${f.level}`}`);
 
   // the player on the right: drag for parallax, tap for a celebration
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -323,150 +301,162 @@ export function MainMenu({ go }: { go: Go }) {
         }}
       />
 
-      <div className="menu-layer2">
-        <header className="mtop">
-          <div className="mlogo" aria-label="Try Line">
-            <span className="t">TRY</span>
-            <span className="l">LINE</span>
-          </div>
-          {/* the rugby ball: looks like decoration; double tap for the dev panel passcode */}
-          <button
-            className="mball"
-            aria-label="Rugby ball"
-            onClick={() => {
-              const now = performance.now();
-              if (now - lastBallTap.current < 450) {
-                lastBallTap.current = 0;
-                setAdmin(true);
-              } else lastBallTap.current = now;
-            }}
-          >
-            <svg viewBox="0 0 40 26" width="30" height="20" aria-hidden>
-              <ellipse cx="20" cy="13" rx="18" ry="11" fill="#f4efe3" stroke="#c9c0ac" strokeWidth="1.5" transform="rotate(-18 20 13)" />
-              <path d="M9 17 Q20 9 31 9" stroke="#b3122e" strokeWidth="2" fill="none" transform="rotate(-18 20 13)" />
-              <path d="M16 11.5 l2 3 M20 10.6 l2 3 M24 10 l2 3" stroke="#555" strokeWidth="1.3" transform="rotate(-18 20 13)" />
-            </svg>
-          </button>
-          <div className="mlevel" title={`Level ${lv.level}`}>
-            <b>LV {lv.level}</b>
-            <span className="xp">
-              <i style={{ width: `${Math.round(lv.frac * 100)}%` }} />
+      <div className="menu-layer2 hub">
+        {/* profile banner */}
+        <header className="hub-top">
+          <GameLogo size={22} className="hub-logo" />
+          <button className="hub-prof" onClick={() => nav({ name: 'locker' })} aria-label="Your profile">
+            {ut.started ? <ClubBadge c={ut.club.badge} size={34} /> : <span className="hub-ava">{(meName[0] ?? 'P').toUpperCase()}</span>}
+            <span className="hub-prof-txt">
+              <b>{meName}</b>
+              <span className="hub-lv">
+                <em>LV {lv.level}</em>
+                <span className="xp">
+                  <i style={{ width: `${Math.round(lv.frac * 100)}%` }} />
+                </span>
+              </span>
             </span>
-          </div>
+          </button>
           <div className="grow" />
-          <button className="mchip" onClick={() => nav({ name: 'setplays' })} aria-label="Set plays">
-            <IconPlaybook className="ic" />
-            <span>Set plays</span>
-          </button>
-          <button className="mchip" onClick={() => (audio.click(), setSaveOpen(true))} aria-label="Save game">
-            <IconSave className="ic" />
-            <span>Save</span>
-          </button>
-          <button className="mchip" onClick={() => (audio.click(), setDaily(true))} aria-label="Daily rewards">
+          <button className="hub-chip" onClick={() => (audio.click(), setDaily(true))} aria-label="Daily rewards">
             <IconGift className="ic" />
-            <span>Daily</span>
             {unclaimed > 0 && <em className="badge">{unclaimed}</em>}
           </button>
-          <span className="coins">
+          <button className="hub-chip" onClick={() => (audio.click(), setSaveOpen(true))} aria-label="Save game">
+            <IconSave className="ic" />
+          </button>
+          <span className="hub-coins">
             <span className="coin-dot" />
             {coins.toLocaleString()}
           </span>
-          <button className="mchip icon" aria-label="Settings" onClick={() => nav({ name: 'settings' })}>
+          <button className="hub-chip" aria-label="Settings" onClick={() => nav({ name: 'settings' })}>
             <IconGear className="ic" />
           </button>
         </header>
 
-        <div className="hero-row">
-        <button className="hero" onClick={() => nav({ name: 'quick' })} style={{ '--h': H.kit.primary, '--a': A.kit.primary } as React.CSSProperties}>
-          <span className="hero-glow" />
-          <span className="hero-label">Quick Match · any team</span>
-          <span className="hero-play">
-            PLAY <span className="arrow">▶</span>
-          </span>
-          <span className="hero-fix">
-            <span className="hero-team">
-              <TeamLogo id={home} size={34} />
-              {H.short}
-            </span>
-            <span className="v">v</span>
-            <span className="hero-team">
-              <TeamLogo id={away} size={34} />
-              {A.short}
-            </span>
-          </span>
-          <span className="hero-venue">{venueFor(home).name}</span>
-          {sponsored && (
-            <span className="hero-sponsor">
-              <small>in association with</small> <BrandLogo id={GROUND_TITLE[home] ?? COMP_TITLE.quick} height={14} />
-            </span>
-          )}
-        </button>
-        {/* the big Ultimate Team button: its own gold-and-black panel next to PLAY */}
-        <button className="ut-hero" onClick={() => nav({ name: 'ut' })} aria-label="Ultimate Team">
-          <span className="ut-hero-rays" />
-          <span className="ut-hero-cards" aria-hidden>
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="ut-hero-new">{getUT().packs.length ? `${getUT().packs.length} PACK${getUT().packs.length > 1 ? 'S' : ''}` : 'NEW'}</span>
-          <span className="ut-hero-label">Packs · SBCs · Rivals</span>
-          <span className="ut-hero-title">
-            Ultimate
-            <br />
-            Team
-          </span>
-          <span className="ut-hero-sub">{getUT().started ? `${getUT().club.name} · ${getUT().cards.length} cards` : '10,000 coins + starter pack'}</span>
-        </button>
-        <button className="rb-hero" onClick={() => nav({ name: 'rumble' })} aria-label="Rugby Rumble">
-          {isNew('rumble') && <em className="mnew">NEW</em>}
-          <span className="rbh-fire" aria-hidden>
-            🔥
-          </span>
-          <span className="rbh-label">Arcade</span>
-          <span className="rbh-title">
-            Rugby
-            <br />
-            Rumble
-          </span>
-          <span className="rbh-sub">MEGA HITs · power-ups</span>
-        </button>
-        <OnlineTile onOpen={() => nav({ name: 'online' })} />
-        </div>
-
-        <div className="rail" ref={rail} onScroll={onRail}>
-          {tiles.map((t, i) => (
-            <button
-              key={t.key}
-              className={`mtile ${i === focus ? 'focus' : ''}`}
-              style={{ '--accent': t.accent, '--i': i } as React.CSSProperties}
-              onClick={() => (t.run ? t.run() : nav(t.route))}
-            >
-              {t.isNew && isNew(t.isNew) && <em className="mnew">NEW</em>}
-              <t.icon className="mtile-ic" />
-              <span className="mtile-sub">{t.sub}</span>
-              <h3>{t.title}</h3>
-              <span className="mtile-hint">{t.hint}</span>
-              {sponsored && TILE_SPONSOR[t.key] && (
-                <span className="mtile-sponsor">
-                  <BrandLogo id={TILE_SPONSOR[t.key]} height={12} />
+        <div className="hub-body">
+          <div className="hub-main">
+            <div className="hub-big">
+              <button className="hb hb-play" onClick={() => nav({ name: 'quick' })} style={{ '--i': 0 } as React.CSSProperties}>
+                <span className="hb-kick">Quick match</span>
+                <span className="hb-title">Play</span>
+                <span className="hb-fix">
+                  <span className="hb-tl"><TeamLogo id={home} size={22} /></span>
+                  <b>{H.short}</b>
+                  <i>v</i>
+                  <b>{A.short}</b>
+                  <span className="hb-tl"><TeamLogo id={away} size={22} /></span>
                 </span>
-              )}
-            </button>
-          ))}
-        </div>
+                <span className="hb-sub">{venueFor(home).name}</span>
+                {sponsored && (
+                  <span className="hb-spon">
+                    <BrandLogo id={GROUND_TITLE[home] ?? COMP_TITLE.quick} height={11} />
+                  </span>
+                )}
+                <span className="hb-go" aria-hidden>
+                  ▶
+                </span>
+              </button>
+              <button className="hb hb-career" onClick={() => (audio.click(), setSoon('Career mode arrives later in Season 2'))} style={{ '--i': 1 } as React.CSSProperties}>
+                <em className="hb-new">NEW</em>
+                <IconRunner className="hb-ic" />
+                <span className="hb-kick">Be a pro</span>
+                <span className="hb-title">Career</span>
+                <span className="hb-sub">Academy → Lions</span>
+              </button>
+              <button className="hb hb-ut" onClick={() => nav({ name: 'ut' })} style={{ '--i': 2 } as React.CSSProperties}>
+                {utPacks > 0 && <em className="hb-new">{utPacks} PACK{utPacks > 1 ? 'S' : ''}</em>}
+                <IconCards className="hb-ic" />
+                <span className="hb-kick">Packs · SBCs</span>
+                <span className="hb-title">
+                  Ultimate
+                  <br />
+                  Team
+                </span>
+                <span className="hb-sub">{ut.started ? `${ut.cards.length} cards` : 'Starter pack'}</span>
+              </button>
+              <button className="hb hb-online" onClick={() => nav({ name: 'online' })} style={{ '--i': 3 } as React.CSSProperties}>
+                <IconGlobe className="hb-ic" />
+                <span className="hb-kick">Friends · leagues</span>
+                <span className="hb-title">Online</span>
+                <span className="hb-sub">
+                  <i className={`on-dot ${on.status === 'ready' && on.online.size > 0 ? 'on' : ''}`} /> {onSub}
+                </span>
+              </button>
+            </div>
+            <div className="hub-small">
+              {small.map((t, i) => (
+                <button key={t.key} className="hs" onClick={() => (t.run ? t.run() : nav(t.route))} style={{ '--i': i + 4 } as React.CSSProperties}>
+                  {t.isNew && isNew(t.isNew) && <em className="hb-new sm">NEW</em>}
+                  <t.icon className="hs-ic" />
+                  <span>{t.title}</span>
+                </button>
+              ))}
+              <button className="hs" onClick={() => (audio.click(), setMore(true))} style={{ '--i': 8 } as React.CSSProperties}>
+                <span className="hs-dots" aria-hidden>
+                  •••
+                </span>
+                <span>More</span>
+              </button>
+            </div>
+          </div>
 
-        <div className="ticker" aria-label="Your recent results">
-          <span className="ticker-tag">Live</span>
-          <div className="ticker-track">
-            <div className="ticker-run">
-              {[...ticker, ...ticker].map((t, i) => (
-                <span key={i}>{t}</span>
+          <aside className="hub-news" aria-label="News">
+            <h4>News</h4>
+            <button className="hn hn-hero" onClick={() => (audio.click(), setWhatsNew(true))}>
+              <small>{BRAND.edition}</small>
+              <b>{BRAND.edition} is here</b>
+              <span>New name, new look, new modes. See what's changed.</span>
+            </button>
+            <div className="hn">
+              <small>This week</small>
+              {p.daily.challenges.slice(0, 2).map((c) => (
+                <div key={c.id} className="hn-ch">
+                  <span>{c.label}</span>
+                  <span className="xp">
+                    <i style={{ width: `${Math.min(100, (c.progress / c.target) * 100)}%` }} />
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="hn">
+              <small>Friends</small>
+              {friendNews.map((t, i) => (
+                <span key={i} className="hn-line">
+                  {t}
+                </span>
+              ))}
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      {more && (
+        <div className="sheet" onClick={() => setMore(false)}>
+          <div className="card hub-more" onClick={(e) => e.stopPropagation()}>
+            <div className="row">
+              <h2 className="grow">All modes</h2>
+              <button className="btn back" onClick={() => setMore(false)} aria-label="Close">
+                ✕
+              </button>
+            </div>
+            <div className="hub-more-grid">
+              {tiles.map((t) => (
+                <button key={t.key} className="hm" style={{ '--accent': t.accent } as React.CSSProperties} onClick={() => (setMore(false), t.run ? t.run() : nav(t.route))}>
+                  <t.icon className="hm-ic" />
+                  <b>{t.title}</b>
+                  <small>{t.hint}</small>
+                </button>
               ))}
             </div>
           </div>
         </div>
-      </div>
+      )}
+      {soon && (
+        <div className="toast" onClick={() => setSoon('')}>
+          {soon}
+        </div>
+      )}
 
       {intro && <LaunchIntro onDone={endIntro} />}
       {!intro && !tutOffer && whatsNew && <WhatsNew onClose={() => setWhatsNew(false)} />}
@@ -478,7 +468,7 @@ export function MainMenu({ go }: { go: Go }) {
       {tutOffer && !intro && (
         <div className="sheet">
           <div className="card tut-offer" style={{ textAlign: 'center', maxWidth: 460 }}>
-            <small className="muted" style={{ letterSpacing: '0.18em', fontWeight: 800 }}>WELCOME TO TRY LINE</small>
+            <small className="muted" style={{ letterSpacing: '0.18em', fontWeight: 800 }}>WELCOME TO {BRAND.name}</small>
             <h2>New here? Play the tutorial</h2>
             <p className="muted">Ten quick steps on the real pitch: running, passing, your first try, kicking, defence, rucks and set pieces, then a mini match. Finish it for 2,500 coins and a free Gold pack.</p>
             <div className="row" style={{ justifyContent: 'center' }}>

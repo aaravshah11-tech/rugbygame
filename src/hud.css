@@ -336,18 +336,18 @@ html[data-gfx='low'] .actions .abtn {
 .tut .sheet, .tut .tut-skip, .tut .tut-card { pointer-events: auto; }
 .tut-progress { position: absolute; top: calc(var(--sat, 0px) + 6px); left: 50%; transform: translateX(-50%); display: flex; gap: 4px; width: min(420px, 60vw); }
 .tut-progress i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); }
-.tut-progress i.done { background: var(--neon, #eb8f48); }
+.tut-progress i.done { background: var(--neon, var(--neon)); }
 .tut-progress i.cur { background: #fff; animation: tutPulse 1.2s ease-in-out infinite; }
 .tut-card { position: absolute; top: calc(var(--sat, 0px) + 18px); left: 50%; transform: translateX(-50%); width: min(520px, 64vw); padding: 8px 12px 10px; border-radius: 14px; background: rgba(8, 12, 22, 0.92); border: 1px solid rgba(235, 143, 72, 0.45); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); }
 .tut-text { animation: tutText 0.35s ease-out; }
 @keyframes tutText { from { opacity: 0; transform: translateY(-6px); } }
-.tut-card.done { border-color: var(--neon, #eb8f48); }
+.tut-card.done { border-color: var(--neon, var(--neon)); }
 .tut-head { display: flex; align-items: center; gap: 8px; }
-.tut-head small { color: var(--neon, #eb8f48); font-weight: 800; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
-.tut-head b { flex: 1; font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 14px; }
+.tut-head small { color: var(--neon, var(--neon)); font-weight: 800; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.tut-head b { flex: 1; font-style: var(--display-italic); font-weight: 900; text-transform: uppercase; font-size: 14px; }
 .tut-card p { margin: 4px 0 0; font-size: 13px; line-height: 1.35; color: #e8edf6; }
 .tut-skip { border: 0; border-radius: 999px; padding: 4px 12px; background: rgba(255, 255, 255, 0.12); color: #fff; font: inherit; font-size: 11px; font-weight: 800; }
-.tut-tick { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 96px; font-weight: 900; color: var(--neon, #eb8f48); text-shadow: 0 0 40px rgba(235, 143, 72, 0.8); animation: tutTick 0.9s cubic-bezier(.2, 1.6, .4, 1) both; }
+.tut-tick { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: 96px; font-weight: 900; color: var(--neon, var(--neon)); text-shadow: 0 0 40px rgba(235, 143, 72, 0.8); animation: tutTick 0.9s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes tutIn { from { opacity: 0; transform: translate(-50%, -10px); } }
 @keyframes tutPulse { 50% { opacity: 0.45; } }
 @keyframes tutTick { from { transform: translate(-50%, -50%) scale(0.2); opacity: 0; } }
@@ -431,7 +431,7 @@ html[data-gfx='low'] .actions .abtn {
 }
 .fun-chip.fire { background: linear-gradient(90deg, #ff4d1a, #ffb21a); border-color: transparent; animation: fireBlink 0.8s ease-in-out infinite; }
 .fun-chip.opp { background: rgba(120, 30, 20, 0.85); }
-.fun-chip.gold { background: #dc9750; color: #1e2640; }
+.fun-chip.gold { background: #dc9750; color: var(--neon-ink); }
 .fun-chip.mod { background: rgba(58, 32, 68, 0.9); }
 @keyframes fireBlink { 50% { filter: brightness(1.3); } }
 .chaos-slot {
@@ -446,7 +446,7 @@ html[data-gfx='low'] .actions .abtn {
   color: #fff;
   text-align: center;
 }
-.chaos-slot small { font: 800 11px var(--font-body); letter-spacing: 0.3em; color: #eb8f48; }
+.chaos-slot small { font: 800 11px var(--font-body); letter-spacing: 0.3em; color: var(--neon); }
 .chaos-slot p { margin: 0; color: #cfd6e3; font: 600 14px var(--font-body); }
 .chaos-reel {
   display: flex;
@@ -460,9 +460,9 @@ html[data-gfx='low'] .actions .abtn {
   border: 2px solid rgba(235, 143, 72, 0.5);
 }
 .chaos-reel .chaos-icon { font-size: 56px; line-height: 1; }
-.chaos-reel b { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 32px; text-transform: uppercase; }
+.chaos-reel b { font-family: var(--font-display); font-style: var(--display-italic); font-weight: 900; font-size: 32px; text-transform: uppercase; }
 .chaos-reel:not(.stop) { filter: blur(1.5px); }
-.chaos-reel.stop { animation: popIn 0.4s var(--ease-spring); border-color: #eb8f48; }
+.chaos-reel.stop { animation: popIn 0.4s var(--ease-spring); border-color: var(--neon); }
 
 /* challenge goals: on the kick-off card and ticked off at full time */
 .match-goals {
@@ -483,9 +483,9 @@ html[data-gfx='low'] .actions .abtn {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #eb8f48;
+  color: var(--neon);
 }
 .match-goals .coins { margin-left: 6px; font-size: 11px; }
 .match-goals.end { margin: 10px auto 4px; width: fit-content; animation: none; }
-.match-goals .met { color: #dfd6ae; }
+.match-goals .met { color: var(--cyan); }
 .match-goals .missed { color: var(--muted); }

@@ -17,8 +17,11 @@ export function installTapFeedback() {
     (e) => {
       const el = (e.target as Element | null)?.closest?.(TAPPABLE) as HTMLElement | null;
       if (!el || el.closest(SKIP) || (el as HTMLButtonElement).disabled) return;
-      haptic('light');
-      audio.click();
+      haptic(el.matches('.btn.primary, .hb-play') ? 'medium' : 'light');
+      // Season 2 sound set: primary buttons confirm, back buttons fall, everything else ticks
+      if (el.matches('.btn.primary, .hb-play')) audio.confirm();
+      else if (el.matches('.btn.back, [aria-label="Back"]')) audio.back();
+      else audio.click();
     },
     { passive: true, capture: true },
   );

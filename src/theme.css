@@ -17,6 +17,8 @@
   --neon: #eb8f48;
   --neon-rgb: 235, 143, 72;
   --neon-ink: #1e2640;
+  --neon-hi: #f3ad74;
+  --neon-lo: #d6762f;
   --pink: #e8566f;
   --pink-rgb: 232, 86, 111;
   --cyan: #dfd6ae;
@@ -73,6 +75,7 @@
   --font: var(--font-body);
   --track-head: -0.01em;
   --track-label: 0.16em;
+  --display-italic: italic;
 
   /* motion */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -153,7 +156,7 @@ h1,
 h2,
 h3 {
   font-weight: 900;
-  font-style: italic;
+  font-style: var(--display-italic);
   letter-spacing: var(--track-head);
   line-height: 0.95;
 }
@@ -242,7 +245,7 @@ html[data-gfx='low'] .screen {
   filter: brightness(1.15);
 }
 .btn.primary {
-  background: linear-gradient(180deg, #f3ad74 0%, var(--neon) 45%, #d6762f 100%);
+  background: linear-gradient(180deg, var(--neon-hi) 0%, var(--neon) 45%, var(--neon-lo) 100%);
   color: var(--neon-ink);
   border-color: rgba(255, 255, 255, 0.35);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -2px 0 rgba(0, 0, 0, 0.15), var(--glow-neon);
@@ -336,7 +339,7 @@ html[data-gfx='low'] .screen {
   transition: background 0.2s, color 0.2s;
 }
 .tab.on {
-  background: linear-gradient(180deg, #f3ad74, var(--neon));
+  background: linear-gradient(180deg, var(--neon-hi), var(--neon));
   color: var(--neon-ink);
   box-shadow: var(--glow-neon);
 }
@@ -355,7 +358,7 @@ html[data-gfx='low'] .screen {
   transform: scale(0.95);
 }
 .seg button.on {
-  background: linear-gradient(180deg, #f3ad74, var(--neon));
+  background: linear-gradient(180deg, var(--neon-hi), var(--neon));
   color: var(--neon-ink);
   box-shadow: var(--glow-neon);
 }

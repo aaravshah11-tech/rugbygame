@@ -1,3 +1,4 @@
+import { brandName } from '../brand';
 /**
  * "Beat my score" challenges. A challenge is a kind + fixed seed + config, so your friend plays
  * exactly what you played: the same kicks from the same spots in the same wind, the same Moment
@@ -81,7 +82,7 @@ export async function sendChallenge(spec: ChallengeSpec, score: number, to: stri
 export async function shareLink(link: string, text: string): Promise<'shared' | 'copied' | 'failed'> {
   try {
     if (navigator.share) {
-      await navigator.share({ title: 'Try Line challenge', text, url: link });
+      await navigator.share({ title: `${brandName()} challenge`, text, url: link });
       return 'shared';
     }
   } catch {

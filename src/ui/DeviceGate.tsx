@@ -1,3 +1,4 @@
+import { brandName } from '../brand';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { isPortrait, resolveDevice, type DeviceKind } from '../util/device';
@@ -31,9 +32,9 @@ export function DeviceGate({ children }: { children: React.ReactNode }) {
           TRY <span>LINE</span>
         </div>
         <h1>
-          Try Line is only available on <span>iPhone</span> and <span>iPad</span>
+          {brandName()} is only available on <span>iPhone</span> and <span>iPad</span>
         </h1>
-        {qr && <img src={qr} alt="QR code linking to Try Line" />}
+        {qr && <img src={qr} alt={`QR code linking to ${brandName()}`} />}
         <p className="muted" style={{ maxWidth: 460 }}>
           Scan the code with your iPhone or iPad camera, open it in Safari, then tap Share → Add to Home Screen to play full screen.
         </p>
@@ -48,7 +49,7 @@ export function DeviceGate({ children }: { children: React.ReactNode }) {
         <h1>
           Rotate your <span>device</span>
         </h1>
-        <p className="muted">Try Line plays in landscape on iPhone.</p>
+        <p className="muted">{brandName()} plays in landscape on iPhone.</p>
       </div>
     );
   }

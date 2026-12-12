@@ -49,7 +49,7 @@
 }
 .showcase-head b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 20px;
   line-height: 0.95;
@@ -58,7 +58,7 @@
 .showcase-ovr {
   margin-left: auto;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 26px;
   color: var(--neon);
@@ -100,7 +100,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: linear-gradient(90deg, #d6762f, var(--neon));
+  background: linear-gradient(90deg, var(--neon-lo), var(--neon));
   box-shadow: 0 0 8px rgba(var(--neon-rgb), 0.6);
   transform-origin: left;
   animation: barIn 0.7s var(--ease-out) backwards;
@@ -111,7 +111,7 @@
 }
 .sbar b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-size: 14px;
   text-align: right;
 }
@@ -198,7 +198,7 @@
 }
 .vs-team b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: clamp(22px, 4.2vw, 40px);
   line-height: 0.9;
@@ -220,7 +220,7 @@
   grid-column: 2;
   padding: 0 14px;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 34px;
   color: var(--neon);
@@ -470,7 +470,7 @@ html[data-gfx='low'] .pcard::after {
 }
 .fx-name {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 800;
   font-size: 17px;
   letter-spacing: 0.03em;
@@ -481,7 +481,7 @@ html[data-gfx='low'] .pcard::after {
   padding: 3px 8px;
   border-radius: 6px;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 17px;
   font-variant-numeric: tabular-nums;
@@ -524,7 +524,7 @@ table.t td:last-child {
   color: #fff;
 }
 table.t td.l {
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 800;
 }
 table.t tr.me td {
@@ -567,7 +567,7 @@ table.t tr.me td:first-child {
 }
 .stats-row b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
@@ -683,7 +683,7 @@ table.t tr.me td:first-child {
   border-radius: var(--r-md);
   background: rgba(8, 11, 20, 0.8);
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -725,7 +725,7 @@ table.t tr.me td:first-child {
 
 /* set plays */
 .play-diagram { display: block; border-radius: 12px; }
-.play-diagram .pd-run { fill: none; stroke: #eb8f48; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; animation: pdDraw 1.2s ease-out forwards infinite alternate; }
+.play-diagram .pd-run { fill: none; stroke: var(--neon); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; animation: pdDraw 1.2s ease-out forwards infinite alternate; }
 .play-diagram .pd-pass { stroke: #2ee6ff; stroke-width: 4; stroke-dasharray: 10 8; opacity: 0; animation: pdFade 0.6s ease-out forwards; }
 .play-diagram .pd-kick { fill: none; stroke: #ffcf3a; stroke-width: 4; stroke-dasharray: 8 8; }
 @keyframes pdDraw { to { stroke-dashoffset: 0; } }
@@ -733,11 +733,11 @@ table.t tr.me td:first-child {
 .playbook { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .play-card { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 16px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
 .play-card.fav { border-color: var(--neon); box-shadow: 0 0 0 1px var(--neon) inset; }
-.play-card h3 { margin: 0; font-family: var(--font-display); font-style: italic; text-transform: uppercase; font-size: 18px; }
+.play-card h3 { margin: 0; font-family: var(--font-display); font-style: var(--display-italic); text-transform: uppercase; font-size: 18px; }
 .play-card p { margin: 0; font-size: 12px; color: #cfd6e3; }
 .play-card .row { gap: 6px; }
 [data-motion='reduce'] .play-diagram .pd-run, [data-motion='reduce'] .play-diagram .pd-pass { animation: none; stroke-dashoffset: 0; opacity: 1; }
-.section-title { margin: 6px 0 10px; font-family: var(--font-display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 18px; letter-spacing: 0.02em; display: flex; gap: 8px; align-items: baseline; }
+.section-title { margin: 6px 0 10px; font-family: var(--font-display); font-style: var(--display-italic); font-weight: 900; text-transform: uppercase; font-size: 18px; letter-spacing: 0.02em; display: flex; gap: 8px; align-items: baseline; }
 .section-title small { font-family: var(--font-body); font-style: normal; font-weight: 600; text-transform: none; font-size: 12px; }
 
 /* ---------------------------------------------------------------- redesign: Set Plays as a tactics board */
@@ -814,7 +814,7 @@ table.t tr.me td:first-child {
 }
 .pb-count b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-size: 22px;
   color: #fff;
 }
@@ -881,12 +881,12 @@ table.t tr.me td:first-child {
 }
 .fx-teams b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-size: 16px;
 }
 .fx-teams em {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   color: var(--muted);
 }
@@ -1017,7 +1017,7 @@ table.t tr.me td:first-child {
 }
 .vs-half b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 34px;
   text-transform: uppercase;
@@ -1041,7 +1041,7 @@ table.t tr.me td:first-child {
 }
 .vs-mid span {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 64px;
   line-height: 1;
@@ -1091,31 +1091,31 @@ table.t tr.me td:first-child {
 
 /* ---------------------------------------------------------------- Rugby Rumble screen */
 .rumble-screen {
-  background: radial-gradient(80% 70% at 20% 0%, rgba(235, 143, 72, 0.28), transparent 60%), radial-gradient(60% 60% at 100% 100%, rgba(58, 32, 68, 0.6), transparent 70%), #131a2c;
+  background: radial-gradient(80% 70% at 20% 0%, rgba(235, 143, 72, 0.28), transparent 60%), radial-gradient(60% 60% at 100% 100%, rgba(58, 32, 68, 0.6), transparent 70%), var(--bg);
 }
 .rb-body { flex: 1; min-height: 0; display: flex; gap: 14px; overflow-y: auto; }
 .rb-left { flex: 1.3; display: flex; flex-direction: column; gap: 8px; }
 .rb-right { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 240px; }
-.rb-logo { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 44px; line-height: 0.9; transform: skewX(-6deg); }
-.rb-logo span { color: #eb8f48; }
+.rb-logo { font-family: var(--font-display); font-style: var(--display-italic); font-weight: 900; font-size: 44px; line-height: 0.9; transform: skewX(-6deg); }
+.rb-logo span { color: var(--neon); }
 .rb-blurb { margin: 0; color: #cfd6e3; font: 600 12px/1.4 var(--font-body); }
 .rb-powers { display: flex; flex-wrap: wrap; gap: 4px; }
-.rb-powers span { padding: 3px 8px; border-radius: 999px; color: #131a2c; font: 800 11px var(--font-body); }
+.rb-powers span { padding: 3px 8px; border-radius: 999px; color: var(--bg); font: 800 11px var(--font-body); }
 .rb-fix { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; }
 .rb-team { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .rb-team select { max-width: 150px; min-height: 40px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: #fff; border: 1px solid rgba(255, 255, 255, 0.15); font: 700 12px var(--font-body); }
 .rb-team select option { background: #1a2238; }
 .rb-team small { font: 800 10px var(--font-body); letter-spacing: 0.15em; color: var(--muted); text-transform: uppercase; }
-.rb-vs { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 34px; color: #eb8f48; }
+.rb-vs { font-family: var(--font-display); font-style: var(--display-italic); font-weight: 900; font-size: 34px; color: var(--neon); }
 .rb-tog { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.04); color: #fff; text-align: left; }
 .rb-tog b { font: 800 14px var(--font-body); }
 .rb-tog small { font: 600 11px var(--font-body); color: var(--muted); }
-.rb-tog.on { border-color: #eb8f48; background: rgba(235, 143, 72, 0.16); }
+.rb-tog.on { border-color: var(--neon); background: rgba(235, 143, 72, 0.16); }
 .rb-play { min-height: 56px; font-size: 20px; margin-top: auto; }
-.match-root.rumble .phase-chip { background: linear-gradient(90deg, #eb8f48, #c2442e); }
+.match-root.rumble .phase-chip { background: linear-gradient(90deg, var(--neon), #c2442e); }
 
 /* ---------------------------------------------------------------- Locker */
-.locker-screen { background: radial-gradient(70% 60% at 25% 20%, rgba(235, 143, 72, 0.14), transparent 60%), #131a2c; }
+.locker-screen { background: radial-gradient(70% 60% at 25% 20%, rgba(235, 143, 72, 0.14), transparent 60%), var(--bg); }
 .lk-body { flex: 1; min-height: 0; display: flex; gap: 12px; }
 .lk-preview { flex: 0.9; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lk-3d { position: relative; flex: 1; min-height: 120px; border-radius: 16px; background: radial-gradient(circle at 50% 70%, rgba(235, 143, 72, 0.18), transparent 60%), rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); }
@@ -1133,7 +1133,7 @@ table.t tr.me td:first-child {
 .lk-side { flex: 1.3; min-width: 0; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 .lk-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
 .lk-tabs button { position: relative; flex: none; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.05); color: #cfd6e3; font: 800 11px var(--font-body); text-transform: uppercase; letter-spacing: 0.04em; }
-.lk-tabs button.on { background: #eb8f48; color: #1e2640; border-color: transparent; }
+.lk-tabs button.on { background: var(--neon); color: var(--neon-ink); border-color: transparent; }
 .lk-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #ff5a6e; }
 .lk-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; align-content: start; }
 .lk-item { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 84px; padding: 8px 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--rc) 45%, transparent); background: #18203a; color: #fff; text-align: left; }
@@ -1142,6 +1142,6 @@ table.t tr.me td:first-child {
 .lk-item.on { box-shadow: inset 0 0 0 2px var(--rc); }
 .lk-item.locked { opacity: 0.5; }
 .lk-swatch { width: 28px; height: 18px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.3); }
-.lk-new { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 999px; background: #eb8f48; color: #1e2640; font: 900 9px var(--font-body); font-style: normal; }
+.lk-new { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 999px; background: var(--neon); color: var(--neon-ink); font: 900 9px var(--font-body); font-style: normal; }
 
 @keyframes mmPulse { 50% { transform: scale(1.05); } }

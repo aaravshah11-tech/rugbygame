@@ -381,19 +381,69 @@ class AudioEngine {
     const now = performance.now();
     if (now - this.lastClick < 300) return;
     this.lastClick = now;
+    // Season 2: a soft glassy "tock" (triangle ping + a tiny low body)
     const ctx = this.ctx;
     const t = ctx.currentTime;
+    this.ping(1760, t, 0.06, 0.09, 'triangle');
+    this.ping(220, t, 0.05, 0.12, 'sine', 140);
+    this.noiseHit(t, 0.012, 0.05, 6500);
+  }
+
+  /** A short enveloped tone (optionally gliding to `to`). */
+  private ping(freq: number, t: number, dur: number, vol: number, type: OscillatorType = 'sine', to?: number) {
+    const ctx = this.ctx!;
     const o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(2400, t);
-    o.frequency.exponentialRampToValueAtTime(1100, t + 0.03);
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.14, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
     o.connect(g).connect(this.sfx);
     o.start(t);
-    o.stop(t + 0.05);
-    this.noiseHit(t, 0.02, 0.09, 5200);
+    o.stop(t + dur + 0.02);
+  }
+
+  /** Season 2 confirm: two bright rising notes with a shimmer. */
+  confirm() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.ping(1175, t, 0.12, 0.08, 'triangle');
+    this.ping(1760, t + 0.06, 0.2, 0.08, 'triangle');
+    this.ping(3520, t + 0.06, 0.16, 0.018, 'sine');
+  }
+  /** Season 2 back: a soft falling tick. */
+  back() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.ping(1320, t, 0.08, 0.07, 'triangle', 880);
+  }
+  private lastSwish = 0;
+  /** Season 2 screen transition: a quick airy swish. */
+  swish() {
+    if (!this.ctx) return;
+    const now = performance.now();
+    if (now - this.lastSwish < 250) return;
+    this.lastSwish = now;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const dur = 0.26;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI) ** 2;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 1.6;
+    f.frequency.setValueAtTime(900, t);
+    f.frequency.exponentialRampToValueAtTime(5200, t + dur);
+    const g = ctx.createGain();
+    g.gain.value = 0.11;
+    src.connect(f).connect(g).connect(this.sfx);
+    src.start(t);
   }
 
   // ---------------------------------------------------------------- Try Line Online: synth set
@@ -544,26 +594,112 @@ class AudioEngine {
     });
   }
 
-  // ---------- menu music: a simple driving synth loop ----------
+  // ---------- menu music: "Under the Lights" (Season 2), an original synth anthem ----------
+  // D minor, 96 BPM. Chords Dm - Bb - F - C; a pad, a plucked arpeggio, a sub bass and a
+  // stadium-style kick and clap. Four bars loop, the arp changes shape every other pass.
   startMusic() {
     if (!this.ctx || this.musicTimer !== null) return;
-    const bass = [45, 45, 52, 45, 48, 48, 43, 47];
-    const lead = [69, 72, 76, 74, 72, 76, 79, 76, 69, 72, 76, 74, 71, 74, 79, 74];
-    const stepDur = 0.2;
-    let nextTime = this.ctx.currentTime + 0.05;
+    const chords = [
+      [62, 65, 69],
+      [58, 62, 65],
+      [65, 69, 72],
+      [60, 64, 67],
+    ];
+    const roots = [38, 34, 41, 36];
+    const arpA = [0, 1, 2, 1, 0, 2, 1, 2];
+    const arpB = [0, 2, 1, 2, 0, 1, 2, 3];
+    const step = 60 / 96 / 4; // sixteenths
+    let nextTime = this.ctx.currentTime + 0.08;
     const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
     const tick = () => {
       const ctx = this.ctx!;
       while (nextTime < ctx.currentTime + 0.4) {
         const s = this.musicStep++;
-        if (s % 2 === 0) this.note(midi(bass[(s / 2) % bass.length | 0]), nextTime, stepDur * 1.8, 'sawtooth', 0.12, 600);
-        const ln = lead[s % lead.length];
-        if (ln && s % 4 !== 3) this.note(midi(ln), nextTime, stepDur * 0.8, 'square', 0.035, 2400);
-        if (s % 4 === 0) this.drum(nextTime);
-        nextTime += stepDur;
+        const bar = Math.floor(s / 16) % 4;
+        const pass = Math.floor(s / 64);
+        const i = s % 16;
+        const ch = chords[bar];
+        // pad: one long chord per bar, slow swell
+        if (i === 0) ch.forEach((n, k) => this.pad(midi(n - 12), nextTime, step * 16, k));
+        // sub bass: root on 1 and the "and" of 2, octave on 3
+        if (i === 0 || i === 6) this.note(midi(roots[bar]), nextTime, step * 5, 'sine', 0.22, 300);
+        if (i === 8) this.note(midi(roots[bar] + 12), nextTime, step * 3, 'triangle', 0.08, 500);
+        // arp on eighths
+        if (i % 2 === 0 && pass % 4 !== 0) {
+          const pat = pass % 2 ? arpB : arpA;
+          const idx = pat[(i / 2) % pat.length];
+          const n = idx === 3 ? ch[0] + 12 : ch[idx];
+          this.note(midi(n + 12), nextTime, step * 1.6, 'triangle', 0.045, 3200);
+        }
+        // drums: kick 1 and 3 (and a pickup), clap 2 and 4, hats on the off-beats
+        if (i === 0 || i === 8 || (i === 14 && bar === 3)) this.drum(nextTime);
+        if (pass > 0 && (i === 4 || i === 12)) this.clap(nextTime);
+        if (pass > 0 && i % 4 === 2) this.hat(nextTime);
+        nextTime += step;
       }
     };
     this.musicTimer = window.setInterval(tick, 100);
+  }
+
+  /** Soft detuned pad voice. */
+  private pad(freq: number, t: number, dur: number, k: number) {
+    const ctx = this.ctx!;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(500, t);
+    f.frequency.linearRampToValueAtTime(1400, t + dur * 0.5);
+    f.frequency.linearRampToValueAtTime(600, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.03, t + dur * 0.35);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur * 1.02);
+    f.connect(g).connect(this.music);
+    [-7, 7].forEach((det) => {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = freq;
+      o.detune.value = det + k * 2;
+      o.connect(f);
+      o.start(t);
+      o.stop(t + dur * 1.05);
+    });
+  }
+  private clap(t: number) {
+    const ctx = this.ctx!;
+    const len = Math.floor(ctx.sampleRate * 0.16);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const tt = i / ctx.sampleRate;
+      const env = tt < 0.03 ? (Math.floor(tt / 0.01) % 2 ? 0.4 : 1) : Math.exp(-(tt - 0.03) * 30);
+      d[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = 1500;
+    f.Q.value = 0.8;
+    const g = ctx.createGain();
+    g.gain.value = 0.16;
+    src.connect(f).connect(g).connect(this.music);
+    src.start(t);
+  }
+  private hat(t: number) {
+    const ctx = this.ctx!;
+    const len = Math.floor(ctx.sampleRate * 0.04);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const f = ctx.createBiquadFilter();
+    f.type = 'highpass';
+    f.frequency.value = 8000;
+    const g = ctx.createGain();
+    g.gain.value = 0.05;
+    src.connect(f).connect(g).connect(this.music);
+    src.start(t);
   }
 
   stopMusic() {

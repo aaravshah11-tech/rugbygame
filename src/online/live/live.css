@@ -96,7 +96,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: #eb8f48;
+  background: var(--neon);
 }
 .live-kick-bar .m {
   position: absolute;

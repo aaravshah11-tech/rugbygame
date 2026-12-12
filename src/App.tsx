@@ -38,7 +38,7 @@ import type { EngineResult, MatchConfig } from './game/types';
 import { applySettings, getProfile, restoreFromIdb, runDailyCheck } from './state/store';
 import { buildMatch, nationTeam, tutorialConfig, tutorialMatchConfig } from './state/teams';
 import { finishTutorial } from './state/outcomes';
-import { unlockAudio } from './util/audio';
+import { audio, unlockAudio } from './util/audio';
 
 export type Route =
   | { name: 'menu' }
@@ -136,6 +136,7 @@ export function App() {
   const [nonce, setNonce] = useState(0);
   const go: Go = (r) => {
     setNonce((n) => n + 1);
+    if (r.name !== 'match') audio.swish();
     setRoute(r);
   };
   // friends see what you're doing in their Online lobby

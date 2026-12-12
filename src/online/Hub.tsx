@@ -1,3 +1,4 @@
+import { BRAND, brandName } from '../brand';
 import { useEffect, useState } from 'react';
 import type { Go } from '../App';
 import { audio } from '../util/audio';
@@ -215,7 +216,7 @@ export function OnlineHub({ go, tab: initial, challenge }: { go: Go; tab?: Onlin
           ‹
         </button>
         <div className="ow-word">
-          TRY LINE <b>ONLINE</b>
+          {BRAND.name} <b>ONLINE</b>
         </div>
         <div className="grow" />
         <small className="ow-mono">{title}</small>
@@ -228,7 +229,7 @@ export function OnlineHub({ go, tab: initial, challenge }: { go: Go; tab?: Onlin
       'Offline',
       <div className="ow-panel">
         <h2 className="ow-h">Online isn't set up yet</h2>
-        <p className="ow-muted">This copy of Try Line has no online server. The owner needs to add the Supabase keys (see the setup guide). Everything else in the game works as normal.</p>
+        <p className="ow-muted">This copy of {brandName()} has no online server. The owner needs to add the Supabase keys (see the setup guide). Everything else in the game works as normal.</p>
       </div>,
     );
   if (o.status === 'connecting' || o.status === 'offline')
@@ -250,7 +251,7 @@ export function OnlineHub({ go, tab: initial, challenge }: { go: Go; tab?: Onlin
   if (o.status === 'noprofile' || !o.me)
     return (
       <div className="ut-root on-world">
-        <TopBar title="Online" sub="Try Line" onBack={back} />
+        <TopBar title="Online" sub={brandName()} onBack={back} />
         <CreateAccount />
       </div>
     );
@@ -270,7 +271,7 @@ export function OnlineHub({ go, tab: initial, challenge }: { go: Go; tab?: Onlin
           ‹
         </button>
         <div className="ow-word">
-          TRY LINE <b>ONLINE</b>
+          {BRAND.name} <b>ONLINE</b>
         </div>
         {view !== 'lobby' && <span className="ow-crumb">{view === 'season' ? 'Season & Ranks' : view === 'ladder' ? 'Monthly Ladder' : page?.label}</span>}
         <div className="grow" />

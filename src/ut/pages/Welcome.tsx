@@ -1,3 +1,4 @@
+import { brandName } from '../../brand';
 import { useState } from 'react';
 import { VENUES } from '../../data/venues';
 import { UT_START } from '../config';
@@ -9,7 +10,7 @@ const SWATCH = ['#0e1b45', '#b3122e', '#0f7a3c', '#111111', '#f2c230', '#5b2a86'
 
 /** First visit: name your club, pick a badge, then open the starter pack. */
 export function Welcome({ onStart, onBack }: { onStart: (look: Partial<ClubLook>) => void; onBack: () => void }) {
-  const [name, setName] = useState('Try Line FC');
+  const [name, setName] = useState(`${brandName()} FC`);
   const [badge, setBadge] = useState<ClubLook['badge']>({ shape: 'shield', c1: '#0e1b45', c2: '#eb8f48', emblem: 'bolt' });
   return (
     <>
@@ -51,7 +52,7 @@ export function Welcome({ onStart, onBack }: { onStart: (look: Partial<ClubLook>
             className="ut-btn primary"
             onClick={() => {
               audio.click();
-              const n = name.trim() || 'Try Line FC';
+              const n = name.trim() || `${brandName()} FC`;
               onStart({ name: n, short: n.replace(/[^A-Za-z ]/g, '').split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase().padEnd(3, 'X'), badge, kit: { primary: badge.c1, secondary: badge.c2, pattern: 'chevron' }, stadium: Object.keys(VENUES)[0] });
             }}
           >

@@ -1,0 +1,121 @@
+/* Season 2 logo: static and animated (splash) */
+.glogo {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--lsz) * 0.28);
+  line-height: 1;
+  white-space: nowrap;
+}
+.glogo-word {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--lsz) * 0.1);
+}
+.glogo-name {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: var(--display-italic);
+  font-size: var(--lsz);
+  letter-spacing: -0.01em;
+  display: flex;
+}
+.glogo-name b {
+  font-weight: 900;
+}
+.glogo-name .a {
+  color: var(--text);
+}
+.glogo-name .b {
+  color: var(--neon);
+}
+.glogo-ed {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: max(9px, calc(var(--lsz) * 0.3));
+  letter-spacing: 0.32em;
+  color: var(--muted);
+}
+.lmark {
+  flex: none;
+  overflow: visible;
+}
+
+/* ---------------------------------------------------------- animated */
+.glogo.anim .glogo-name b {
+  display: inline-block;
+  opacity: 0;
+  animation: glSlam 0.55s cubic-bezier(0.3, 1.45, 0.5, 1) forwards;
+}
+.glogo.anim .glogo-name .a {
+  animation-delay: 0.85s;
+}
+.glogo.anim .glogo-name .b {
+  animation-delay: 1s;
+}
+.glogo.anim .glogo-ed {
+  opacity: 0;
+  animation: glFade 0.5s 1.35s forwards;
+}
+.lmark.anim .lm-badge {
+  opacity: 0;
+  transform-origin: 32px 32px;
+  animation: lmBadge 0.5s 0.1s cubic-bezier(0.3, 1.4, 0.5, 1) forwards;
+}
+.lmark.anim .lm-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: lmDraw 0.4s 0.35s ease-out forwards;
+}
+.lmark.anim .lm-ball {
+  opacity: 0;
+  animation: lmBall 0.5s 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) forwards;
+}
+.lmark.anim .lm-speed {
+  opacity: 0;
+  animation: glFade 0.3s 0.8s forwards;
+}
+@keyframes glSlam {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) translateY(-6%);
+    filter: blur(6px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes glFade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes lmBadge {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lmDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes lmBall {
+  0% {
+    opacity: 0;
+    transform: translate(-6px, 14px) scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -43,7 +43,7 @@
   position: relative;
   overflow: hidden;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 30px;
   line-height: 1;
@@ -87,7 +87,7 @@
 }
 .mm-level b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 13px;
   color: var(--neon);
@@ -111,7 +111,7 @@
 .mm-xp i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #d6762f, var(--neon));
+  background: linear-gradient(90deg, var(--neon-lo), var(--neon));
 }
 .mm-coins {
   display: inline-flex;
@@ -125,7 +125,7 @@
   color: #f1e3bd;
   font-family: var(--font-display);
   font-weight: 800;
-  font-style: italic;
+  font-style: var(--display-italic);
   font-size: 17px;
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
@@ -239,7 +239,7 @@
 }
 .mm-hero-title {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   text-transform: uppercase;
   font-size: clamp(24px, 4.6vw, 44px);
@@ -358,7 +358,7 @@
 }
 .hq-vs {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: clamp(22px, 3.6vw, 40px);
   color: rgba(255, 255, 255, 0.55);
@@ -384,7 +384,7 @@
   background: var(--neon);
   color: var(--neon-ink);
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 24px;
   letter-spacing: 0.02em;
@@ -596,7 +596,7 @@
 .ho-glitch {
   position: relative;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: clamp(30px, 5.4vw, 56px);
   letter-spacing: 0.08em;
@@ -705,7 +705,7 @@
 }
 .mm-tile-txt b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 21px;
   line-height: 1;
@@ -728,7 +728,7 @@
 }
 .mm-prog em {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 20px;
   color: #fff;
@@ -758,7 +758,7 @@
   border: 1px solid var(--edge);
   color: #fff;
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 17px;
   text-transform: uppercase;
@@ -848,7 +848,7 @@
 }
 .mm-h {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   text-transform: uppercase;
   font-size: 26px;
@@ -887,7 +887,7 @@
 }
 .mm-gtile b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 18px;
   text-transform: uppercase;
@@ -927,7 +927,7 @@
 }
 .mm-stats b {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: var(--display-italic);
   font-weight: 900;
   font-size: 24px;
   color: #fff;

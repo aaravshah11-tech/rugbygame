@@ -1,3 +1,4 @@
+import { brandName } from '../brand';
 /**
  * Ultimate Team save: your club, cards, squad, packs and progress in every mode.
  * Saved to localStorage (fast, synchronous) and mirrored to IndexedDB, with JSON export/import.
@@ -88,7 +89,7 @@ function fresh(): UTState {
     v: 1,
     started: false,
     club: {
-      name: 'Try Line FC',
+      name: `${brandName()} FC`,
       short: 'TLF',
       badge: { shape: 'shield', c1: '#0e1b45', c2: '#eb8f48', emblem: 'bolt' },
       kit: { primary: '#0e1b45', secondary: '#eb8f48', pattern: 'chevron' },

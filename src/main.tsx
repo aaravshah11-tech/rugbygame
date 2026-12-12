@@ -8,14 +8,24 @@ import '@fontsource/barlow-condensed/900-italic.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/unbounded';
+import '@fontsource/saira-condensed/700.css';
+import '@fontsource/saira-condensed/800.css';
+import '@fontsource/saira-condensed/900.css';
 import './styles.css';
 import './theme.css';
 import './menu.css';
 import './screens.css';
 import './hud.css';
+import './theme-s2.css';
+import './ui/logo.css';
+import { applyTheme } from './brand';
 import { installTapFeedback } from './ui/tap';
 import { installTilt } from './ui/tilt';
 
+applyTheme();
 installTapFeedback();
 installTilt();
 

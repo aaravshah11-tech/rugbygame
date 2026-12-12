@@ -917,7 +917,7 @@
   color: #b9a6b8;
 }
 .ow-post .ow-bar i {
-  background: linear-gradient(90deg, #eb8f48, #dfd6ae);
+  background: linear-gradient(90deg, var(--neon), var(--cyan));
 }
 .ow-post .ow-bar.drain i {
   background: linear-gradient(90deg, #a05a6e, #e46d7f);
@@ -1090,7 +1090,7 @@
   animation: owLetter 0.5s var(--ease-out) both;
 }
 .ow-title span:nth-child(n + 10) {
-  color: #eb8f48;
+  color: var(--neon);
 }
 @keyframes owLetter {
   from {

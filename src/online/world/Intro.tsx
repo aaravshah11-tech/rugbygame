@@ -1,3 +1,4 @@
+import { BRAND, brandName } from '../../brand';
 import { useEffect } from 'react';
 import { audio } from '../../util/audio';
 import { haptic } from '../../util/haptics';
@@ -21,7 +22,7 @@ export function OnlineIntro({ onDone }: { onDone: () => void }) {
       clearTimeout(t);
     };
   }, [onDone]);
-  const word = 'TRY LINE ONLINE'.split('');
+  const word = `${BRAND.name} ONLINE`.split('');
   return (
     <div className="ow-intro" onPointerDown={onDone} role="button" aria-label="Skip">
       <div className="ow-tunnel" aria-hidden>
@@ -30,7 +31,7 @@ export function OnlineIntro({ onDone }: { onDone: () => void }) {
         ))}
       </div>
       <div className="ow-floor" aria-hidden />
-      <div className="ow-title" aria-label="Try Line Online">
+      <div className="ow-title" aria-label={`${brandName()} Online`}>
         {word.map((ch, i) => (
           <span
             key={i}

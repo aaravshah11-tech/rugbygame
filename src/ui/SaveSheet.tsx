@@ -1,3 +1,4 @@
+import { brandName } from '../brand';
 import { useRef, useState } from 'react';
 import { getProfile, saveNow } from '../state/store';
 import { exportBackup, getUT, importBackup, saveUTNow } from '../ut/store';
@@ -13,7 +14,7 @@ export function SaveSheet({ onClose }: { onClose: () => void }) {
   const file = useRef<HTMLInputElement>(null);
   const p = getProfile();
   const ut = getUT();
-  const name = ut.started ? ut.club.name : 'Try Line';
+  const name = ut.started ? ut.club.name : brandName();
   const download = () => {
     saveNow();
     saveUTNow();
@@ -76,7 +77,7 @@ export function SaveSheet({ onClose }: { onClose: () => void }) {
               const f = e.target.files?.[0];
               if (!f) return;
               const ok = importBackup(await f.text());
-              setMsg(ok ? 'Save loaded!' : 'That file is not a Try Line save.');
+              setMsg(ok ? 'Save loaded!' : `That file is not a ${brandName()} save.`);
               if (ok) audio.coin();
             }}
           />

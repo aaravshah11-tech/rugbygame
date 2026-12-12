@@ -1,3 +1,4 @@
+import { brandName } from '../../brand';
 import { useEffect, useState } from 'react';
 import type { Go } from '../../App';
 import { audio } from '../../util/audio';
@@ -45,7 +46,7 @@ export function ChallengesTab({ go, open }: { go: Go; open?: string }) {
     if (send.score < 0) {
       // rematch / new challenge: play it yourself first, then it's sent
       playOwn(go, send.spec, to, send.parent, (r) => {
-        if (r && !to) void shareLink(r.link, `Beat my score on Try Line! ${challengeLabel(send.spec)}`);
+        if (r && !to) void shareLink(r.link, `Beat my score on ${brandName()}! ${challengeLabel(send.spec)}`);
       });
       clearPending();
       clearRematch();
@@ -54,7 +55,7 @@ export function ChallengesTab({ go, open }: { go: Go; open?: string }) {
     try {
       const r = await sendChallenge(send.spec, send.score, to, send.parent);
       if (!to) {
-        const how = await shareLink(r.link, `I scored ${send.score} on Try Line (${challengeLabel(send.spec)}). Beat that!`);
+        const how = await shareLink(r.link, `I scored ${send.score} on ${brandName()} (${challengeLabel(send.spec)}). Beat that!`);
         setMsg(how === 'copied' ? 'Link copied: paste it in your group chat' : how === 'shared' ? 'Shared!' : r.link);
       } else setMsg(`Challenge sent to ${nameOf(to)}`);
       audio.coin();

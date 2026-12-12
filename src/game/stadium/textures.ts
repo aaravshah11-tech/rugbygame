@@ -1,9 +1,10 @@
+import { BRAND } from '../../brand';
 import * as THREE from 'three';
 import type { Path } from './path';
 import type { StadiumSpec } from './types';
 
 /** Original, made-up sponsor names for the LED boards. */
-export const SPONSORS = ['VOLTARA', 'IRONBARK ALES', 'QUASAR MOBILE', 'ZEPHYRA AIR', 'BOLTWAVE', 'SUMMIT TYRES', 'HEXA ENERGY', 'PULSEFIT', 'TRY LINE', 'NORTHGATE BANK', 'KESTREL WATCHES'];
+export const SPONSORS = ['VOLTARA', 'IRONBARK ALES', 'QUASAR MOBILE', 'ZEPHYRA AIR', 'BOLTWAVE', 'SUMMIT TYRES', 'HEXA ENERGY', 'PULSEFIT', BRAND.name, 'NORTHGATE BANK', 'KESTREL WATCHES'];
 
 export function ledTexture(extra: string[] = []) {
   const c = document.createElement('canvas');

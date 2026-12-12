@@ -1,3 +1,4 @@
+import { BRAND } from '../../brand';
 import { equipped } from '../../state/locker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { nationById } from '../../data/nations';
@@ -134,7 +135,7 @@ export function PackOpening({ def, results, onDone }: { def: PackDef; results: P
       {(phase === 'drop' || phase === 'lit') && (
         <div className={`po-pack ${phase === 'lit' ? 'shake' : ''}`}>
           <div className="pack-art" style={{ '--c1': def.colors[0], '--c2': def.colors[1] } as React.CSSProperties}>
-            <span className="tl">TRY LINE</span>
+            <span className="tl">{BRAND.name}</span>
             <b>{def.name}</b>
           </div>
         </div>

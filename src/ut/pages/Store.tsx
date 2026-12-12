@@ -1,3 +1,4 @@
+import { BRAND } from '../../brand';
 import { packDrop } from '../../state/locker';
 import { useState } from 'react';
 import { audio } from '../../util/audio';
@@ -32,7 +33,7 @@ function oddsLines(d: PackDef): string[] {
 
 const PackArt = ({ d, w = 104 }: { d: PackDef; w?: number }) => (
   <div className="pack-art" style={{ '--c1': d.colors[0], '--c2': d.colors[1], width: w, height: w * 1.4 } as React.CSSProperties}>
-    <span className="tl">TRY LINE</span>
+    <span className="tl">{BRAND.name}</span>
     <b>{d.name}</b>
   </div>
 );
