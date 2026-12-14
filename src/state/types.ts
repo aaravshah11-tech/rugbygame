@@ -60,6 +60,8 @@ export interface Settings {
   passButtons?: 'two' | 'one';
   /** Pro controls: manual pass aiming and a timing meter on kicks */
   proControls?: boolean;
+  /** replace your tired players automatically (default on) */
+  autoSubs?: boolean;
   /** moved/resized action buttons */
   controlLayout?: Record<string, { dx: number; dy: number; s: number }>;
   /** cut camera drift, parallax and big animations (also follows the iOS setting) */

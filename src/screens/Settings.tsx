@@ -158,6 +158,14 @@ export function Settings({ go }: { go: Go }) {
                 onChange={(v) => update((x) => (x.settings.proControls = v === 'on'))}
               />
             </div>
+            <div>
+              <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Substitutions</div>
+              <Seg<'auto' | 'manual'>
+                value={s.autoSubs === false ? 'manual' : 'auto'}
+                options={[{ v: 'auto', label: 'Auto: tired players come off' }, { v: 'manual', label: 'Manual (pause menu)' }]}
+                onChange={(v) => update((x) => (x.settings.autoSubs = v === 'auto'))}
+              />
+            </div>
             <button className="btn cyan" onClick={() => go({ name: 'controls' })}>
               Edit control layout (move / resize buttons)
             </button>

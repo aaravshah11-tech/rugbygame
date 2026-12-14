@@ -22,6 +22,21 @@ export const CFG = {
     chaseDrain: 0.1, // holding TACKLE to chase the carrier
     userRecover: 0.12,
     aiRecover: 0.08,
+    /** stamina lost per tackle (carrier; the tackler 80%; big hits x1.8) */
+    contactDrain: 0.05,
+    /** extra knock-on chance in contact at empty stamina (x(1 + this)) */
+    tiredKnockOn: 0.9,
+  },
+  /** Replacements and injuries (Gameplay 2.0) */
+  subs: {
+    /** no auto-subs before this match minute */
+    fromMin: 45,
+    /** props and the 9 come off for fresh legs after this minute */
+    impactMin: 55,
+    /** a player this tired comes off (if there's a sub left) */
+    tiredBelow: 0.42,
+    /** injury chance per tackle (x3 on a big hit) */
+    injuryChance: 0.004,
   },
   /**
    * Gameplay 2.0 feel: momentum, responsiveness and passing under pressure.
@@ -71,6 +86,15 @@ export const CFG = {
     labelChance: 0.55,
     /** speed (m/s) a fended-off tackler is shoved back at */
     fendShove: 3.4,
+  },
+  /** Gameplay 2.0 kicking */
+  kicking: {
+    /** a chaser this close (m) to the ball as it comes down contests it in the air */
+    contestR: 1.7,
+    /** the chaser's handicap in the contest (the catcher sees it all the way) */
+    chaserPenalty: 12,
+    /** seconds the opposition can't tackle a player who has called a mark */
+    markHold: 2.2,
   },
   /** Gameplay 2.0 referee */
   referee: {

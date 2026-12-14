@@ -736,6 +736,28 @@ export function updateBallPhysics(eng: MatchEngine, dt: number) {
     }
   }
   if (!best) return;
+  // Aerial contest: a chaser up with the catcher under a kick. Both go up for it; the timed leap,
+  // height and hands decide it, and the chaser can win it back for his side.
+  if (b.state === 'air' && b.kicker && b.y > 1.2 && !eng.cfg.drill) {
+    const catcher = best;
+    const rival = eng.players.find((o) => o.side !== catcher.side && o.state === 'free' && o.catchCD <= 0 && dist(o.x, o.z, b.x, b.z) < CFG.kicking.contestR);
+    if (rival) {
+      const score = (q: P) => q.r.handling * 0.5 + q.r.strength * 0.2 + q.r.pace * 0.1 + 40 + (leaps(q) ? 40 : 0) + (q.side === b.kicker!.side ? -CFG.kicking.chaserPenalty : 0);
+      const pw = clamp(0.5 + (score(catcher) - score(rival)) / 60, 0.12, 0.92);
+      const win = rand.chance(pw) ? catcher : rival;
+      const lose = win === catcher ? rival : catcher;
+      win.fx = 'catchHigh';
+      lose.fx = 'catchHigh';
+      lose.catchCD = 0.8;
+      audio.thud(0.4);
+      best = win;
+      bd = 0.3;
+      if (!eng.simBot) {
+        const mine = win.side === 0;
+        eng.pop(win.side === b.kicker.side ? 'WON IT BACK!' : 'CONTESTED, TAKEN!', mine ? 'good' : 'bad');
+      }
+    }
+  }
   const p = best;
   if (b.state === 'air') {
     let pc = 0.92 + (p.r.handling - 70) / 250;
@@ -781,7 +803,33 @@ export function updateBallPhysics(eng: MatchEngine, dt: number) {
     eng.stoppage(() => eng.setupKickoff(p.side, -d * 28));
     return;
   }
+  const fromKick = b.state === 'air' && b.kicker && b.kicker.side !== p.side && eng.phase === 'play';
   eng.giveBall(p);
+  if (fromKick && p.x * d <= -(FIELD.tryX - 22) && !eng.cfg.drill && eng.cfg.rules !== 'arcade') callMark(eng, p);
+}
+
+/**
+ * Mark! A clean catch of an opposition kick inside your own 22: the referee gives a free kick on
+ * the spot. The opposition has to get back 10 metres and can't touch the catcher until he plays it.
+ */
+function callMark(eng: MatchEngine, p: P) {
+  eng.ref('Mark!', 'freekick');
+  if (!eng.simBot) eng.pop('MARK!', p.side === 0 ? 'good' : 'bad');
+  eng.whistle();
+  const d = dirOf(p.side);
+  p.vx *= 0.2;
+  p.vz *= 0.2;
+  for (const o of eng.teams[other(p.side)]) {
+    if (o.state !== 'free') continue;
+    o.tackleCD = Math.max(o.tackleCD, CFG.kicking.markHold);
+    // back 10 metres from the mark
+    const ahead = (o.x - p.x) * d;
+    if (ahead < 10 && Math.abs(o.z - p.z) < 14) {
+      o.tx = p.x + d * 10.5;
+      o.tz = o.z;
+      o.urgency = 1;
+    }
+  }
 }
 
 /** The 9's pass off the base of a ruck is never the risky kind. */

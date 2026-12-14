@@ -8,6 +8,7 @@ import { clamp, rand } from '../../util/rng';
 import { CFG } from '../gameConfig';
 import * as Brain from './brain';
 import * as Rules from './rules';
+import * as Subs from './subs';
 import { FIELD } from '../field';
 import { dirOf, dist, line, other } from './shared';
 import type { P } from './shared';
@@ -405,6 +406,11 @@ export function tackleMade(eng: MatchEngine, t: P, c: P) {
     }
   }
   shapeTackle(eng, t, c, big);
+  // contact takes it out of you
+  const drain = CFG.stamina.contactDrain * (big ? 1.8 : 1);
+  c.stamina = clamp(c.stamina - drain, 0, 1);
+  t.stamina = clamp(t.stamina - drain * 0.8, 0, 1);
+  Subs.maybeInjury(eng, t, c, big);
   curDive = false;
   if (big) eng.camShake = Math.max(eng.camShake, mega ? 1 : 0.7);
   c.state = 'down';
@@ -529,7 +535,7 @@ export function afterContact(eng: MatchEngine, t: P, c: P) {
     return;
   }
   // Knock-on in contact
-  if (rand.chance(0.015 * (1.4 - c.r.handling / 100) * (eng.cfg.weather === 'rain' ? 1.8 : 1))) {
+  if (rand.chance(0.015 * (1.4 - c.r.handling / 100) * (eng.cfg.weather === 'rain' ? 1.8 : 1) * (1 + (1 - c.stamina) * CFG.stamina.tiredKnockOn))) {
     eng.knockOn(c);
     return;
   }

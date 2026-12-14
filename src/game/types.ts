@@ -27,6 +27,8 @@ export interface SquadLine {
 export type Drill = 'passing' | 'kicking' | 'tackling' | 'setpieces' | 'tutorial';
 
 export interface MatchConfig {
+  /** your tired players are replaced automatically (Gameplay 2.0) */
+  autoSubs?: boolean;
   user: TeamSetup;
   cpu: TeamSetup;
   userIsHome: boolean;
@@ -225,6 +227,8 @@ export type EngineEvent =
   | { type: 'commentary'; text: string; tone: CommentaryTone; sub?: string }
   /** the referee's call and arm signal (Gameplay 2.0) */
   | { type: 'ref'; text: string; signal: RefSignal }
+  | { type: 'sub'; side: 0 | 1; on: string; off: string; num: number; why: 'tired' | 'injury' | 'tactical' }
+  | { type: 'injury'; name: string; team: string }
   | { type: 'minigame'; req: MiniGameRequest }
   | { type: 'minigameCancel' }
   | { type: 'placekick'; req: PlaceKickRequest }

@@ -127,6 +127,7 @@ export function buildMatch(user: TeamSetup, cpu: TeamSetup, userIsHome: boolean,
     rules: p.settings.rules ?? 'standard',
     autoSwitch: p.settings.autoSwitch ?? true,
     pro: !!p.settings.proControls,
+    autoSubs: p.settings.autoSubs !== false,
     customPlays: p.settings.customPlays ?? [],
   };
 }

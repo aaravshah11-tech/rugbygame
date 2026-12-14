@@ -16,6 +16,8 @@ export interface P {
   side: Side;
   /** game time the ball last reached him (smother tackles land on a fresh catch) */
   gotBallT?: number;
+  /** knocked in contact, waiting to come off */
+  injured?: boolean;
   /** length of the sidestep in progress (plant, then burst) */
   stepT0?: number;
   num: number;
