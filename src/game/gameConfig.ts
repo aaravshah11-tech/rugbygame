@@ -89,7 +89,7 @@ export const CFG = {
     /** big hits: tackler rating and combined speed needed, then this chance (more at real pace) */
     bigHitRating: 76,
     bigHitSpeed: 8,
-    bigHitChance: 0.16,
+    bigHitChance: 0.06,
   },
   /**
    * Match balance (Gameplay 2.0, tuned with scripts/sim.cjs: AI v AI, 5-minute halves).
@@ -97,15 +97,15 @@ export const CFG = {
    */
   balance: {
     /** base chance a tackle sticks before ratings, timing and fatigue */
-    tackleBase: 0.62,
+    tackleBase: 0.4,
     /** seconds a ruck takes to form before the 9 can play it (quicker = more phases) */
     ruckDur: 1.6,
     /** tackled this close (m) to the line, he can reach out and score */
-    reachTry: 2,
+    reachTry: 3,
     /** speed a carrier keeps through a broken tackle */
-    brokenKeep: 0.92,
+    brokenKeep: 1,
     /** tackles are this much less likely to stick within 5 m of the line */
-    lineDrive: 0.15,
+    lineDrive: 0.3,
     /** a driving maul in the opposition 22: extra speed (m/s) and extra time (s) */
     maulRedZoneDrive: 0.7,
     maulRedZoneTime: 1.6,

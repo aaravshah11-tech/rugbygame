@@ -2,41 +2,130 @@ import { CFG } from '../game/gameConfig';
 import { TUNING } from '../game/difficulty';
 import { useEffect, useRef, useState } from 'react';
 import { TeamLogo } from './logos';
-import type { CommentaryTone, HudState, InputState, MiniGameRequest, PlaceKickRequest } from '../game/types';
+import type { CommentaryTone, HudState, InputState, MiniGameRequest, PlaceKickRequest, BugKind } from '../game/types';
 import type { MatchEngine } from '../game/engine';
 import type { Difficulty } from '../state/types';
 import { haptic } from '../util/haptics';
 import { audio } from '../util/audio';
 
 // ---------------------------------------------------------------- score bug
+/** Competition initials for the badge on the score clock (original art, no real logos). */
+const COMP_BADGE: Record<string, string> = { six: '6N', wc: 'WC', prem: 'PR', league: 'LG', club: 'CL', quick: 'GL', kick: 'KC', challenge: 'CH', training: 'TR' };
+
+const FLIP_TEXT: Record<BugKind, string> = {
+  try: 'TRY',
+  penTry: 'PENALTY TRY',
+  conv: 'CONVERSION \u2713',
+  convMiss: 'CONVERSION \u2717',
+  pen: 'PENALTY GOAL',
+  penMiss: 'PENALTY MISSED',
+  drop: 'DROP GOAL',
+  yellow: 'YELLOW CARD',
+  red: 'RED CARD',
+  tmo: 'TMO REVIEW',
+  bonus: 'TRY BONUS POINT',
+};
+
+export interface BugFlip {
+  id: number;
+  kind: BugKind;
+  team: string;
+  name?: string;
+  color: string;
+}
+
+/**
+ * The broadcast score clock (Gameplay 2.0, original design): competition badge | home strip +
+ * abbreviation | score | score | away abbreviation + strip | clock (HT / FT / 80+), with a LIVE bug.
+ * It flips out a second row for the big moments (TRY + scorer in the team colour, CONVERSION,
+ * PENALTY GOAL, DROP GOAL + kicker, cards, TMO, BONUS POINT), and shows an ADVANTAGE tab and
+ * sin-bin countdowns underneath. It sits top-left, clear of the ball carrier and the controls.
+ */
 export function ScoreBug({
   hud,
   left,
   right,
+  comp,
+  flip,
+  advantageTeam,
 }: {
   hud: HudState;
   left: { id: string; short: string; color: string; score: number };
   right: { id: string; short: string; color: string; score: number };
+  comp?: string;
+  flip?: BugFlip | null;
+  advantageTeam?: string | null;
 }) {
+  const clock =
+    hud.phase === 'halftime' ? 'HT' : hud.phase === 'fulltime' ? 'FT' : hud.timeUp ? (hud.half === 1 ? '40+' : '80+') : hud.clock;
+  const cards = [
+    ...hud.sinBin.map((b) => ({ team: b.team, kind: 'y', left: b.left })),
+    ...(hud.sentOff ?? []).map((b) => ({ team: b.team, kind: 'r', left: '' })),
+  ];
+  const cardsFor = (team: string) =>
+    cards
+      .filter((c) => c.team === team)
+      .map((c, i) => (
+        <span key={i} className={`bug-card ${c.kind}`}>
+          {c.left}
+        </span>
+      ));
   return (
-    <div className="scorebug">
-      <div className="team">
-        <i className="strip" style={{ background: left.color }} />
-        <TeamLogo id={left.id} size={22} />
-        {left.short}
+    <div className="scorebug-wrap">
+      <div className="scorebug">
+        <div className="comp-badge" aria-label="competition">
+          <svg viewBox="0 0 24 28" width="18" height="21">
+            <path d="M12 1 L23 5 V14 C23 21 17 25.5 12 27 C7 25.5 1 21 1 14 V5 Z" fill="currentColor" opacity="0.18" stroke="currentColor" strokeWidth="1.6" />
+          </svg>
+          <b>{COMP_BADGE[comp ?? 'quick'] ?? 'GL'}</b>
+        </div>
+        <div className="team">
+          <i className="strip" style={{ background: left.color }} />
+          <TeamLogo id={left.id} size={22} />
+          {left.short}
+        </div>
+        <div className="score">
+          {left.score} – {right.score}
+        </div>
+        <div className="team">
+          {right.short}
+          <TeamLogo id={right.id} size={22} />
+          <i className="strip" style={{ background: right.color }} />
+        </div>
+        <div className={`clock ${hud.timeUp ? 'up' : ''}`}>
+          {clock !== 'HT' && clock !== 'FT' && <small>{hud.half === 1 ? '1H' : '2H'}</small>}
+          {clock}
+        </div>
+        <div className="live-bug">
+          <i />
+          LIVE
+        </div>
       </div>
-      <div className="score">
-        {left.score} – {right.score}
-      </div>
-      <div className="team">
-        {right.short}
-        <TeamLogo id={right.id} size={22} />
-        <i className="strip" style={{ background: right.color }} />
-      </div>
-      <div className={`clock ${hud.timeUp ? 'up' : ''}`}>
-        <small>{hud.half === 1 ? '1H' : '2H'}</small>
-        {hud.timeUp ? 'TIME' : hud.clock}
-      </div>
+      {flip && (
+        <div key={flip.id} className={`bug-flip k-${flip.kind}`} style={{ ['--tc' as string]: flip.color }}>
+          <b>{FLIP_TEXT[flip.kind]}</b>
+          <span className="who">
+            {flip.team}
+            {flip.name ? ` \u00b7 ${flip.name}` : ''}
+          </span>
+        </div>
+      )}
+      {!flip && (advantageTeam || cards.length > 0) && (
+        <div className="bug-tabs">
+          {advantageTeam && <span className="adv-tab">ADVANTAGE {advantageTeam}</span>}
+          {cards.length > 0 && (
+            <span className="cards-tab">
+              {[left.short, right.short]
+                .filter((t) => cards.some((c) => c.team === t))
+                .map((t) => (
+                  <span key={t} className="cards-team">
+                    {t} {cardsFor(t)}
+                  </span>
+                ))}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

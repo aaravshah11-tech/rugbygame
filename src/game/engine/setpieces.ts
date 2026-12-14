@@ -1419,6 +1419,8 @@ function penaltyTry(eng: MatchEngine, side: Side, _z: number) {
   eng.penaltyAgainst(other(side));
   eng.score[side] += 7;
   eng.tries[side]++;
+  eng.ref('Penalty try', 'try');
+  eng.bug('penTry', side);
   if (side === 0) eng.stats.tries++;
   eng.emit({ type: 'hud', hud: eng.hud() });
   eng.stoppage(() => eng.setupKickoff(other(side), 0), 2);

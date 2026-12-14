@@ -89,6 +89,7 @@ export function foulPlayReview(eng: MatchEngine, p: P, card: 'yellow' | 'red', t
   eng.ref('Foul play, checking with the TMO', 'tmo');
   eng.pop('TMO REVIEW', 'big');
   eng.emit({ type: 'tmo', stage: 'review', what: 'Foul play' });
+  eng.bug('tmo', p.side);
   const clip = eng.history.slice(-70);
   const verdict = () => {
     sendOff(eng, p, card);
@@ -107,6 +108,7 @@ export function sendOff(eng: MatchEngine, p: P, card: 'yellow' | 'red') {
   p.z = (FIELD.halfW + 6) * (off === 0 ? 1 : -1);
   if (eng.controlled === p) eng.controlled = null;
   if (eng.ball.carrier === p) eng.ball.carrier = null;
+  eng.bug(card, off, p.name);
   if (card === 'red') {
     eng.sentOff.push(p);
     eng.pop('RED CARD', off === 0 ? 'bad' : 'good');
@@ -202,6 +204,8 @@ export function scoreTry(eng: MatchEngine, c: P) {
   audio.cheer(side === 0 ? 1.2 : 0.7);
   haptic('try');
   eng.emit({ type: 'try', scorer: c.name, team: eng.teamShort(side), userScored: side === 0 });
+  eng.bug('try', side, c.name);
+  if (eng.tries[side] === 4 && !eng.cfg.drill) eng.after(3.4, () => eng.bug('bonus', side));
   eng.emit({ type: 'hud', hud: eng.hud() });
   eng.exciteBoost = 1;
   const kit = side === 0 ? eng.cfg.user.kit : eng.cfg.cpu.kit;
@@ -246,6 +250,7 @@ export function scoreTry(eng: MatchEngine, c: P) {
     ? conversion
     : () => {
         eng.emit({ type: 'tmo', stage: 'check' });
+        eng.bug('tmo', side);
         eng.after(2.2, () => {
           const given = rand.chance(0.72);
           eng.emit({ type: 'tmo', stage: given ? 'try' : 'notry' });
@@ -284,6 +289,7 @@ export function goalResult(eng: MatchEngine, side: Side, kind: 'drop' | 'convers
     eng.whistle();
     audio.cheer(1);
     eng.say('DROP GOAL!', side === 0 ? 'big' : 'bad', '+3');
+    eng.bug('drop', side, eng.ball.kicker?.name);
     eng.phase = 'dead';
     eng.ball.state = 'dead';
     eng.stoppage(() => eng.setupKickoff(other(side), 0));
@@ -308,7 +314,9 @@ export function goalResult(eng: MatchEngine, side: Side, kind: 'drop' | 'convers
     if (side === 0 && kind === 'penalty') eng.stats.penalties++;
     audio.cheer(0.6);
     eng.say(kind === 'conversion' ? 'Conversion good!' : 'Penalty goal!', side === 0 ? 'good' : 'bad', `+${pts}`);
+    eng.bug(kind === 'conversion' ? 'conv' : 'pen', side, eng.placeKicker?.name);
   } else {
+    eng.bug(kind === 'conversion' ? 'convMiss' : 'penMiss', side, eng.placeKicker?.name);
     eng.say(rand.pick(['Wide!', 'Missed!', 'Off the post!']), side === 0 ? 'bad' : 'good');
   }
   eng.emit({ type: 'placekickDone' });

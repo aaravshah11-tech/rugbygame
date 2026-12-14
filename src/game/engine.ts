@@ -724,6 +724,10 @@ export class MatchEngine {
   emit(e: EngineEvent) {
     this.listener(e);
   }
+  /** a broadcast score-clock flip (TRY, CONVERSION, PENALTY GOAL, cards, TMO...) */
+  bug(kind: import('./types').BugKind, side: Side, name?: string) {
+    if (!this.simBot) this.emit({ type: 'bug', kind, side, team: this.teamShort(side), name });
+  }
   /** the referee's call: shown as a ref bubble with his arm signal */
   ref(text: string, signal: RefSignal) {
     if (!this.simBot) this.emit({ type: 'ref', text, signal });

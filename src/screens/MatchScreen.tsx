@@ -6,7 +6,7 @@ import { loadPlayerAsset } from '../game/view/assets';
 import { createInput, type KickKind, type EngineEvent, type EngineResult, type HudState, type MatchConfig, type MiniGameRequest, type PenaltyChoice, type PlaceKickRequest, type SetPlayId, type RefSignal } from '../game/types';
 import { ActionButtons, setControlLayout, CatchButton, DodgeLayer, Joystick, KICKS, KickPicker, KickSwipe } from '../ui/controls';
 import { RefSignalIcon } from '../ui/RefSignal';
-import { MiniGame, PlaceKickUI, PROMPT_TIMEOUT, ScoreBug, ScrumBattle, usePromptTimeout, type Comm } from '../ui/overlays';
+import { MiniGame, PlaceKickUI, PROMPT_TIMEOUT, ScoreBug, ScrumBattle, usePromptTimeout, type BugFlip, type Comm } from '../ui/overlays';
 import { audio } from '../util/audio';
 import { TeamLogo } from '../ui/logos';
 import { BrandLogo } from '../ui/BrandLogo';
@@ -94,6 +94,7 @@ export function MatchScreen({
   const [fullStats, setFullStats] = useState<import('../game/types').MatchStats | null>(null);
   const [tmo, setTmo] = useState<null | 'check' | 'try' | 'notry' | 'review' | 'done'>(null);
   const [tmoWhat, setTmoWhat] = useState('');
+  const [bugFlip, setBugFlip] = useState<BugFlip | null>(null);
   const [shouts, setShouts] = useState<{ id: number; text: string; x: number; y: number; mine: boolean }[]>([]);
   const [refCall, setRefCall] = useState<null | { id: number; text: string; signal: RefSignal }>(null);
   const [teeRunner, setTeeRunner] = useState<string | null>(null);
@@ -234,6 +235,13 @@ export function MatchScreen({
           setTmoWhat(e.what ?? '');
           if (e.stage !== 'check' && e.stage !== 'review') setTimeout(() => setTmo(null), 1500);
           break;
+        case 'bug': {
+          const id = ++commId.current;
+          const color = e.side === 0 ? cfg.user.kit.primary : cfg.cpu.kit.primary;
+          setBugFlip({ id, kind: e.kind, team: e.team, name: e.name, color });
+          setTimeout(() => setBugFlip((f) => (f && f.id === id ? null : f)), e.kind === 'tmo' ? 2600 : 3600);
+          break;
+        }
         case 'shout': {
           const id = ++commId.current;
           setShouts((s) => [...s.slice(-1), { id, text: e.text, x: e.x, y: e.y, mine: e.mine }]);
@@ -403,7 +411,16 @@ export function MatchScreen({
         </div>
       )}
       <div className="hud">
-        {!cfg.drill && <ScoreBug hud={hud} left={userIsHome ? userSide : cpuSide} right={userIsHome ? cpuSide : userSide} />}
+        {!cfg.drill && (
+          <ScoreBug
+            hud={hud}
+            left={userIsHome ? userSide : cpuSide}
+            right={userIsHome ? cpuSide : userSide}
+            comp={cfg.competition}
+            flip={replay ? null : bugFlip}
+            advantageTeam={hud.advantage ? (hud.advantage === 'user' ? cfg.user.short : cfg.cpu.short) : null}
+          />
+        )}
         {drill && cfg.drill && (
           <div className="drill-bar">
             <b>{drill.progress}</b>
@@ -592,21 +609,6 @@ export function MatchScreen({
             </div>
             <CatchButton input={input.current} />
           </>
-        )}
-        {hud.advantage && <div className={`adv-chip ${hud.advantage}`}>ADVANTAGE {hud.advantage === 'user' ? cfg.user.short : cfg.cpu.short}</div>}
-        {(hud.sinBin.length > 0 || (hud.sentOff?.length ?? 0) > 0) && (
-          <div className="sinbin">
-            {hud.sinBin.map((b, i) => (
-              <div key={i}>
-                <i className="ycard" /> {b.team} {b.name} <b>{b.left}</b>
-              </div>
-            ))}
-            {hud.sentOff?.map((b, i) => (
-              <div key={`r${i}`}>
-                <i className="ycard rcard" /> {b.team} {b.name}
-              </div>
-            ))}
-          </div>
         )}
         {teeRunner && (
           <div className="tee-runner">

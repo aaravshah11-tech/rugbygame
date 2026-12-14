@@ -222,6 +222,9 @@ export type CommentaryTone = 'big' | 'good' | 'bad' | 'info';
 /** Referee arm signals shown with the call. */
 export type RefSignal = 'penalty' | 'freekick' | 'advantage' | 'try' | 'knockon' | 'forward' | 'scrum' | 'yellow' | 'red' | 'useit' | 'tmo' | 'release';
 
+/** What the score clock flips out to show. */
+export type BugKind = 'try' | 'conv' | 'convMiss' | 'pen' | 'penMiss' | 'drop' | 'yellow' | 'red' | 'tmo' | 'bonus' | 'penTry';
+
 export type EngineEvent =
   | { type: 'hud'; hud: HudState }
   | { type: 'commentary'; text: string; tone: CommentaryTone; sub?: string }
@@ -229,6 +232,8 @@ export type EngineEvent =
   | { type: 'ref'; text: string; signal: RefSignal }
   | { type: 'sub'; side: 0 | 1; on: string; off: string; num: number; why: 'tired' | 'injury' | 'tactical' }
   | { type: 'injury'; name: string; team: string }
+  /** broadcast score-clock flip: TRY, CONVERSION, PENALTY GOAL... (Gameplay 2.0) */
+  | { type: 'bug'; kind: BugKind; side: 0 | 1; team: string; name?: string }
   /** a player's shout: x, y = 0..1 screen position over his head */
   | { type: 'shout'; text: string; x: number; y: number; mine: boolean }
   | { type: 'minigame'; req: MiniGameRequest }
