@@ -90,7 +90,10 @@ const DIST = { pass: 8, tackle: 7, ruck: 8, scrum: 11, lineout: 13, kick: 12, tr
     }
     if (kind === 'kick' || kind === 'try') {
       // rare in a short AI match: after 20 s the carrier punts it / is through near the line
-      await p.waitForTimeout(20000);
+      await p.waitForTimeout(kind === 'try' ? 8000 : 20000);
+      for (let k = 0; k < (kind === 'try' ? 30 : 1); k++) {
+        if (await p.evaluate(() => window.__w.trig)) break;
+        await p.waitForTimeout(1500);
       await p.evaluate((kind) => {
         const e = window.__engine;
         const c = e.ball.carrier;
@@ -101,9 +104,10 @@ const DIST = { pass: 8, tackle: 7, ruck: 8, scrum: 11, lineout: 13, kick: 12, tr
           c.x = d * 41;
           c.z = Math.max(-20, Math.min(20, c.z));
           c.vx = d * 7.5;
-          for (const o of e.players) if (o !== c && Math.abs(o.x - c.x) < 8) o.x -= d * 8;
+          for (const o of e.players) if (o.side !== c.side && Math.abs(o.x - c.x) < 12) o.x -= d * 12;
         }
       }, kind);
+      }
     }
     const found = await p.waitForFunction(() => window.__w.trig, null, { timeout: 240000, polling: 200 }).then(() => true).catch(() => false);
     if (!found) {
