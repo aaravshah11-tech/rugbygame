@@ -47,14 +47,15 @@ const DIST = { pass: 8, tackle: 7, ruck: 8, scrum: 11, lineout: 13, kick: 12, tr
       const wrap = (name, test) => {
         const f = e[name].bind(e);
         e[name] = (...a) => {
+          const ph = e.phase;
           const r = f(...a);
-          if (!W.trig && test(a, r)) stop();
+          if (!W.trig && test(a, r, ph)) stop();
           return r;
         };
       };
       if (kind === 'pass') wrap('doPass', (a, r) => r && e.phase === 'play' && !e.replay && e.atBaseT < 0);
       if (kind === 'tackle') wrap('startTackle', () => e.phase === 'play' && !e.replay);
-      if (kind === 'kick') wrap('kickTo', () => e.phase === 'play' && !e.replay);
+      if (kind === 'kick') wrap('kickTo', (a, r, ph) => ph === 'play' && !e.replay);
       const st = e.scoreTry.bind(e);
       e.scoreTry = (c) => ((W.scored = true), st(c));
       let last = e.phase;
@@ -80,6 +81,14 @@ const DIST = { pass: 8, tackle: 7, ruck: 8, scrum: 11, lineout: 13, kick: 12, tr
         return emit(ev);
       };
     }, kind);
+    if (kind === 'scrum') {
+      // a knock-on may not come in time: after 20 s of play, force one
+      await p.waitForTimeout(20000);
+      await p.evaluate(() => {
+        const e = window.__engine;
+        if (!window.__w.trig) e.stoppage(() => e.setupScrum(Math.max(-30, Math.min(30, e.ball.x)), 0, 0));
+      });
+    }
     if (kind === 'lineout') {
       // lineouts are rare in a short AI match: after 20 s of play, the ball goes into touch
       await p.waitForTimeout(20000);
