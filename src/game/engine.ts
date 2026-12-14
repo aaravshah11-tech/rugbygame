@@ -2,6 +2,7 @@ import { disposeScene } from './view/dispose';
 import * as THREE from 'three';
 import { styleFor, type TeamStyle } from './teamStyle';
 import * as Subs from './engine/subs';
+import * as Atmos from './engine/atmos';
 import { displayName, effectiveRatings, playerOvr } from '../data/players';
 import type { Ratings } from '../data/players';
 import { venueFor } from '../data/venues';
@@ -850,10 +851,9 @@ export class MatchEngine {
     this.movePlayers(dt);
     this.updateCarriedBall();
 
-    // crowd gets louder near either try line
-    const bx = this.ball.x;
-    const near = clamp((Math.abs(bx) - 20) / 30, 0, 1);
-    audio.setCrowd(this.phase === 'play' || this.phase === 'ruck' ? 0.15 + near * 0.85 : 0.2);
+    // crowd: builds as either side nears the line (louder for the home side attacking),
+    // hushes for a place kick
+    audio.setCrowd(Atmos.crowdLevel(this));
 
     this.hudT -= dt;
     if (this.hudT <= 0) {

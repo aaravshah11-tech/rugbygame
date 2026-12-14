@@ -7,6 +7,7 @@ import { clamp, rand } from '../../util/rng';
 import { CFG } from '../gameConfig';
 import * as Brain from './brain';
 import * as Subs from './subs';
+import * as Atmos from './atmos';
 import { FIELD } from '../field';
 import type { EngineResult, PenaltyChoice } from '../types';
 import { dirOf, dist, goalKicker, other } from './shared';
@@ -28,6 +29,7 @@ export function strict(eng: MatchEngine): number {
 
 export function tickReferee(eng: MatchEngine, dt: number) {
   Subs.tickSubs(eng);
+  Atmos.tickShouts(eng, dt);
   const a = eng.advantage;
   if (a) {
     a.t += dt;
@@ -383,6 +385,7 @@ export function result(eng: MatchEngine): EngineResult {
 // ---------------------------------------------------------------- penalties
 export function awardPenalty(eng: MatchEngine, side: Side, x: number, z: number) {
   eng.penaltyAgainst(other(side));
+  Atmos.penaltyReaction(eng, other(side));
   eng.resetStates();
   const d = dirOf(side);
   const px = clamp(x, -45, 45);

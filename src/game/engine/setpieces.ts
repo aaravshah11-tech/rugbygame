@@ -1,5 +1,6 @@
 /** Set pieces and breakdowns: kick-off line-ups, rucks, mauls, scrums, lineouts, place kicks and set plays. */
 import * as Fun from './fun';
+import * as Atmos from './atmos';
 import { notePlay } from '../../state/mastery';
 import { remoteGoalKick } from './remote';
 import type { MatchEngine } from '../engine';
@@ -256,6 +257,9 @@ export function ballToNine(eng: MatchEngine, side: Side, x: number, z: number) {
   const nx = x - d * 2.1;
   const nine = eng.nineOf(side, nx, z);
   nine.state = 'free';
+  // the defence sees it come out
+  const watcher = eng.teams[other(side)].find((p) => p.state === 'free' && Math.abs(p.x - x) < 6 && Math.abs(p.z - z) < 8);
+  Atmos.shout(eng, watcher, rand.pick(["Ball's out!", 'Out! Up, up!', "It's out!"]), 0.5);
   if (dist(nine.x, nine.z, nx, z) > 2.5) eng.place(nine, nx, z);
   else {
     // already there: settle onto the spot without a jump
@@ -295,6 +299,7 @@ export function ballToNine(eng: MatchEngine, side: Side, x: number, z: number) {
 
 // ---------------------------------------------------------------- ruck
 export function startRuck(eng: MatchEngine, c: P, t: P) {
+  Atmos.shout(eng, eng.teams[t.side].find((p) => p !== t && p.state === 'free' && Math.abs(p.x - c.x) < 9), rand.pick(['Hold! Hold!', 'Hold the line!', 'Fill in! Fill!']), 0.4);
   const att = c.side;
   const d = dirOf(att);
   const x = c.x;

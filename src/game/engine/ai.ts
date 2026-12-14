@@ -53,6 +53,8 @@ export function maxSpeed(eng: MatchEngine, p: P) {
   const floor = p.side === 0 ? clamp(1 - (1 - R.tiredFloor) * eng.dc.fatigue, 0.6, 1) : R.tiredFloor;
   s *= floor + (1 - floor) * Math.min(1, p.stamina * 2);
   if ((p === eng.controlled && p.side === 0) || (eng.remote && p === eng.remote.p)) s *= R.userMult;
+  // a wet, heavy pitch
+  if (eng.cfg.weather === 'rain') s *= CFG.atmos.rainPace;
   return s * Fun.speedMult(eng, p);
 }
 

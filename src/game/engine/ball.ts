@@ -1,5 +1,6 @@
 /** The ball: passing, catching, kicking, kick-offs, charge-downs and ball physics. */
 import * as Fun from './fun';
+import * as Atmos from './atmos';
 import type { MatchEngine } from '../engine';
 import * as Brain from './brain';
 import { audio } from '../../util/audio';
@@ -746,6 +747,7 @@ export function updateBallPhysics(eng: MatchEngine, dt: number) {
       const pw = clamp(0.5 + (score(catcher) - score(rival)) / 60, 0.12, 0.92);
       const win = rand.chance(pw) ? catcher : rival;
       const lose = win === catcher ? rival : catcher;
+      Atmos.shout(eng, win, 'Mine!', 0.8);
       win.fx = 'catchHigh';
       lose.fx = 'catchHigh';
       lose.catchCD = 0.8;

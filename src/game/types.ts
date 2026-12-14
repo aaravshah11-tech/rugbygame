@@ -229,6 +229,8 @@ export type EngineEvent =
   | { type: 'ref'; text: string; signal: RefSignal }
   | { type: 'sub'; side: 0 | 1; on: string; off: string; num: number; why: 'tired' | 'injury' | 'tactical' }
   | { type: 'injury'; name: string; team: string }
+  /** a player's shout: x, y = 0..1 screen position over his head */
+  | { type: 'shout'; text: string; x: number; y: number; mine: boolean }
   | { type: 'minigame'; req: MiniGameRequest }
   | { type: 'minigameCancel' }
   | { type: 'placekick'; req: PlaceKickRequest }

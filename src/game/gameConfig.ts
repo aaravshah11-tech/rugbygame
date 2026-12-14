@@ -87,6 +87,17 @@ export const CFG = {
     /** speed (m/s) a fended-off tackler is shoved back at */
     fendShove: 3.4,
   },
+  /** Crowd, shouts and weather (Gameplay 2.0) */
+  atmos: {
+    /** pace on a wet pitch */
+    rainPace: 0.96,
+    /** crowd level during a place kick (hushed) */
+    placeKickHush: 0.02,
+    /** extra crowd when the home side is attacking near the line */
+    homeAttack: 0.25,
+    /** seconds between player shouts */
+    shoutGap: 1.6,
+  },
   /** Gameplay 2.0 kicking */
   kicking: {
     /** a chaser this close (m) to the ball as it comes down contests it in the air */

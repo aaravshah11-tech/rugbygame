@@ -94,6 +94,7 @@ export function MatchScreen({
   const [fullStats, setFullStats] = useState<import('../game/types').MatchStats | null>(null);
   const [tmo, setTmo] = useState<null | 'check' | 'try' | 'notry' | 'review' | 'done'>(null);
   const [tmoWhat, setTmoWhat] = useState('');
+  const [shouts, setShouts] = useState<{ id: number; text: string; x: number; y: number; mine: boolean }[]>([]);
   const [refCall, setRefCall] = useState<null | { id: number; text: string; signal: RefSignal }>(null);
   const [teeRunner, setTeeRunner] = useState<string | null>(null);
   const [pops, setPops] = useState<{ id: number; text: string; tone: string }[]>([]);
@@ -233,6 +234,12 @@ export function MatchScreen({
           setTmoWhat(e.what ?? '');
           if (e.stage !== 'check' && e.stage !== 'review') setTimeout(() => setTmo(null), 1500);
           break;
+        case 'shout': {
+          const id = ++commId.current;
+          setShouts((s) => [...s.slice(-1), { id, text: e.text, x: e.x, y: e.y, mine: e.mine }]);
+          setTimeout(() => setShouts((s) => s.filter((x) => x.id !== id)), 950);
+          break;
+        }
         case 'ref': {
           const id = ++commId.current;
           setRefCall({ id, text: e.text, signal: e.signal });
@@ -618,6 +625,12 @@ export function MatchScreen({
             {tmo === 'check' ? 'CHECKING THE GROUNDING…' : tmo === 'try' ? 'TRY!' : tmo === 'notry' ? 'NO TRY' : tmo === 'review' ? `${tmoWhat.toUpperCase()}…` : tmoWhat}
           </div>
         )}
+        {!replay &&
+          shouts.map((s) => (
+            <div key={s.id} className={`shout ${s.mine ? 'mine' : 'theirs'}`} style={{ left: `${(s.x * 100).toFixed(1)}%`, top: `${(s.y * 100).toFixed(1)}%` }}>
+              {s.text}
+            </div>
+          ))}
         {refCall && !replay && (
           <div key={refCall.id} className={`ref-call ref-${refCall.signal}`}>
             <RefSignalIcon signal={refCall.signal} />

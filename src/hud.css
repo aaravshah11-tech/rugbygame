@@ -563,3 +563,37 @@ html[data-gfx='low'] .actions .abtn {
 @keyframes ref-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .sinbin .rcard { background: #e0262b; }
 .hud .sinbin, .sinbin { top: calc(var(--sat, 0px) + 138px); }
+
+/* player shouts: a small speech bubble over the shouting player's head */
+.shout {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: #fff;
+  color: #111;
+  font: 800 12px/1.1 var(--font-display, system-ui);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 12;
+  animation: shout-pop 0.95s ease-out forwards;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.shout::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-bottom: 0;
+  border-top-color: #fff;
+}
+.shout.theirs { background: #ffe3e3; }
+.shout.theirs::after { border-top-color: #ffe3e3; }
+@keyframes shout-pop {
+  0% { opacity: 0; transform: translate(-50%, -80%) scale(0.7); }
+  12% { opacity: 1; transform: translate(-50%, -100%) scale(1.05); }
+  80% { opacity: 1; transform: translate(-50%, -115%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -125%) scale(1); }
+}

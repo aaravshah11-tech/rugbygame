@@ -268,6 +268,36 @@ class AudioEngine {
     src.start();
   }
 
+  /** The crowd booing (original, synthesised): low, wavering 'oooo' that falls away. */
+  boo(strength = 1) {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer(2.6);
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 2.2;
+    f.frequency.setValueAtTime(260, t);
+    f.frequency.linearRampToValueAtTime(300, t + 0.8);
+    f.frequency.exponentialRampToValueAtTime(170, t + 2.4);
+    // the waver of thousands of voices
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 5.5;
+    const lg = ctx.createGain();
+    lg.gain.value = 22;
+    lfo.connect(lg).connect(f.frequency);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.5 * strength, t + 0.35);
+    g.gain.setValueAtTime(0.5 * strength, t + 1.2);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 2.5);
+    src.connect(f).connect(g).connect(this.sfx);
+    src.start(t);
+    lfo.start(t);
+    lfo.stop(t + 2.6);
+  }
+
   // ---------- effects ----------
   whistle(long = false) {
     if (!this.ctx) return;

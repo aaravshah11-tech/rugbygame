@@ -9,6 +9,7 @@ import { CFG } from '../gameConfig';
 import * as Brain from './brain';
 import * as Rules from './rules';
 import * as Subs from './subs';
+import * as Atmos from './atmos';
 import { FIELD } from '../field';
 import { dirOf, dist, line, other } from './shared';
 import type { P } from './shared';
@@ -411,6 +412,7 @@ export function tackleMade(eng: MatchEngine, t: P, c: P) {
   c.stamina = clamp(c.stamina - drain, 0, 1);
   t.stamina = clamp(t.stamina - drain * 0.8, 0, 1);
   Subs.maybeInjury(eng, t, c, big);
+  Atmos.shout(eng, t, rand.pick(['Held!', 'Got him!', 'Held! Held!']), 0.45);
   curDive = false;
   if (big) eng.camShake = Math.max(eng.camShake, mega ? 1 : 0.7);
   c.state = 'down';
