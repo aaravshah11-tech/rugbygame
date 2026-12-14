@@ -86,6 +86,34 @@ export const CFG = {
     labelChance: 0.55,
     /** speed (m/s) a fended-off tackler is shoved back at */
     fendShove: 3.4,
+    /** big hits: tackler rating and combined speed needed, then this chance (more at real pace) */
+    bigHitRating: 76,
+    bigHitSpeed: 8,
+    bigHitChance: 0.16,
+  },
+  /**
+   * Match balance (Gameplay 2.0, tuned with scripts/sim.cjs: AI v AI, 5-minute halves).
+   * Real-rugby targets: 20-35 points and 2-5 tries a team, a tackle success rate around 85%.
+   */
+  balance: {
+    /** base chance a tackle sticks before ratings, timing and fatigue */
+    tackleBase: 0.62,
+    /** seconds a ruck takes to form before the 9 can play it (quicker = more phases) */
+    ruckDur: 1.6,
+    /** tackled this close (m) to the line, he can reach out and score */
+    reachTry: 2,
+    /** speed a carrier keeps through a broken tackle */
+    brokenKeep: 0.92,
+    /** tackles are this much less likely to stick within 5 m of the line */
+    lineDrive: 0.15,
+    /** a driving maul in the opposition 22: extra speed (m/s) and extra time (s) */
+    maulRedZoneDrive: 0.7,
+    maulRedZoneTime: 1.6,
+    reachTryChance: 0.7,
+    /** chance of a penalty at each ruck (either side; x the rules strictness) */
+    ruckPenalty: 0.07,
+    /** chance a scrum going backwards collapses for a penalty */
+    scrumPenalty: 0.3,
   },
   /** Crowd, shouts and weather (Gameplay 2.0) */
   atmos: {

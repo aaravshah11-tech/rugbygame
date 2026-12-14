@@ -306,7 +306,7 @@ export function startRuck(eng: MatchEngine, c: P, t: P) {
   const z = c.z;
   eng.phase = 'ruck';
   eng.phaseT = 0;
-  eng.ruck = { x, z, att, t: 0, dur: 1.6, progress: 0, addAtt: 0, addDef: 0, contest: 0, fan: false, userDef: 'none' };
+  eng.ruck = { x, z, att, t: 0, dur: CFG.balance.ruckDur, progress: 0, addAtt: 0, addDef: 0, contest: 0, fan: false, userDef: 'none' };
   // isolated carrier: no teammate within 6m when he went down (the jackal's chance)
   eng.ruck.isolated = !eng.teams[att].some((p) => p !== c && p.state === 'free' && dist(p.x, p.z, x, z) < 6);
   eng.phaseCount++;
@@ -560,6 +560,18 @@ export function resolveRuck(eng: MatchEngine) {
       return;
     }
   }
+  // the referee at the breakdown, even-handed: offside / hands in / not rolling away against the
+  // defence, sealing off / not releasing / holding on against the attack
+  if (!eng.cfg.drill && !eng.cfg.live && rand.chance(CFG.balance.ruckPenalty * eng.strict())) {
+    const againstDef = rand.chance(0.55);
+    const off: Side = againstDef ? def : att;
+    const call = againstDef ? rand.pick(['Offside!', 'Hands in the ruck!', 'Not rolling away!', 'Off your feet!']) : rand.pick(['Sealing off!', 'Not releasing!', 'Holding on!']);
+    eng.whistle();
+    eng.ref(call, 'penalty');
+    eng.say(call, off === 0 ? 'bad' : 'good', `Penalty ${eng.teamShort(other(off))}`);
+    eng.stoppage(() => eng.awardPenalty(other(off), r.x, r.z));
+    return;
+  }
   const winner = rand.chance(pTurn) ? def : att;
   // isolated and held on: sometimes it's a penalty against you instead of a turnover
   if (winner === 1 && att === 0 && r.isolated && jackalled && rand.chance(0.3 * eng.dc.userDiscipline * eng.strict())) {
@@ -590,7 +602,9 @@ export function startMaul(eng: MatchEngine, x: number, z: number, att: Side, car
   eng.phase = 'maul';
   eng.phaseT = 0;
   const cpuPush = (eng.remote ? 0.6 : eng.dc.maulPush) + (eng.teamStrength(1) - 75) / 30;
-  eng.maul = { x, z, att, t: 0, dur: 3.4, start: x, carrier, cpuPush, userPush: 0 };
+  // a maul in the opposition 22 is a driving maul going for the line: it keeps going longer
+  const red = FIELD.tryX - x * dirOf(att) < 22;
+  eng.maul = { x, z, att, t: 0, dur: 3.4 + (red ? CFG.balance.maulRedZoneTime : 0), start: x, carrier, cpuPush, userPush: 0 };
   const b = eng.ball;
   b.carrier = carrier;
   b.state = 'held';
@@ -629,6 +643,8 @@ export function updateMaul(eng: MatchEngine, dt: number) {
   const cpu = m.cpuPush * (0.8 + Math.sin(m.t * 3) * 0.2);
   const strDiff = (eng.teamStrength(m.att) - eng.teamStrength(other(m.att))) / 30;
   let v = (m.att === 0 ? user - cpu : cpu - user) * 0.6 + strDiff + (m.att === 0 ? 0.6 : 0.3);
+  // a set driving maul near the line gets going (attack's choice of the drive, defenders on the back foot)
+  if (FIELD.tryX - m.x * d < 22) v += CFG.balance.maulRedZoneDrive;
   v = clamp(v, -2, 2.6);
   m.x += d * v * dt;
   // arrange bound players around the maul
@@ -898,10 +914,13 @@ export function endScrumPush(eng: MatchEngine) {
   // The feeding side keeps it unless they are clearly beaten in the shove.
   const towardsFeeder = sc.feed === 0 ? sc.bal : -sc.bal;
   const winner: Side = towardsFeeder < -0.5 ? other(sc.feed) : sc.feed;
-  // Driving them all the way back wins a penalty most of the time.
-  if (Math.abs(sc.bal) >= 1 && rand.chance(0.6)) {
+  // Driving them all the way back wins a penalty most of the time; a scrum going backwards
+  // can also collapse (the side going back is penalised).
+  const collapse = !eng.cfg.drill && Math.abs(sc.bal) > 0.35 && rand.chance(CFG.balance.scrumPenalty * eng.strict());
+  if ((Math.abs(sc.bal) >= 1 && rand.chance(0.6)) || collapse) {
     const pen: Side = sc.bal > 0 ? 0 : 1;
     eng.whistle();
+    eng.ref(collapse ? 'Collapsing!' : 'Scrum penalty', 'penalty');
     eng.say(pen === 0 ? 'Scrum penalty!' : 'Scrum penalty against', pen === 0 ? 'good' : 'bad', `Penalty ${eng.teamShort(pen)}`);
     const { x, z } = sc;
     eng.scrum = null;
@@ -1091,7 +1110,7 @@ export function resolveLineout(eng: MatchEngine, throwSide: Side, x: number, s: 
       return;
     }
     // Close to the line, the winners set up a driving maul.
-    if (winner === throwSide && distToLine < 22 && rand.chance(0.55)) {
+    if (winner === throwSide && distToLine < 22 && rand.chance(Math.min(0.9, 0.55 * eng.style[throwSide].maul))) {
       eng.resetStates();
       const carrier = eng.teams[winner][1];
       eng.place(carrier, x, s * 26);

@@ -43,7 +43,10 @@ async function playMatch(page, diff, i) {
       return off <= zoneW / 2 ? 1 - (off / (zoneW / 2)) * 0.25 : Math.max(0, 0.7 - (off - zoneW / 2) * 2.2);
     };
     window.__bot = { rnd, gauss, botQ };
-    window.__sim = { yellow: [0, 0], heldUp: 0, intercepts: 0, offloads: 0 };
+    window.__sim = { yellow: [0, 0], heldUp: 0, intercepts: 0, offloads: 0, phaseT: {}, phaseN: {}, lastPh: '' };
+    const kt = e.kickTo.bind(e);
+    window.__sim.kicks = {};
+    e.kickTo = (p, d, a, type, ...rest) => { const K = window.__sim.kicks; const k = `${p.side}:${type}`; K[k] = (K[k] || 0) + 1; return kt(p, d, a, type, ...rest); };
     const pop = e.pop.bind(e);
     e.pop = (text, tone) => {
       const S = window.__sim;
@@ -82,6 +85,14 @@ async function playMatch(page, diff, i) {
     if (e.introHeld && e.startIntro) e.introHeld = false;
   }, [seed, MODE]);
   // the page may already sit in the intro; skip it
+  if (process.env.SIM_CFG) {
+    await page.evaluate(async (over) => {
+      const { CFG } = await import('/src/game/gameConfig.ts');
+      const merge = (a, b) => { for (const k of Object.keys(b)) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) merge((a[k] = a[k] || {}), b[k]); else a[k] = b[k]; } };
+      merge(CFG, over);
+    }, JSON.parse(process.env.SIM_CFG));
+  }
+  if (process.env.SIM_DC) await page.evaluate((over) => Object.assign(window.__engine.dc, over), JSON.parse(process.env.SIM_DC));
   await page.evaluate(() => window.__engine.skipIntro && window.__engine.skipIntro());
   const t0 = Date.now();
   for (let k = 0; k < 400; k++) {
@@ -94,6 +105,17 @@ async function playMatch(page, diff, i) {
         if (e.scrum && e.scrum.stage === 'push' && rnd() < 3.2 / 30) e.input.actions.push({ type: 'scrumPush' });
         if (e.scrum && e.scrum.stage === 'choose' && e.scrum.chooseT > 0.8 && rnd() < 0.1) e.input.actions.push({ type: 'scrumPlay', play: rnd() < 0.5 ? 'left' : 'right' });
         e.frame(1 / 30);
+        const PT = window.__sim.phaseT;
+        PT[e.phase] = (PT[e.phase] || 0) + 1 / 30;
+        {
+          const W = window.__sim;
+          const c = e.ball.carrier;
+          const in22 = !!c && (e.phase === 'play' || e.phase === 'ruck') && (c.side === 0 ? c.x : -c.x) > 28;
+          if (in22 && !W.was22) W.entries22 = (W.entries22 || 0) + 1;
+          W.was22 = in22;
+          if (in22) W.t22 = (W.t22 || 0) + 1 / 30;
+        }
+        if (e.phase !== window.__sim.lastPh) { const PN = window.__sim.phaseN; PN[e.phase] = (PN[e.phase] || 0) + 1; window.__sim.lastPh = e.phase; }
         if (e.phase === 'halftime') e.continueSecondHalf();
         if (e.ended || e.phase === 'fulltime') return true;
       }
@@ -105,7 +127,7 @@ async function playMatch(page, diff, i) {
   return page.evaluate(([u, o]) => {
     const e = window.__engine;
     const m = e.ms;
-    return { u, o, ended: e.ended, score: [...e.score], tries: [...e.tries], tackles: [...m.tackles], missed: [...m.missed], turnovers: [...m.turnovers], pens: [...m.pens], breaks: [...m.breaks], sim: window.__sim };
+    return { u, o, ended: e.ended, score: [...e.score], tries: [...e.tries], tackles: [...m.tackles], missed: [...m.missed], turnovers: [...m.turnovers], pens: [...m.pens], breaks: [...m.breaks], metres: [...m.metres], poss: [...m.poss], terr: [...m.terr], sim: window.__sim };
   }, [u, o]);
 }
 
@@ -148,7 +170,21 @@ async function playMatch(page, diff, i) {
     const avg = (f) => (res.reduce((s, r) => s + f(r), 0) / n).toFixed(1);
     const wins = res.filter((r) => r.score[0] > r.score[1]).length;
     const draws = res.filter((r) => r.score[0] === r.score[1]).length;
-    rows.push({ diff, n: res.length, win: `${Math.round((100 * (wins + draws / 2)) / n)}%`, margin: avg((r) => r.score[0] - r.score[1]), absMargin: avg((r) => Math.abs(r.score[0] - r.score[1])), userPts: avg((r) => r.score[0]), cpuPts: avg((r) => r.score[1]), triesU: avg((r) => r.tries[0]), triesC: avg((r) => r.tries[1]), missedU: avg((r) => r.missed[0]), missedC: avg((r) => r.missed[1]), turnU: avg((r) => r.turnovers[0]), turnC: avg((r) => r.turnovers[1]), pensU: avg((r) => r.pens[0]), pensC: avg((r) => r.pens[1]), yelU: avg((r) => r.sim ? r.sim.yellow[0] : 0), int: avg((r) => r.sim ? r.sim.intercepts : 0), offl: avg((r) => r.sim ? r.sim.offloads : 0) });
+    rows.push({ diff, n: res.length, win: `${Math.round((100 * (wins + draws / 2)) / n)}%`, margin: avg((r) => r.score[0] - r.score[1]), absMargin: avg((r) => Math.abs(r.score[0] - r.score[1])), userPts: avg((r) => r.score[0]), cpuPts: avg((r) => r.score[1]), triesU: avg((r) => r.tries[0]), triesC: avg((r) => r.tries[1]), missedU: avg((r) => r.missed[0]), missedC: avg((r) => r.missed[1]), tkl: avg((r) => r.tackles[0] + r.tackles[1]), pts: avg((r) => (r.score[0] + r.score[1]) / 2), tries: avg((r) => (r.tries[0] + r.tries[1]) / 2), turnU: avg((r) => r.turnovers[0]), turnC: avg((r) => r.turnovers[1]), pensU: avg((r) => r.pens[0]), pensC: avg((r) => r.pens[1]), yelU: avg((r) => r.sim ? r.sim.yellow[0] : 0), int: avg((r) => r.sim ? r.sim.intercepts : 0), offl: avg((r) => r.sim ? r.sim.offloads : 0) });
   }
   console.table(rows);
+  // where the match time goes (seconds of game time per match)
+  for (const [diff, res] of Object.entries(all)) {
+    const T = {};
+    for (const r of res) for (const [k, v] of Object.entries(r.sim?.phaseT || {})) T[k] = (T[k] || 0) + v / res.length;
+    const N2 = {};
+    for (const r of res) for (const [k, v] of Object.entries(r.sim?.phaseN || {})) N2[k] = (N2[k] || 0) + v / res.length;
+    console.log(diff, 'phase counts:', Object.entries(N2).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', '));
+    const a2 = (f) => (res.reduce((s, r) => s + (f(r) || 0), 0) / (res.length || 1)).toFixed(1);
+    console.log(diff, '22 entries/match:', a2((r) => r.sim?.entries22), ' secs in 22:', a2((r) => r.sim?.t22), ' breaks:', a2((r) => r.breaks[0] + r.breaks[1]));
+    const KK = {};
+    for (const r of res) for (const [k, v] of Object.entries(r.sim?.kicks || {})) KK[k] = (KK[k] || 0) + v / res.length;
+    console.log(diff, 'kicks:', JSON.stringify(Object.fromEntries(Object.entries(KK).map(([k, v]) => [k, +v.toFixed(1)]))), ' metres:', a2((r) => r.metres[0]), a2((r) => r.metres[1]));
+    console.log(diff, 'phase seconds:', Object.entries(T).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', '));
+  }
 })();

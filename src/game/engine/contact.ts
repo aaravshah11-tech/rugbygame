@@ -101,7 +101,7 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
   }
   if (Fun.forceTackle(eng, t)) return eng.tackleMade(t, c);
   const evasion = c.r.strength * 0.45 + c.r.pace * 0.3 + c.r.handling * 0.25;
-  let p = 0.62 + (t.r.tackling - evasion) / 110;
+  let p = CFG.balance.tackleBase + (t.r.tackling - evasion) / 110;
   // Fresh legs win contests: a tired carrier is easier to bring down, a tired tackler misses more.
   p += (1 - c.stamina) * 0.12 - (1 - t.stamina) * 0.1 * (t.side === 0 ? eng.dc.fatigue : 1);
   // your tackle timing (TACKLE press): + timed, - early
@@ -111,6 +111,8 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
   // Gang tackle: a second defender arriving makes it stick.
   if (eng.teams[t.side].some((o) => o !== t && o.state === 'free' && dist(o.x, o.z, c.x, c.z) < 2.2)) p += 0.1;
   if (dive) p += 0.08;
+  // a carrier driving for the line from close range is hard to stop
+  if (FIELD.tryX - c.x * dirOf(c.side) < 5) p -= CFG.balance.lineDrive;
   // from behind (an ankle tap) is harder
   if ((c.x - t.x) * dirOf(c.side) > 0.4 && Math.hypot(c.vx, c.vz) > 5) p -= 0.15;
   if (c.handoffT > 0) p -= 0.12 + (c.r.strength - t.r.strength) / 200;
@@ -140,8 +142,8 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
     t.wrap = { o: c, t: 0, T: 0.22 };
     t.vx *= 0.5;
     t.vz *= 0.5;
-    c.vx *= 0.75;
-    c.vz *= 0.75;
+    c.vx *= CFG.balance.brokenKeep;
+    c.vz *= CFG.balance.brokenKeep;
     // the carrier rides it: a fend if they had their arm out, otherwise a stumble through the contact
     if (!c.av.busy) c.fx = c.handoffT > 0 ? 'handoff' : 'stumble';
     if (c.handoffT > 0) {
@@ -156,8 +158,8 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
       t.heading = t.face = Math.atan2(-az, -ax);
       t.vx = ax * CFG.contact.fendShove;
       t.vz = az * CFG.contact.fendShove;
-      c.vx /= 0.75 / 0.9;
-      c.vz /= 0.75 / 0.9;
+      c.vx /= CFG.balance.brokenKeep / 0.95;
+      c.vz /= CFG.balance.brokenKeep / 0.95;
       audio.thud(0.45);
       if (c.side === 0 || t.side === 0) eng.pop('HAND OFF!', c.side === 0 ? 'good' : 'bad');
     }
@@ -368,6 +370,9 @@ function shapeTackle(eng: MatchEngine, t: P, c: P, big: boolean) {
       mz = uz * 0.35 - ux * s * 0.94;
     }
     mate.fx = 'tackleSide';
+    // a double tackle: both tacklers get one on the stats sheet
+    eng.ms.tackles[mate.side]++;
+    eng.ps(mate).tackles++;
     mate.state = 'down';
     mate.timer = 1.0;
     mate.heading = mate.face = Math.atan2(mz, mx);
@@ -384,7 +389,10 @@ const TACKLE_LABEL: Partial<Record<TackleKind, string>> = { smother: 'SMOTHERED!
 export function tackleMade(eng: MatchEngine, t: P, c: P) {
   const speed = Math.hypot(t.vx, t.vz) + Math.hypot(c.vx, c.vz);
   const devBig = import.meta.env.DEV && (eng as unknown as { devTackle?: string }).devTackle;
-  const big0 = devBig ? devBig === 'big' : t.r.tackling > 78 && (speed > 9 || rand.chance(0.2));
+  // big hits are rare: a top tackler arriving at real pace (closing speed), sometimes
+  const B = CFG.contact;
+  const closing = Math.max(0, (t.vx - c.vx) * Math.sign(c.x - t.x || 1)) + Math.hypot(t.vx, t.vz) * 0.4;
+  const big0 = devBig ? devBig === 'big' : t.r.tackling > B.bigHitRating && speed > B.bigHitSpeed && rand.chance(B.bigHitChance * (1 + Math.max(0, closing - 6) * 0.15));
   const mega = Fun.isMegaHit(eng, t, big0);
   const big = big0 || mega;
   if (t.side === 0) eng.stats.tackles++;
@@ -440,6 +448,14 @@ export function tackleMade(eng: MatchEngine, t: P, c: P) {
     return;
   }
 
+  // Tackled just short: he reaches out and places it over the line (legal if done at once).
+  const toLine = FIELD.tryX - c.x * dirOf(c.side);
+  if (!eng.cfg.drill && toLine > 0 && toLine < CFG.balance.reachTry && Math.abs(c.z) < FIELD.halfW - 1 && rand.chance(CFG.balance.reachTryChance)) {
+    eng.giveBall(c);
+    if (!eng.simBot) eng.pop('REACHES OUT!', c.side === 0 ? 'good' : 'bad');
+    eng.scoreTry(c);
+    return;
+  }
   const kind = eng.lastTackle;
   if (!big && (t.side === 0 || c.side === 0) && TACKLE_LABEL[kind] && rand.chance(CFG.contact.labelChance)) eng.pop(TACKLE_LABEL[kind]!, t.side === 0 ? 'good' : 'bad');
   // a smother wraps the ball up too: no offload out of it
