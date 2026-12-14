@@ -10,6 +10,7 @@ import { FIELD } from '../field';
 import type { InputAction, KickKind } from '../types';
 import { KICK_MAX, dirOf, dist, other } from './shared';
 import type { P } from './shared';
+import { CFG } from '../gameConfig';
 
 // ---------------------------------------------------------------- input
 export function handleActions(eng: MatchEngine) {
@@ -24,9 +25,41 @@ export function handleAction(eng: MatchEngine, a: InputAction) {
   const live = eng.phase === 'play' || eng.phase === 'kickoff';
   switch (a.type) {
     case 'pass':
+      eng.passPrime = null;
       if (eng.offload) eng.tryOffload(a.dir);
-      else if (userHasBall && live && !Fun.rumblePass(eng, c!, a.long, (Fun.mirrored(eng) ? -a.dir : a.dir) as -1 | 0 | 1)) eng.doPass(c!, a.long, (Fun.mirrored(eng) ? -a.dir : a.dir) as -1 | 0 | 1);
+      else if (userHasBall && live && !Fun.rumblePass(eng, c!, a.long, (Fun.mirrored(eng) ? -a.dir : a.dir) as -1 | 0 | 1)) {
+        if (eng.doPass(c!, a.long, (Fun.mirrored(eng) ? -a.dir : a.dir) as -1 | 0 | 1, false, undefined, a.mode ?? 'auto')) haptic(a.long ? 'medium' : 'light');
+      }
       break;
+    case 'passPrime': {
+      // finger down: show who it's going to, right now (the throw follows on release / hold)
+      if (!userHasBall || !live || eng.offload) break;
+      const dir = (Fun.mirrored(eng) ? -a.dir : a.dir) as -1 | 0 | 1;
+      let s = 0;
+      if (dir !== 0) s = dir * eng.camRightSign();
+      else if (Math.abs(eng.input.moveX) > 0.3) s = Math.sign(eng.input.moveX) * eng.camRightSign();
+      const t = s !== 0 ? eng.passTarget(c!, s, false) : eng.passTarget(c!, c!.z < 0 ? 1 : -1, false) ?? eng.passTarget(c!, c!.z < 0 ? -1 : 1, false);
+      eng.passPrime = t ? { target: t, t: eng.time } : null;
+      haptic('light');
+      break;
+    }
+    case 'passUpgrade': {
+      // a second tap while the ball is still in the hands: re-throw it as a skip (or long) pass
+      const f = b.pass;
+      if (!f || f.hold <= 0 || f.passer.side !== 0 || eng.time - (f.startT ?? -9) > CFG.feel.doubleTapWindow) break;
+      const passer = f.passer;
+      const s = Math.sign(f.target.z - passer.z) || 1;
+      const t2 = eng.passTarget(passer, s, true, a.mode === 'skip' ? 'skip' : 'auto');
+      if (!t2 || t2 === f.target) break;
+      b.pass = null;
+      b.state = 'held';
+      b.carrier = passer;
+      eng.controlled = passer;
+      eng.doPass(passer, true, 0, false, t2, a.mode === 'skip' ? 'skip' : 'auto');
+      eng.pop(a.mode === 'skip' ? 'SKIP PASS' : 'LONG PASS', 'good');
+      haptic('medium');
+      break;
+    }
     case 'ruckContest': {
       const r = eng.ruck;
       if (r && r.att === 1 && r.userDef !== 'fan') {
@@ -62,7 +95,10 @@ export function handleAction(eng: MatchEngine, a: InputAction) {
       } else a.tx = a.tz = undefined;
       if (eng.kickoffAim) eng.kickoffKick();
       else if (eng.penTouch) eng.penaltyTouchKick(a);
-      else if (userHasBall && live) eng.userKick(c!, a.kind, a.dist, a.angle, a.power ?? 0.85, a.tx, a.tz);
+      else if (userHasBall && live) {
+        eng.userKick(c!, a.kind, a.dist, a.angle, a.power ?? 0.85, a.tx, a.tz);
+        haptic('medium');
+      }
       eng.kickTarget = null;
       break;
     case 'basePass':
@@ -133,6 +169,7 @@ export function handleAction(eng: MatchEngine, a: InputAction) {
         c.sideDir = eng.input.moveX !== 0 ? Math.sign(eng.input.moveX) * eng.camRightSign() : c.z > 0 ? -1 : 1;
         c.fx = c.sideDir * Math.cos(c.heading) > 0 ? 'sidestepR' : 'sidestepL';
         Brain.noteStep(eng, c);
+        haptic('light');
       }
       break;
     case 'handoff':

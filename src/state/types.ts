@@ -58,6 +58,8 @@ export interface Settings {
   kickControls?: 'swipe' | 'aim';
   /** two PASS buttons (left/right) or one smart PASS */
   passButtons?: 'two' | 'one';
+  /** Pro controls: manual pass aiming and a timing meter on kicks */
+  proControls?: boolean;
   /** moved/resized action buttons */
   controlLayout?: Record<string, { dx: number; dy: number; s: number }>;
   /** cut camera drift, parallax and big animations (also follows the iOS setting) */

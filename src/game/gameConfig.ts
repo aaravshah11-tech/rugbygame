@@ -23,6 +23,23 @@ export const CFG = {
     userRecover: 0.12,
     aiRecover: 0.08,
   },
+  /**
+   * Gameplay 2.0 feel: momentum, responsiveness and passing under pressure.
+   * Acceleration is "how much of the gap to the wanted velocity closes per second".
+   */
+  feel: {
+    accel: 7.5, // speeding up (scaled by the player's acceleration stat: wingers ~1.25x, props ~0.8x)
+    decel: 9.5, // slowing down
+    userAccelMult: 1.3, // the player under your thumb answers faster than the AI (never sluggish)
+    userTurnMult: 0.6, // ...and loses less speed in a sharp cut
+    turnStart: 0.6, // radians of change before a turn starts to bleed speed
+    pressureNear: 1.45, // pass error with a defender within 2.6 m
+    pressureClose: 2.3, // ...within 1.3 m (in his face)
+    tiredPassErr: 0.6, // extra pass error at empty stamina
+    proPassErr: 1.3, // Pro controls: no assist on your passes
+    passHoldLong: 0.2, // seconds PASS must be held to throw it long (fires at once, no waiting for release)
+    doubleTapWindow: 0.26, // seconds after a pass for a second tap to turn it into a skip pass
+  },
   /** How close a defender has to be for a tackle to fire. */
   tackle: {
     /** pressing TACKLE */

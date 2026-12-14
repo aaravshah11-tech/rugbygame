@@ -505,7 +505,7 @@ export function MatchScreen({
           </div>
         ))}
         {kickMenu && showControls && hud.attacking && (profile.settings.kickControls ?? 'swipe') === 'swipe' && (
-          <KickSwipe input={input.current} base={kickKind} onClose={() => setKickMenu(false)} />
+          <KickSwipe input={input.current} base={kickKind} pro={!!profile.settings.proControls} onClose={() => setKickMenu(false)} />
         )}
         {kickMenu && hud.attacking && profile.settings.kickControls === 'aim' && (
           <KickPicker
@@ -635,7 +635,7 @@ export function MatchScreen({
             passMode={profile.settings.passButtons ?? 'two'}
             kickKind={kickKind}
             kickLabel={(profile.settings.kickControls ?? 'swipe') === 'swipe' ? 'tap · swipe' : KICKS.find((k) => k.kind === kickKind)?.label}
-            atBase={hud.atBase} canDrop={hud.canDrop} nearDef={hud.nearDef} offload={hud.offload} />}
+            atBase={hud.atBase} canDrop={hud.canDrop} nearDef={hud.nearDef} offload={hud.offload} stepUseful={hud.stepUseful !== false} diveRange={hud.diveRange !== false} />}
         {showControls && !cfg.drill && <div className="mph">{hud.mph}<small>mph</small></div>}
         {mini && <MiniGame key={mini.id} req={mini} difficulty={cfg.difficulty} paused={paused || howTo} onDone={() => setMini(null)} />}
         {pk && engine.current && <PlaceKickUI key={pk.kind + pk.distance} req={pk} engine={engine.current} paused={paused || howTo} onDone={() => {}} />}

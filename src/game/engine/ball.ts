@@ -6,7 +6,8 @@ import { audio } from '../../util/audio';
 import { haptic } from '../../util/haptics';
 import { clamp, rand } from '../../util/rng';
 import { FIELD } from '../field';
-import type { InputAction } from '../types';
+import type { InputAction, PassMode } from '../types';
+import { CFG } from '../gameConfig';
 import { G, GRUB_FRICTION, GRUB_KEEP, GRUB_REST, GRUB_VY, KICK_MAX, dirOf, dist, line, other, simulateGrubber } from './shared';
 import type { KickType, P, Side } from './shared';
 import { PASS_FLIGHT, PASS_CATCH_Y, PASS_RELEASE_Y, PASS_TIMING, POP_RANGE, passAnim, type PassKind } from '../passMotion';
@@ -29,16 +30,42 @@ export function updateCarriedBall(eng: MatchEngine) {
  * Best receiver on side s (+1/-1 in world z). Short passes look for a runner 4-10m away who is
  * behind the ball and not swamped by a defender; long (skip) passes look 12-20m out and skip the first man.
  */
-export function passTarget(eng: MatchEngine, passer: P, s: number, long: boolean): P | undefined {
+export function passTarget(eng: MatchEngine, passer: P, s: number, long: boolean, mode: PassMode = 'auto'): P | undefined {
   const d = dirOf(passer.side);
   const opp = eng.teams[other(passer.side)];
   const cands = eng.teams[passer.side].filter((p) => {
     if (p === passer || p.state !== 'free') return false;
     const lat = (p.z - passer.z) * s;
     const behind = (passer.x - p.x) * d;
-    return lat > 1.8 && behind > -1 && behind < 14 && dist(p.x, p.z, passer.x, passer.z) < (long ? 30 : 20);
+    return lat > (mode === 'pop' ? 0.6 : 1.8) && behind > -1 && behind < 14 && dist(p.x, p.z, passer.x, passer.z) < (mode === 'pop' ? 7 : long ? 30 : 20);
   });
   if (!cands.length) return undefined;
+  // pop: the closest support runner, flat and short
+  if (mode === 'pop') return cands.sort((a, b) => dist(a.x, a.z, passer.x, passer.z) - dist(b.x, b.z, passer.x, passer.z))[0];
+  // skip: miss out the first man (the next runner out), if there is one
+  if (mode === 'skip') {
+    const byLat = [...cands].sort((a, b) => Math.abs(a.z - passer.z) - Math.abs(b.z - passer.z));
+    return byLat[1] ?? byLat[0];
+  }
+  // Pro controls: the user's joystick picks the runner (the one closest to where it points)
+  if (eng.cfg.pro && passer.side === 0 && passer === eng.controlled && Math.hypot(eng.input.moveX, eng.input.moveY) > 0.3) {
+    const { fx, fz, rx, rz } = eng.camAxes();
+    const wx = rx * eng.input.moveX + fx * eng.input.moveY;
+    const wz = rz * eng.input.moveX + fz * eng.input.moveY;
+    const wa = Math.atan2(wz, wx);
+    let bestA: P | undefined;
+    let bd = Infinity;
+    for (const p of cands) {
+      let da = Math.abs(Math.atan2(p.z - passer.z, p.x - passer.x) - wa);
+      if (da > Math.PI) da = 2 * Math.PI - da;
+      const sc = da * 10 + Math.abs(dist(p.x, p.z, passer.x, passer.z) - (long ? 15 : 7)) * 0.15;
+      if (sc < bd) {
+        bd = sc;
+        bestA = p;
+      }
+    }
+    return bestA;
+  }
   // prefer runners clearly behind the ball; a level runner only if nobody else is there
   if (cands.some((p) => (passer.x - p.x) * d > 0.5)) cands.splice(0, cands.length, ...cands.filter((p) => (passer.x - p.x) * d > 0.5));
   const ideal = long ? 15 : 6.5;
@@ -67,7 +94,9 @@ export function passTarget(eng: MatchEngine, passer: P, s: number, long: boolean
   return best;
 }
 
-export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 | 0 | 1, spin = false, force?: P): boolean {
+export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 | 0 | 1, spin = false, force?: P, mode: PassMode = 'auto'): boolean {
+  if (mode === 'skip') long = true;
+  if (mode === 'pop') long = false;
   let side = 0;
   if (dirHint !== 0) side = dirHint * eng.camRightSign();
   else if (passer === eng.controlled && Math.abs(eng.input.moveX) > 0.3) side = Math.sign(eng.input.moveX) * eng.camRightSign();
@@ -78,7 +107,7 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
     target = eng.setPlay.targets.shift();
   }
   if (!target) {
-    const pick = (s: number) => eng.passTarget(passer, s, long);
+    const pick = (s: number) => eng.passTarget(passer, s, long, mode);
     if (side !== 0) {
       // The user chose a side: never throw it the other way.
       target = pick(side);
@@ -110,7 +139,7 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
   const fromBase = eng.atBaseT >= 0;
   // the motion starts now; the ball stays in the hands until the arms point at the receiver
   // (from the base of a ruck the 9's sweep has its own timing: the ball goes at once)
-  const kind: PassKind = long ? 'long' : distTo < POP_RANGE && !spin ? 'pop' : 'pass';
+  const kind: PassKind = long ? 'long' : (distTo < POP_RANGE || mode === 'pop') && !spin ? 'pop' : 'pass';
   const hold = fromBase ? 0 : PASS_TIMING[kind].release;
   // Lead the receiver: aim where he will be when it arrives, so he runs onto it at chest height.
   const run = Math.max(0, target.vx * d);
@@ -118,6 +147,13 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
   let tz = target.z + target.vz * (T + hold);
   let err = (1 - passer.r.passing / 100) * (long ? 1.8 : 0.9);
   if (passer.side === 0 || eng.cfg.live) err *= eng.dc.passError;
+  // under pressure the hands go: a defender on top of the passer sprays it, tired arms too
+  const onTop = eng.nearestOpponent(passer, 1.3) ? CFG.feel.pressureClose : eng.nearestOpponent(passer, 2.6) ? CFG.feel.pressureNear : 1;
+  err *= onTop * (1 + (1 - passer.stamina) * CFG.feel.tiredPassErr);
+  if (mode === 'pop') err *= 0.5;
+  // Pro controls: no assist on the user's passes
+  if (eng.cfg.pro && passer.side === 0) err *= CFG.feel.proPassErr;
+  if (passer.side === 0 && onTop > 1) haptic('light');
   tx += rand.range(-err, err) * 0.5;
   // A pass always travels slightly backwards: aim at the receiver's line, never in front of the passer.
   if ((tx - passer.x) * d > -0.3) tx = passer.x - d * 0.3;
@@ -139,7 +175,7 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
       tz = lane.z;
     }
   }
-  eng.ball.pass = { fx: passer.x, fz: passer.z, tx, tz, t: 0, T, peak: fromBase ? 0.35 : PASS_FLIGHT[kind].peak, target, passer, long, forward, pick, kind, hold, fy: fromBase ? 0.6 : PASS_RELEASE_Y, ty: PASS_CATCH_Y };
+  eng.ball.pass = { startT: eng.time, fx: passer.x, fz: passer.z, tx, tz, t: 0, T, peak: fromBase ? 0.35 : PASS_FLIGHT[kind].peak, target, passer, long, forward, pick, kind, hold, fy: fromBase ? 0.6 : PASS_RELEASE_Y, ty: PASS_CATCH_Y };
   eng.ball.x = passer.x;
   eng.ball.z = passer.z;
   eng.ball.y = PASS_RELEASE_Y;
@@ -284,6 +320,7 @@ export function giveBall(eng: MatchEngine, p: P) {
     if (!p.reach && !p.calling) p.fx = 'catch';
     p.reach = false;
     audio.slap(0.8, 1700);
+    if (p.side === 0 && !eng.simBot) haptic(b.state === 'air' ? 'medium' : 'light');
   }
   b.state = 'held';
   b.carrier = p;

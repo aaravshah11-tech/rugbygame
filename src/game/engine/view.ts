@@ -559,7 +559,10 @@ export function render(eng: MatchEngine, dt: number) {
       sp.position.set(t.x, eng.tmpV.y + 0.75 + Math.sin(eng.time * 5 + i) * 0.06, t.z);
     }
   });
-  const tgt = !rf && b.state === 'pass' && b.pass ? b.pass.target : null;
+  // PASS pressed: ring the receiver at once (the same frame the finger lands)
+  const pp = eng.passPrime && eng.time - eng.passPrime.t < 0.5 && b.carrier === c ? eng.passPrime.target : null;
+  if (!pp) eng.passPrime = eng.passPrime && eng.time - eng.passPrime.t < 0.5 ? eng.passPrime : null;
+  const tgt = !rf && b.state === 'pass' && b.pass ? b.pass.target : !rf ? pp : null;
   eng.targetRing.visible = !!tgt;
   if (tgt) eng.targetRing.position.set(tgt.x, 0.035, tgt.z);
 

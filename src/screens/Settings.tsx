@@ -150,6 +150,14 @@ export function Settings({ go }: { go: Go }) {
                 onChange={(v) => update((x) => (x.settings.passButtons = v))}
               />
             </div>
+            <div>
+              <div className="muted italic" style={{ fontSize: 12, marginBottom: 4 }}>Pro controls</div>
+              <Seg<'off' | 'on'>
+                value={s.proControls ? 'on' : 'off'}
+                options={[{ v: 'off', label: 'Assisted' }, { v: 'on', label: 'Pro: aim passes yourself, kick meter' }]}
+                onChange={(v) => update((x) => (x.settings.proControls = v === 'on'))}
+              />
+            </div>
             <button className="btn cyan" onClick={() => go({ name: 'controls' })}>
               Edit control layout (move / resize buttons)
             </button>

@@ -49,6 +49,8 @@ export interface MatchConfig {
   tactics: Tactics;
   rules: RulesMode;
   autoSwitch: boolean;
+  /** Pro controls: passes go exactly where the joystick points (no assist), kicks use a timing meter */
+  pro?: boolean;
   /** set plays the user designed */
   customPlays?: CustomPlay[];
   /** Kicking Challenge: goal kicks from these spots (x along the pitch, z across), wind in km/h; miss one and it's over */
@@ -147,6 +149,10 @@ export interface HudState {
   mph: number;
   /** a defender is close enough for a hand-off */
   nearDef: boolean;
+  /** a defender ahead within sidestep range (the STEP button shows) */
+  stepUseful?: boolean;
+  /** defending: the carrier is within diving range (the DIVE button shows) */
+  diveRange?: boolean;
   /** referee: advantage being played (to the user or the CPU) */
   advantage: null | 'user' | 'cpu';
   /** sin-binned players with time left (mm:ss) */
@@ -231,7 +237,11 @@ export type EngineEvent =
   | { type: 'tutorial'; step: number; task: number; stepDone: boolean; finished: boolean };
 
 export type InputAction =
-  | { type: 'pass'; long: boolean; dir: -1 | 0 | 1 }
+  | { type: 'pass'; long: boolean; dir: -1 | 0 | 1; mode?: PassMode }
+  /** finger down on PASS: the carrier starts gathering, the receiver is picked (same frame) */
+  | { type: 'passPrime'; dir: -1 | 0 | 1 }
+  /** a second tap while the ball is still in the hands turns it into a skip pass */
+  | { type: 'passUpgrade'; mode: 'skip' | 'long' }
   | { type: 'kick'; kind: KickKind; dist: number; angle: number; power?: number; tx?: number; tz?: number }
   | { type: 'catch' }
   | { type: 'dropgoal' }
@@ -254,6 +264,9 @@ export type InputAction =
   | { type: 'snipe' }
   | { type: 'dodge'; dir: -1 | 1 }
   | { type: 'setplay'; id: SetPlayId };
+
+/** auto = the best runner that way; skip = miss out the first man; pop = short flat ball to the nearest support. */
+export type PassMode = 'auto' | 'skip' | 'pop';
 
 /** Open-play kicks: punt (long), box (9 only), grubber, chip, high (up-and-under), touch, cross (cross-field). */
 export type KickKind = 'punt' | 'grubber' | 'box' | 'chip' | 'high' | 'touch' | 'cross';

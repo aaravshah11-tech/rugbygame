@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { InputState, KickKind } from '../game/types';
+import type { InputState, KickKind, PassMode } from '../game/types';
 import { haptic } from '../util/haptics';
 
 /** Floating virtual joystick: appears wherever the thumb lands in the bottom-left zone. */
@@ -195,6 +195,58 @@ const TackleIcon = () => (
   </svg>
 );
 
+/**
+ * PASS button feel (Gameplay 2.0), all on the frame the finger moves:
+ *  - finger down: the receiver lights up at once (passPrime)
+ *  - tap: short pass on release   - hold: long pass fires as soon as the hold is long enough
+ *  - double-tap: the second tap turns the pass still in the hands into a skip pass
+ *  - swipe across the button: pop pass that way
+ */
+const PASS_HOLD_MS = 200;
+const DOUBLE_TAP_MS = 260;
+function usePassButton(input: InputState, dir: -1 | 0 | 1, offload: boolean) {
+  const st = useRef<{ down: number; x: number; fired: boolean; timer: number; lastFire: number }>({ down: 0, x: 0, fired: false, timer: 0, lastFire: -9999 });
+  useEffect(() => () => clearTimeout(st.current.timer), []);
+  const fire = (long: boolean, mode: PassMode = 'auto', d: -1 | 0 | 1 = dir) => {
+    const s = st.current;
+    if (s.fired) return;
+    s.fired = true;
+    clearTimeout(s.timer);
+    s.lastFire = performance.now();
+    input.actions.push({ type: 'pass', long: !offload && long, dir: d, mode });
+  };
+  return {
+    onDown: (e: React.PointerEvent) => {
+      const s = st.current;
+      const now = performance.now();
+      // second tap straight after a pass: make it a skip pass
+      if (!offload && now - s.lastFire < DOUBLE_TAP_MS) {
+        s.fired = true;
+        s.lastFire = -9999;
+        input.actions.push({ type: 'passUpgrade', mode: 'skip' });
+        return;
+      }
+      s.down = now;
+      s.x = e.clientX;
+      s.fired = false;
+      input.actions.push({ type: 'passPrime', dir });
+      if (!offload) s.timer = window.setTimeout(() => (fire(true), haptic('light')), PASS_HOLD_MS);
+    },
+    onMove: (e: React.PointerEvent) => {
+      const s = st.current;
+      if (s.fired || offload) return;
+      const dx = e.clientX - s.x;
+      if (Math.abs(dx) > 26) fire(false, 'pop', dx > 0 ? 1 : -1);
+    },
+    onUp: (_e: React.PointerEvent, cancelled: boolean) => {
+      const s = st.current;
+      clearTimeout(s.timer);
+      if (cancelled || s.fired) return;
+      fire(false);
+    },
+  };
+}
+
 /** Context buttons: attack set when the user has the ball, defence set otherwise. */
 /** Swipe left/right on the right half of the screen to dodge (sidestep). */
 /** Right-hand swipes with the ball: left/right = quick pass that way, up = sidestep. */
@@ -236,6 +288,8 @@ export function ActionButtons({
   ruck,
   canDrop = false,
   nearDef = false,
+  stepUseful = true,
+  diveRange = true,
   offload = false,
   ruckDef = 'none',
   ruckBall = null,
@@ -251,6 +305,8 @@ export function ActionButtons({
   ruck: 'attack' | 'defend' | null;
   canDrop?: boolean;
   nearDef?: boolean;
+  stepUseful?: boolean;
+  diveRange?: boolean;
   offload?: boolean;
   ruckDef?: 'none' | 'contest' | 'fan';
   ruckBall?: 'quick' | 'slow' | 'danger' | null;
@@ -262,7 +318,9 @@ export function ActionButtons({
   passMode?: 'two' | 'one';
   atBase?: boolean;
 }) {
-  const passStart = useRef(0);
+  const passC = usePassButton(input, 0, !!offload);
+  const passL = usePassButton(input, -1, !!offload);
+  const passR = usePassButton(input, 1, !!offload);
   const sprint = {
     onDown: () => (input.sprintHold = true),
     onUp: () => (input.sprintHold = false),
@@ -326,7 +384,7 @@ export function ActionButtons({
         >
           <TackleIcon />
         </ActionButton>
-        <ActionButton label="Dive" size="med" color="gold" pos={{ right: 98, bottom: 0 }} onDown={() => input.actions.push({ type: 'dive' })} />
+        <ActionButton label="Dive" size="med" color="gold" hidden={diveRange === false} pos={{ right: 98, bottom: 0 }} onDown={() => input.actions.push({ type: 'dive' })} />
         <ActionButton label="Switch" size="sm" color="dark" pos={{ right: 110, bottom: 92 }} onDown={() => input.actions.push({ type: 'switch' })} />
         <ActionButton label="Sprint" size="sm" color="cyan" pos={{ right: 196, bottom: 8 }} {...sprint} />
       </div>
@@ -355,16 +413,11 @@ export function ActionButtons({
       {passMode === 'one' ? (
         <ActionButton
           label={offload ? 'Offload' : 'Pass'}
-          sub={offload ? 'in the tackle' : 'hold = long'}
+          sub={offload ? 'in the tackle' : 'hold long · 2× skip'}
           size="big"
           color={offload ? 'gold' : 'neon'}
           pos={{ right: 0, bottom: 4 }}
-          onDown={() => (passStart.current = performance.now())}
-          onUp={(_e, cancelled) => {
-            if (cancelled) return;
-            // dir 0: to the side the joystick points, or the best-placed runner
-            input.actions.push({ type: 'pass', long: !offload && performance.now() - passStart.current > 320, dir: 0 });
-          }}
+          {...passC}
         >
           <PassIcon dir={1} />
         </ActionButton>
@@ -374,30 +427,22 @@ export function ActionButtons({
       <ActionButton
         label={offload ? 'Offload' : 'Pass'}
         tk="pass-left"
-        sub={offload ? 'in the tackle' : 'hold = long'}
+        sub={offload ? 'in the tackle' : 'hold long · 2× skip'}
         size="big"
         color={offload ? 'gold' : 'neon'}
         pos={{ right: 92, bottom: 4 }}
-        onDown={() => (passStart.current = performance.now())}
-        onUp={(_e, cancelled) => {
-          if (cancelled) return;
-          input.actions.push({ type: 'pass', long: !offload && performance.now() - passStart.current > 320, dir: -1 });
-        }}
+        {...passL}
       >
         <PassIcon dir={-1} />
       </ActionButton>
       <ActionButton
         label={offload ? 'Offload' : 'Pass'}
         tk="pass-right"
-        sub={offload ? 'in the tackle' : 'hold = long'}
+        sub={offload ? 'in the tackle' : 'hold long · 2× skip'}
         size="big"
         color={offload ? 'gold' : 'neon'}
         pos={{ right: 0, bottom: 4 }}
-        onDown={() => (passStart.current = performance.now())}
-        onUp={(_e, cancelled) => {
-          if (cancelled) return;
-          input.actions.push({ type: 'pass', long: !offload && performance.now() - passStart.current > 320, dir: 1 });
-        }}
+        {...passR}
       >
         <PassIcon dir={1} />
       </ActionButton>
@@ -406,7 +451,7 @@ export function ActionButtons({
       <ActionButton label="Sprint" size="sm" color="cyan" pos={{ right: 104, bottom: 104 }} {...sprint} />
       {kickButton(kickKind ?? 'punt', 'Kick', kickLabel ?? 'tap · swipe', { right: 8, bottom: 112 })}
       <ActionButton label="Hand-off" size="sm" color="pink" hidden={!nearDef} pos={{ right: 186, bottom: 14 }} onDown={() => input.actions.push({ type: 'handoff' })} />
-      <ActionButton label="Step" sub="sidestep" size="sm" color="cyan" pos={{ right: 186, bottom: 86 }} onDown={() => input.actions.push({ type: 'sidestep' })} />
+      <ActionButton label="Step" sub="sidestep" size="sm" color="cyan" hidden={stepUseful === false} pos={{ right: 186, bottom: 86 }} onDown={() => input.actions.push({ type: 'sidestep' })} />
       <ActionButton label="Drop goal" size="sm" color="cyan" hidden={!canDrop} pos={{ right: 196, bottom: 160 }} onDown={() => input.actions.push({ type: 'dropgoal' })} />
     </div>
   );
@@ -549,7 +594,8 @@ export function KickPicker({
  * direction aims it; a little swipe grubbers it along the ground, a big swipe kicks it long
  * (longer and faster = further). From the base, a big swipe is a box kick.
  */
-export function KickSwipe({ input, base, onClose }: { input: InputState; base: KickKind; onClose: () => void }) {
+export function KickSwipe({ input, base, onClose, pro = false }: { input: InputState; base: KickKind; onClose: () => void; pro?: boolean }) {
+  const meter = useKickMeter(pro);
   const st = useRef<{ id: number; x: number; y: number; t: number; peak: number; last: { y: number; t: number } } | null>(null);
   const [trail, setTrail] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [kind, setKind] = useState<KickKind | null>(null);
@@ -611,7 +657,7 @@ export function KickSwipe({ input, base, onClose }: { input: InputState; base: K
         // long kicks: length and speed both add distance; grubbers and chips: length
         const amt = r.k === longKind ? 0.45 * r.amt + 0.55 * Math.min(1, Math.max(0, vy - 0.5) / 2.2) : r.amt;
         const dist = spec.min + (spec.max - spec.min) * Math.max(0, Math.min(1, amt));
-        input.actions.push({ type: 'kick', kind: spec.kind, dist, angle: r.angle, power: r.k === longKind && vy > 3.4 ? 1.12 : 0.85 });
+        input.actions.push({ type: 'kick', kind: spec.kind, dist, angle: r.angle, power: pro ? meterPower(meter.read()) : r.k === longKind && vy > 3.4 ? 1.12 : 0.85 });
         input.kickAim.active = false;
         haptic('tackle');
         onClose();
@@ -622,6 +668,13 @@ export function KickSwipe({ input, base, onClose }: { input: InputState; base: K
           <line x1={trail.x0} y1={trail.y0} x2={trail.x1} y2={trail.y1} />
           <circle cx={trail.x0} cy={trail.y0} r={10} />
         </svg>
+      )}
+      {pro && (
+        <div className="kick-meter" aria-label="Kick timing meter">
+          <span className="km-sweet" />
+          <i ref={meter.ref} />
+          <small>PRO · let go in the green</small>
+        </div>
       )}
       <div className="kick-aim-hud">
         <b>{kind === 'grubber' ? 'GRUBBER' : kind === 'chip' ? 'CHIP' : kind ? (kind === 'box' ? 'BOX KICK' : 'LONG KICK') : 'KICK'}</b>
@@ -639,6 +692,34 @@ export function KickSwipe({ input, base, onClose }: { input: InputState; base: K
       </button>
     </div>
   );
+}
+
+/**
+ * Pro controls kick meter: a marker sweeps the bar; where it is when you let go sets the strike.
+ * The green sweet spot (0.72-0.86) is a clean, full strike; early is short, late is overhit and sprays.
+ */
+function useKickMeter(on: boolean) {
+  const ref = useRef<HTMLElement>(null);
+  const v = useRef(0);
+  useEffect(() => {
+    if (!on) return;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const ph = ((now - t0) / 1100) % 2;
+      v.current = ph < 1 ? ph : 2 - ph;
+      if (ref.current) ref.current.style.left = `${v.current * 100}%`;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [on]);
+  return { ref, read: () => v.current };
+}
+/** meter position (0..1) -> kick power: 0.85 is perfect, under 0.6 falls short, over 1 sprays */
+export function meterPower(m: number) {
+  if (m >= 0.72 && m <= 0.86) return 0.85;
+  return m < 0.72 ? 0.35 + (m / 0.72) * 0.5 : 0.85 + ((m - 0.86) / 0.14) * 0.35;
 }
 
 /** CATCH: tap just before the high ball arrives for a clean take. */

@@ -224,12 +224,14 @@ export function movePlayers(eng: MatchEngine, dt: number) {
     if (p.state === 'bound') acc = 4;
     else {
       const slowing = want < cur - 0.2;
-      acc = (slowing ? 9.5 : 7.5 * accStat) * Fun.accMult(eng);
+      const F = CFG.feel;
+      const mine = p === eng.controlled && p.side === 0 && !eng.simBot;
+      acc = (slowing ? F.decel : F.accel * accStat) * Fun.accMult(eng) * (mine ? F.userAccelMult : 1);
       if (cur > 2.5 && want > 0.5) {
         const cos = (p.vx * dvx + p.vz * dvz) / (cur * want);
         const turn = Math.acos(clamp(cos, -1, 1)); // 0 .. PI
-        if (turn > 0.6) {
-          const pen = clamp((turn - 0.6) / 2, 0, 1) * (0.55 - agi * 0.3);
+        if (turn > F.turnStart) {
+          const pen = clamp((turn - F.turnStart) / 2, 0, 1) * (0.55 - agi * 0.3) * (mine ? F.userTurnMult : 1);
           dvx *= 1 - pen;
           dvz *= 1 - pen;
           acc *= 0.65 + agi * 0.35;

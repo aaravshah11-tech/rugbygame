@@ -4,6 +4,7 @@ import { displayName, effectiveRatings, playerOvr } from '../data/players';
 import type { Ratings } from '../data/players';
 import { venueFor } from '../data/venues';
 import type { Venue } from '../data/venues';
+import { haptic } from '../util/haptics';
 import { audio } from '../util/audio';
 import { clamp, rand } from '../util/rng';
 import { dirOf, dist, hashCode, indicatorColor } from './engine/shared';
@@ -13,7 +14,7 @@ import type { Ball, KickType, P, Phase, ReplayFrame, Side } from './engine/share
 import { CFG } from './gameConfig';
 import { BALL_SCALE, createBall } from './model';
 import { FIELD } from './field';
-import type { CommentaryTone, EngineEvent, EngineResult, HudState, InputAction, InputState, KickKind, MatchConfig, MiniGameKind, SetPlayId, TeamSetup } from './types';
+import type { CommentaryTone, EngineEvent, EngineResult, HudState, InputAction, InputState, KickKind, MatchConfig, MiniGameKind, PassMode, SetPlayId, TeamSetup } from './types';
 import type { AnimName, PlayerAsset } from './view/assets';
 import { Avatar, makeTeamKit } from './view/avatar';
 import { BallFx, Particles, PostFX, Selector } from './view/effects';
@@ -776,6 +777,8 @@ export class MatchEngine {
 
   pop(text: string, tone: 'good' | 'bad' | 'big') {
     this.emit({ type: 'pop', text, tone });
+    // haptics on every key moment the pop marks (line breaks, offloads, knock-ons, turnovers...)
+    if (!this.simBot) haptic(tone === 'big' ? 'bighit' : 'medium');
   }
 
   update(dt: number) {
@@ -890,6 +893,8 @@ export class MatchEngine {
       ruckBall: this.ruck ? this.ruckBall(this.ruck) : null,
       canDrop: this.canDropGoal(),
       nearDef: !!(c && this.ball.carrier === c && c.side === 0 && this.phase === 'play' && this.nearestOpponent(c, 3.2)),
+      stepUseful: !!(c && this.ball.carrier === c && c.side === 0 && this.phase === 'play' && this.teams[1].some((o) => o.state === 'free' && (o.x - c.x) * dirOf(0) > -0.5 && dist(o.x, o.z, c.x, c.z) < 9)),
+      diveRange: !!(c && this.ball.carrier && this.ball.carrier.side === 1 && dist(c.x, c.z, this.ball.carrier.x, this.ball.carrier.z) < 5.5),
       offload: !!this.offload,
       penTouch: !!this.penTouch,
       maulDefend: !!(this.maul && this.maul.att === 1),
@@ -1108,12 +1113,12 @@ export class MatchEngine {
    * Best receiver on side s (+1/-1 in world z). Short passes look for a runner 4-10m away who is
    * behind the ball and not swamped by a defender; long (skip) passes look 12-20m out and skip the first man.
    */
-  passTarget(passer: P, s: number, long: boolean): P | undefined {
-    return BallPlay.passTarget(this, passer, s, long);
+  passTarget(passer: P, s: number, long: boolean, mode: PassMode = 'auto'): P | undefined {
+    return BallPlay.passTarget(this, passer, s, long, mode);
   }
 
-  doPass(passer: P, long: boolean, dirHint: -1 | 0 | 1, spin = false, force?: P): boolean {
-    return BallPlay.doPass(this, passer, long, dirHint, spin, force);
+  doPass(passer: P, long: boolean, dirHint: -1 | 0 | 1, spin = false, force?: P, mode: PassMode = 'auto'): boolean {
+    return BallPlay.doPass(this, passer, long, dirHint, spin, force, mode);
   }
 
   updatePass(dt: number) {
@@ -1148,6 +1153,8 @@ export class MatchEngine {
   }
 
   catchPressT = -9;
+  /** PASS pressed: the receiver it will go to (ring on the pitch) and when */
+  passPrime: { target: P; t: number } | null = null;
   aimFreeze = false;
   /** Slow motion while KICK is held and the user lines it up. */
   setKickHold(on: boolean) {

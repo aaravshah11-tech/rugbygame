@@ -489,3 +489,46 @@ html[data-gfx='low'] .actions .abtn {
 .match-goals.end { margin: 10px auto 4px; width: fit-content; animation: none; }
 .match-goals .met { color: var(--cyan); }
 .match-goals .missed { color: var(--muted); }
+
+/* Pro controls kick meter */
+.kick-meter {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--sab) + 96px);
+  transform: translateX(-50%);
+  width: min(320px, 60vw);
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.22) 70%, rgba(255, 80, 80, 0.45));
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  pointer-events: none;
+}
+.kick-meter .km-sweet {
+  position: absolute;
+  left: 72%;
+  width: 14%;
+  top: 0;
+  bottom: 0;
+  background: rgba(var(--neon-rgb), 0.85);
+}
+.kick-meter i {
+  position: absolute;
+  top: -5px;
+  width: 4px;
+  height: 22px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 8px #fff;
+}
+.kick-meter small {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--text);
+}

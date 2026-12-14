@@ -104,6 +104,8 @@ export interface P {
 }
 
 export interface PassFlight {
+  /** engine time the pass was thrown (double-tap window) */
+  startT?: number;
   fx: number;
   fz: number;
   tx: number;
