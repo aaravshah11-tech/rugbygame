@@ -1,4 +1,5 @@
 import type { RefSignal } from '../game/types';
+import type { ReactElement } from 'react';
 
 /**
  * The referee's arm signals, drawn as a little stick figure (original art): penalty = arm up at
@@ -16,8 +17,8 @@ export function RefSignalIcon({ signal }: { signal: RefSignal }) {
       <line x1="24" y1="32" x2="30" y2="45" />
     </g>
   );
-  let arms: JSX.Element;
-  let extra: JSX.Element | null = null;
+  let arms: ReactElement;
+  let extra: ReactElement | null = null;
   const L = (x2: number, y2: number, x1 = 24, y1 = 19) => <line x1={x1} y1={y1} x2={x2} y2={y2} />;
   switch (signal) {
     case 'penalty':
