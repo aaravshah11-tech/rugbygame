@@ -37,6 +37,11 @@ export const CFG = {
     pressureClose: 2.3, // ...within 1.3 m (in his face)
     tiredPassErr: 0.6, // extra pass error at empty stamina
     proPassErr: 1.3, // Pro controls: no assist on your passes
+    /** sidestep: plant time (s), speed kept while planted, sideways burst (m/s), snap acceleration */
+    stepPlant: 0.09,
+    stepPlantSlow: 0.55,
+    stepBurst: 8,
+    stepAcc: 22,
     passHoldLong: 0.2, // seconds PASS must be held to throw it long (fires at once, no waiting for release)
     doubleTapWindow: 0.26, // seconds after a pass for a second tap to turn it into a skip pass
   },
@@ -54,6 +59,28 @@ export const CFG = {
   grubber: { vy: 3.2, restitution: 0.45, keep: 0.8, friction: 1.0 },
   replaySpeed: 0.45,
   /** How often replays play (seconds are match-engine seconds, roughly real seconds). */
+  /** Gameplay 2.0 contact: which tackle you get and how often it says so. */
+  contact: {
+    /** a front-on hit this soon (s) after the catch is a smother: ball and man wrapped up */
+    smotherWindow: 0.55,
+    /** a smothered carrier held up on his feet, a maul forms */
+    smotherMaul: 0.35,
+    /** chance a passive front-on tackle is a chop round the legs (scaled by tackling / 80) */
+    chopChance: 0.4,
+    /** chance the tackle type flashes up on screen (your tackles, and tackles on you) */
+    labelChance: 0.55,
+    /** speed (m/s) a fended-off tackler is shoved back at */
+    fendShove: 3.4,
+  },
+  /** Try finishes: how the scorer gets the ball down. */
+  tryFinish: {
+    /** |z| beyond this is a corner finish */
+    cornerZ: 26,
+    /** a defender within this (m) means he's forced over under pressure */
+    pressureR: 2.6,
+    /** faster than this (m/s) he dives and slides in */
+    diveSpeed: 6.2,
+  },
   replays: {
     minGap: 120, // never two replays within this many seconds
     userTry: 0.33, // your tries after the first one

@@ -14,6 +14,10 @@ import type { PassKind } from '../passMotion';
 
 export interface P {
   side: Side;
+  /** game time the ball last reached him (smother tackles land on a fresh catch) */
+  gotBallT?: number;
+  /** length of the sidestep in progress (plant, then burst) */
+  stepT0?: number;
   num: number;
   data: Player;
   r: Ratings;

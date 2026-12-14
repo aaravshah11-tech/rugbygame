@@ -324,6 +324,7 @@ export function giveBall(eng: MatchEngine, p: P) {
   }
   b.state = 'held';
   b.carrier = p;
+  p.gotBallT = eng.time;
   p.heldTried = false;
   b.pass = null;
   b.goalCheck = null;

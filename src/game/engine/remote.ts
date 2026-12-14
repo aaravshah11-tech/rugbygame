@@ -89,7 +89,7 @@ export function remoteActions(eng: MatchEngine) {
         break;
       case 'step':
         if (hasBall && c!.sidestepT <= 0) {
-          c!.sidestepT = 0.35;
+          c!.sidestepT = c!.stepT0 = 0.35;
           c!.sideDir = Math.sign(r.inp.mz) || 1;
           c!.fx = c!.sideDir * Math.cos(c!.heading) > 0 ? 'sidestepR' : 'sidestepL';
         }

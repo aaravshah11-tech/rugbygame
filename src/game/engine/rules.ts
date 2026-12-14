@@ -97,6 +97,46 @@ export function resolveCall(eng: MatchEngine, id: string) {
 }
 
 // ---------------------------------------------------------------- scoring
+/**
+ * How the ball goes down: a dive and slide at pace, a one-handed dive in at the corner, forced
+ * over with a defender on him, or a simple two-handed place when there's no one near. He keeps
+ * his momentum along the ground (the try is already given: he's over the line).
+ */
+function tryFinish(eng: MatchEngine, c: P) {
+  const T = CFG.tryFinish;
+  const sp = Math.hypot(c.vx, c.vz);
+  const press = eng.teams[other(c.side)].some((o) => o.state !== 'off' && dist(o.x, o.z, c.x, c.z) < T.pressureR);
+  let label = '';
+  let keep: number;
+  if (Math.abs(c.z) > T.cornerZ && sp > 4) {
+    c.fx = 'dive';
+    keep = 0.95;
+    label = 'IN AT THE CORNER!';
+  } else if (press) {
+    c.fx = 'lieFrontPlace';
+    keep = 0.45;
+    label = rand.chance(0.5) ? 'FORCES HIS WAY OVER!' : 'OVER UNDER PRESSURE!';
+  } else if (sp > T.diveSpeed) {
+    c.fx = 'dive';
+    keep = 0.85;
+    label = rand.chance(0.5) ? 'DIVES OVER!' : 'SLIDES IN!';
+  } else {
+    c.fx = 'lieFrontPlace';
+    keep = 0.25;
+  }
+  // down on the ground and sliding on, then up for the celebration
+  c.state = 'down';
+  c.timer = keep > 0.5 ? 1.1 : 0.8;
+  c.bind = undefined;
+  c.vx *= keep;
+  c.vz *= keep;
+  // never slide out over the dead-ball line
+  const room = FIELD.tryX + 9 - Math.abs(c.x);
+  const along = Math.abs(c.vx) / 5;
+  if (along > room) c.vx *= room / along;
+  if (label && !eng.simBot) eng.pop(label, c.side === 0 ? 'good' : 'bad');
+}
+
 export function scoreTry(eng: MatchEngine, c: P) {
   const side = c.side;
   const fun = Fun.onTry(eng, side);
@@ -105,12 +145,10 @@ export function scoreTry(eng: MatchEngine, c: P) {
   eng.ps(c).tries++;
   eng.stadium.event((side === 0) === eng.cfg.userIsHome ? 'tryHome' : 'tryAway');
   if (eng.stadium.spec.layout !== 'fields') audio.paHorn();
-  c.fx = 'dive';
   if (side === 0) eng.stats.tries++;
   eng.phase = 'dead';
   eng.ball.state = 'dead';
-  c.state = 'free';
-  c.vx = c.vz = 0;
+  tryFinish(eng, c);
   eng.whistle();
   audio.cheer(side === 0 ? 1.2 : 0.7);
   haptic('try');

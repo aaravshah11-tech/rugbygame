@@ -200,9 +200,18 @@ export function movePlayers(eng: MatchEngine, dt: number) {
       }
       p.stamina = clamp(p.stamina + CFG.stamina.aiRecover * dt, 0, 1);
     }
-    if (p.sidestepT > 0 && eng.ball.carrier === p) {
-      dvz += p.sideDir * 7;
-      dvx += dirOf(p.side) * 2;
+    // Sidestep: plant the outside foot (a short check, weight going the other way), then explode
+    // off it sideways and forwards.
+    const stepping = p.sidestepT > 0 && eng.ball.carrier === p;
+    if (stepping) {
+      const S = CFG.feel;
+      if (p.sidestepT > (p.stepT0 ?? 0.35) - S.stepPlant) {
+        dvx *= S.stepPlantSlow;
+        dvz = dvz * S.stepPlantSlow - p.sideDir * 1.2;
+      } else {
+        dvz += p.sideDir * S.stepBurst;
+        dvx += dirOf(p.side) * 2.4;
+      }
     }
     // Passing on the run: the passer keeps his line and pace through the pass and follow-through
     // (no checking stride, no sudden peel-off to a support spot).
@@ -238,6 +247,7 @@ export function movePlayers(eng: MatchEngine, dt: number) {
         }
       }
     }
+    if (stepping) acc = Math.max(acc, CFG.feel.stepAcc);
     p.vx += (dvx - p.vx) * Math.min(1, dt * acc);
     p.vz += (dvz - p.vz) * Math.min(1, dt * acc);
     p.x += p.vx * dt;
@@ -679,7 +689,7 @@ function smartCarrier(eng: MatchEngine, dt: number, c: P) {
       const sup = rand.chance(0.45) ? Brain.supportInSpace(eng, c, 10) : null;
       if (sup && eng.doPass(c, false, Brain.passHint(eng, sup.z - c.z), false, sup)) return;
       if (c.r.pace >= c.r.strength - 5) {
-        c.sidestepT = 0.35;
+        c.sidestepT = c.stepT0 = 0.35;
         c.sideDir = Math.sign(c.z - nearestP.z) || 1;
         c.fx = c.sideDir * Math.cos(c.heading) > 0 ? 'sidestepR' : 'sidestepL';
       } else {
@@ -708,7 +718,7 @@ function smartCarrier(eng: MatchEngine, dt: number, c: P) {
       if (eng.doPass(c, rand.chance(0.3), 0)) return;
     }
     if (r < 0.7 && c.sidestepT <= 0 && rand.chance(c.r.pace / 160)) {
-      c.sidestepT = 0.35;
+      c.sidestepT = c.stepT0 = 0.35;
       c.sideDir = Math.sign(c.z - nearestP.z) || 1;
       c.fx = c.sideDir * Math.cos(c.heading) > 0 ? 'sidestepR' : 'sidestepL';
     } else if (c.handoffT <= 0 && rand.chance(c.r.strength / 200)) {
@@ -795,7 +805,7 @@ function legacyCarrier(eng: MatchEngine, dt: number, c: P) {
       if (eng.doPass(c, rand.chance(0.3), 0)) return;
     }
     if (r < 0.7 && c.sidestepT <= 0 && rand.chance(c.r.pace / 160)) {
-      c.sidestepT = 0.35;
+      c.sidestepT = c.stepT0 = 0.35;
       c.sideDir = Math.sign(c.z - nearestP.z) || 1;
       c.fx = c.sideDir * Math.cos(c.heading) > 0 ? 'sidestepR' : 'sidestepL';
       if (c.side === 0) Brain.noteStep(eng, c);

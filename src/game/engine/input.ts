@@ -164,7 +164,7 @@ export function handleAction(eng: MatchEngine, a: InputAction) {
     case 'sidestep':
       if (c && userHasBall && c.sidestepT <= 0 && c.sidestepCD <= 0 && Fun.spinMove(eng, c)) break;
       if (c && userHasBall && c.sidestepT <= 0 && c.sidestepCD <= 0) {
-        c.sidestepT = 0.35;
+        c.sidestepT = c.stepT0 = 0.35;
         c.sidestepCD = 1.5;
         c.sideDir = eng.input.moveX !== 0 ? Math.sign(eng.input.moveX) * eng.camRightSign() : c.z > 0 ? -1 : 1;
         c.fx = c.sideDir * Math.cos(c.heading) > 0 ? 'sidestepR' : 'sidestepL';
@@ -220,7 +220,7 @@ export function handleAction(eng: MatchEngine, a: InputAction) {
       break;
     case 'dodge':
       if (c && userHasBall && c.sidestepT <= 0 && c.sidestepCD <= 0) {
-        c.sidestepT = 0.4;
+        c.sidestepT = c.stepT0 = 0.4;
         c.sidestepCD = 1.5;
         c.sideDir = a.dir * eng.camRightSign();
         c.fx = c.sideDir * Math.cos(c.heading) > 0 ? 'sidestepR' : 'sidestepL';

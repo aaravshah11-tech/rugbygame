@@ -1154,6 +1154,8 @@ export class MatchEngine {
 
   catchPressT = -9;
   /** PASS pressed: the receiver it will go to (ring on the pitch) and when */
+  /** the type of the last tackle made (smother, chop, dominant...) */
+  lastTackle: import('./engine/contact').TackleKind = 'front';
   passPrime: { target: P; t: number } | null = null;
   aimFreeze = false;
   /** Slow motion while KICK is held and the user lines it up. */

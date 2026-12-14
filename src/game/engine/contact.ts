@@ -141,9 +141,26 @@ export function attemptTackle(eng: MatchEngine, t: P, c: P, dive: boolean) {
     c.vz *= 0.75;
     // the carrier rides it: a fend if they had their arm out, otherwise a stumble through the contact
     if (!c.av.busy) c.fx = c.handoffT > 0 ? 'handoff' : 'stumble';
+    if (c.handoffT > 0) {
+      // the fend: a straight arm into the chest shoves him off backwards and down
+      let ax = t.x - c.x;
+      let az = t.z - c.z;
+      const ad = Math.hypot(ax, az) || 1;
+      ax /= ad;
+      az /= ad;
+      t.wrap = undefined;
+      t.fx = 'hitBack';
+      t.heading = t.face = Math.atan2(-az, -ax);
+      t.vx = ax * CFG.contact.fendShove;
+      t.vz = az * CFG.contact.fendShove;
+      c.vx /= 0.75 / 0.9;
+      c.vz /= 0.75 / 0.9;
+      audio.thud(0.45);
+      if (c.side === 0 || t.side === 0) eng.pop('HAND OFF!', c.side === 0 ? 'good' : 'bad');
+    }
     if (rand.chance(0.6)) eng.say(line('brokenTackle'), c.side === 0 ? 'good' : 'bad');
     eng.ms.missed[t.side]++;
-    if (c.side === 0) eng.pop('BROKEN TACKLE!', 'good');
+    if (c.side === 0 && c.handoffT <= 0) eng.pop('BROKEN TACKLE!', 'good');
   }
 }
 
@@ -262,15 +279,18 @@ export function tickCommit(eng: MatchEngine, t: P, dt: number): boolean {
  * the two go down together in the direction of the hit (driven back on a dominant tackle,
  * twisted sideways from the side, carried on forwards from behind).
  */
+export type TackleKind = 'front' | 'side' | 'behind' | 'ankle' | 'smother' | 'chop' | 'dominant';
+
 function shapeTackle(eng: MatchEngine, t: P, c: P, big: boolean) {
   const cls = classify(t, c, curDive || t.diveT > 0 || t.av.busy === 'dive');
   const { ux, uz, lat } = cls;
-  const tk = curTk ?? cls.tk;
+  let tk = curTk ?? cls.tk;
   // the hit's angle follows the committed type (front-on stays front-on through the last steer)
   const along = tk === 'tackleFront' ? Math.min(cls.along, -0.5) : tk === 'tackleSide' ? clamp(cls.along, -0.44, 0.44) : cls.along;
   // dominant: the tackler wins the collision and drives him back
   const dominant = big || rand.chance(clamp(0.35 + (t.r.tackling + t.r.strength - 2 * c.r.strength) / 160, 0.15, 0.7));
   let ck: AnimName;
+  let kind: TackleKind = tk === 'ankleTap' ? 'ankle' : along > 0.45 ? 'behind' : along < -0.45 ? 'front' : 'side';
   let vx: number;
   let vz: number;
   const cs = Math.hypot(c.vx, c.vz);
@@ -279,7 +299,20 @@ function shapeTackle(eng: MatchEngine, t: P, c: P, big: boolean) {
     ck = 'hitFwd';
     vx = c.vx * 0.45;
     vz = c.vz * 0.45;
+  } else if (along < -0.45 && eng.time - (c.gotBallT ?? -9) < CFG.contact.smotherWindow) {
+    // smother: he's hit as the ball arrives, arms wrapped round ball and man, held up on his feet
+    kind = 'smother';
+    ck = 'hitBack';
+    vx = ux * 1.4;
+    vz = uz * 1.4;
+  } else if (along < -0.45 && !dominant && rand.chance(CFG.contact.chopChance * (t.r.tackling / 80))) {
+    // chop: low round the legs, the carrier topples forwards over the tackler
+    kind = 'chop';
+    ck = 'hitFwd';
+    vx = c.vx * 0.3;
+    vz = c.vz * 0.3;
   } else if (along < -0.45 && dominant) {
+    kind = 'dominant';
     // front-on and dominant: knocked backwards
     ck = 'hitBack';
     const drive = big ? 4.6 : 2.4;
@@ -293,6 +326,9 @@ function shapeTackle(eng: MatchEngine, t: P, c: P, big: boolean) {
     vz = uz * (dominant ? 2.2 : 1.3) + c.vz * k;
   }
   void cs;
+  if (big) kind = 'dominant';
+  eng.lastTackle = kind;
+  if (kind === 'smother') tk = 'smother';
   if (t.av.busy !== tk) t.fx = tk;
   else t.fx = null;
   c.fx = ck;
@@ -339,6 +375,8 @@ function shapeTackle(eng: MatchEngine, t: P, c: P, big: boolean) {
     mate.wrap = { o: c, t: 0, T: 0.85 };
   }
 }
+
+const TACKLE_LABEL: Partial<Record<TackleKind, string>> = { smother: 'SMOTHERED!', chop: 'CHOP TACKLE', dominant: 'DOMINANT TACKLE', ankle: 'ANKLE TAP!' };
 
 export function tackleMade(eng: MatchEngine, t: P, c: P) {
   const speed = Math.hypot(t.vx, t.vz) + Math.hypot(c.vx, c.vz);
@@ -393,8 +431,12 @@ export function tackleMade(eng: MatchEngine, t: P, c: P) {
     return;
   }
 
+  const kind = eng.lastTackle;
+  if (!big && (t.side === 0 || c.side === 0) && TACKLE_LABEL[kind] && rand.chance(CFG.contact.labelChance)) eng.pop(TACKLE_LABEL[kind]!, t.side === 0 ? 'good' : 'bad');
+  // a smother wraps the ball up too: no offload out of it
+  const smothered = kind === 'smother';
   // The user's carrier gets a split-second, in slow motion, to offload in the tackle.
-  if (c.side === 0 && c === eng.controlled && !eng.cfg.drill) {
+  if (c.side === 0 && c === eng.controlled && !eng.cfg.drill && !smothered) {
     eng.offload = { c, t, left: 0.55 };
     eng.timeScale = 0.35;
     eng.emit({ type: 'hud', hud: eng.hud() });
@@ -405,7 +447,7 @@ export function tackleMade(eng: MatchEngine, t: P, c: P) {
     const tgt = Brain.offloadTarget(eng, c);
     const { lead, late } = Brain.scoreState(eng, 1);
     const k = eng.dc.offload * (c.r.handling / 82) * (late && lead < 0 ? 1.5 : 1) * (big ? 0.4 : 1);
-    if (tgt && rand.chance(k)) {
+    if (tgt && !smothered && rand.chance(k)) {
       eng.pop('OFFLOAD!', 'bad');
       if (eng.doPass(c, false, Brain.passHint(eng, tgt.z - c.z), false, tgt)) return;
     }
@@ -480,8 +522,9 @@ export function afterContact(eng: MatchEngine, t: P, c: P) {
     eng.knockOn(c);
     return;
   }
-  // Held up by big forwards -> maul
-  if (c.num <= 8 && c.r.strength > 78 && rand.chance(0.05)) {
+  // Held up by big forwards -> maul (a smother keeps him on his feet far more often)
+  if ((c.num <= 8 && c.r.strength > 78 && rand.chance(0.05)) || (eng.lastTackle === 'smother' && rand.chance(CFG.contact.smotherMaul))) {
+    if (eng.lastTackle === 'smother') eng.say('Held up, maul!', c.side === 0 ? 'bad' : 'good');
     c.state = 'free';
     t.state = 'free';
     eng.startMaul(c.x, c.z, c.side, c);

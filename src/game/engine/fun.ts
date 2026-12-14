@@ -324,7 +324,7 @@ export function rumblePass(eng: MatchEngine, c: P, long: boolean, dir: -1 | 0 | 
 export function spinMove(eng: MatchEngine, c: P) {
   if (!eng.fun?.rumble) return false;
   c.spinT = 0.6;
-  c.sidestepT = 0.45;
+  c.sidestepT = c.stepT0 = 0.45;
   c.sidestepCD = 1.2;
   c.sideDir = c.z > 0 ? -1 : 1;
   c.fx = 'sidestepR';
