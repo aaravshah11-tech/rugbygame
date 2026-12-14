@@ -7,6 +7,7 @@ import { haptic } from '../../util/haptics';
 import { clamp, rand } from '../../util/rng';
 import { CFG } from '../gameConfig';
 import * as Brain from './brain';
+import * as Rules from './rules';
 import { FIELD } from '../field';
 import { dirOf, dist, line, other } from './shared';
 import type { P } from './shared';
@@ -511,9 +512,19 @@ export function afterContact(eng: MatchEngine, t: P, c: P) {
   const disc = eng.cfg.live ? 1 : t.side === 0 ? eng.dc.userDiscipline * (eng.tackleMod < 0 ? 2 : 1) : eng.dc.cpuIndiscipline;
   if (rand.chance(0.03 * eng.strict() * (c.sidestepT > 0 ? 3 : 1) * disc)) {
     eng.whistle();
+    eng.ref('High tackle!', 'penalty');
     eng.say('High tackle!', t.side === 0 ? 'bad' : 'good', `Penalty ${eng.teamShort(c.side)}`);
     const x = c.x;
     const z = c.z;
+    // how bad was it? most are a penalty, some a yellow, a few (a big, high hit) a red
+    const R = CFG.referee;
+    const roll = rand.next();
+    const card = eng.cfg.rules === 'arcade' || eng.cfg.drill ? null : roll < R.highRed * (eng.lastTackle === 'dominant' ? 2 : 1) ? 'red' : roll < R.highYellow ? 'yellow' : null;
+    if (card) {
+      eng.phase = 'dead';
+      Rules.foulPlayReview(eng, t, card, () => eng.stoppage(() => eng.awardPenalty(c.side, x, z)));
+      return;
+    }
     eng.stoppage(() => eng.awardPenalty(c.side, x, z));
     return;
   }

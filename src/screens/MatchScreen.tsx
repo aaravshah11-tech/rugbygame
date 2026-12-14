@@ -3,8 +3,9 @@ import { rand } from '../util/rng';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MatchEngine } from '../game/engine';
 import { loadPlayerAsset } from '../game/view/assets';
-import { createInput, type KickKind, type EngineEvent, type EngineResult, type HudState, type MatchConfig, type MiniGameRequest, type PenaltyChoice, type PlaceKickRequest, type SetPlayId } from '../game/types';
+import { createInput, type KickKind, type EngineEvent, type EngineResult, type HudState, type MatchConfig, type MiniGameRequest, type PenaltyChoice, type PlaceKickRequest, type SetPlayId, type RefSignal } from '../game/types';
 import { ActionButtons, setControlLayout, CatchButton, DodgeLayer, Joystick, KICKS, KickPicker, KickSwipe } from '../ui/controls';
+import { RefSignalIcon } from '../ui/RefSignal';
 import { MiniGame, PlaceKickUI, PROMPT_TIMEOUT, ScoreBug, ScrumBattle, usePromptTimeout, type Comm } from '../ui/overlays';
 import { audio } from '../util/audio';
 import { TeamLogo } from '../ui/logos';
@@ -91,7 +92,9 @@ export function MatchScreen({
   const [kickKind, setKickKind] = useState<KickKind>('punt');
   const [intro, setIntro] = useState<null | { title: string; sub: string }>(null);
   const [fullStats, setFullStats] = useState<import('../game/types').MatchStats | null>(null);
-  const [tmo, setTmo] = useState<null | 'check' | 'try' | 'notry'>(null);
+  const [tmo, setTmo] = useState<null | 'check' | 'try' | 'notry' | 'review' | 'done'>(null);
+  const [tmoWhat, setTmoWhat] = useState('');
+  const [refCall, setRefCall] = useState<null | { id: number; text: string; signal: RefSignal }>(null);
   const [teeRunner, setTeeRunner] = useState<string | null>(null);
   const [pops, setPops] = useState<{ id: number; text: string; tone: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -227,8 +230,15 @@ export function MatchScreen({
           break;
         case 'tmo':
           setTmo(e.stage);
-          if (e.stage !== 'check') setTimeout(() => setTmo(null), 1500);
+          setTmoWhat(e.what ?? '');
+          if (e.stage !== 'check' && e.stage !== 'review') setTimeout(() => setTmo(null), 1500);
           break;
+        case 'ref': {
+          const id = ++commId.current;
+          setRefCall({ id, text: e.text, signal: e.signal });
+          setTimeout(() => setRefCall((r) => (r && r.id === id ? null : r)), 2000);
+          break;
+        }
         case 'pop': {
           const id = ++commId.current;
           setPops((p) => [...p.slice(-1), { id, text: e.text, tone: e.tone }]);
@@ -577,11 +587,16 @@ export function MatchScreen({
           </>
         )}
         {hud.advantage && <div className={`adv-chip ${hud.advantage}`}>ADVANTAGE {hud.advantage === 'user' ? cfg.user.short : cfg.cpu.short}</div>}
-        {hud.sinBin.length > 0 && (
+        {(hud.sinBin.length > 0 || (hud.sentOff?.length ?? 0) > 0) && (
           <div className="sinbin">
             {hud.sinBin.map((b, i) => (
               <div key={i}>
                 <i className="ycard" /> {b.team} {b.name} <b>{b.left}</b>
+              </div>
+            ))}
+            {hud.sentOff?.map((b, i) => (
+              <div key={`r${i}`}>
+                <i className="ycard rcard" /> {b.team} {b.name}
               </div>
             ))}
           </div>
@@ -600,7 +615,16 @@ export function MatchScreen({
         {tmo && (
           <div className={`tmo tmo-${tmo}`}>
             <small>TMO REVIEW</small>
-            {tmo === 'check' ? 'CHECKING THE GROUNDING…' : tmo === 'try' ? 'TRY!' : 'NO TRY'}
+            {tmo === 'check' ? 'CHECKING THE GROUNDING…' : tmo === 'try' ? 'TRY!' : tmo === 'notry' ? 'NO TRY' : tmo === 'review' ? `${tmoWhat.toUpperCase()}…` : tmoWhat}
+          </div>
+        )}
+        {refCall && !replay && (
+          <div key={refCall.id} className={`ref-call ref-${refCall.signal}`}>
+            <RefSignalIcon signal={refCall.signal} />
+            <div>
+              <small>REFEREE</small>
+              {refCall.text}
+            </div>
           </div>
         )}
         {hud.call && !mini && (

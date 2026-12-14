@@ -498,7 +498,9 @@ export function resolveRuck(eng: MatchEngine) {
       if (rand.chance(rm.ruckContest * 0.22)) {
         rm.ruckContest = 0;
         eng.whistle();
-        eng.say('Hands in the ruck!', 'good', `Penalty ${eng.teamShort(0)}`);
+        const call = rand.pick(['Hands in the ruck!', 'Sealing off!', 'Off your feet!']);
+      eng.ref(call, 'penalty');
+      eng.say(call, 'good', `Penalty ${eng.teamShort(0)}`);
         eng.stoppage(() => eng.awardPenalty(0, r.x, r.z));
         return;
       }
@@ -528,7 +530,9 @@ export function resolveRuck(eng: MatchEngine) {
   // penalties at the breakdown
   if (att === 1 && q !== null && q > 0.9 && rand.chance(0.35)) {
     eng.whistle();
-    eng.say('Holding on!', 'good', `Penalty ${eng.teamShort(0)}`);
+    const call = rand.pick(['Holding on!', 'Not releasing!']);
+    eng.ref(call, 'penalty');
+    eng.say(call, 'good', `Penalty ${eng.teamShort(0)}`);
     eng.stoppage(() => eng.awardPenalty(0, r.x, r.z));
     return;
   }
@@ -538,12 +542,14 @@ export function resolveRuck(eng: MatchEngine) {
     eng.advantage = { side: 0, x: r.x, z: r.z, startX: r.x, t: 0 };
     eng.pop('ADVANTAGE', 'good');
     eng.say('Offside — advantage', 'good', 'Play on');
+    eng.ref('Advantage!', 'advantage');
   }
   if (att === 1 && eng.controlled && eng.controlled.state === 'free') {
     const c = eng.controlled;
     const wrongSide = (c.x - r.x) * dirOf(att) < -1.5;
     if (wrongSide && Math.abs(c.z - r.z) < 5 && Math.hypot(eng.input.moveX, eng.input.moveY) > 0.2 && rand.chance(0.6)) {
       eng.whistle();
+      eng.ref('Offside at the ruck!', 'penalty');
       eng.say('Offside!', 'bad', `Penalty ${eng.teamShort(1)}`);
       eng.stoppage(() => eng.awardPenalty(1, r.x, r.z));
       return;
@@ -554,6 +560,7 @@ export function resolveRuck(eng: MatchEngine) {
   if (winner === 1 && att === 0 && r.isolated && jackalled && rand.chance(0.3 * eng.dc.userDiscipline * eng.strict())) {
     eng.whistle();
     eng.pop('HOLDING ON', 'bad');
+    eng.ref('Holding on! Hands off!', 'penalty');
     eng.say('Holding on!', 'bad', `Penalty ${eng.teamShort(1)}`);
     eng.stoppage(() => eng.awardPenalty(1, r.x, r.z));
     return;

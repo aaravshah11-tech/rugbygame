@@ -72,6 +72,13 @@ export const CFG = {
     /** speed (m/s) a fended-off tackler is shoved back at */
     fendShove: 3.4,
   },
+  /** Gameplay 2.0 referee */
+  referee: {
+    /** share of high tackles that are a yellow card (after the TMO) */
+    highYellow: 0.25,
+    /** share that are a red (doubled on a dominant hit) */
+    highRed: 0.05,
+  },
   /** Try finishes: how the scorer gets the ball down. */
   tryFinish: {
     /** |z| beyond this is a corner finish */

@@ -532,3 +532,34 @@ html[data-gfx='low'] .actions .abtn {
   letter-spacing: 0.14em;
   color: var(--text);
 }
+
+/* Gameplay 2.0: the referee's call (top centre, under the score bug, clear of the controls) */
+.ref-call {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 58px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px 5px 8px;
+  border-radius: 999px;
+  background: rgba(10, 12, 18, 0.82);
+  color: #fff;
+  font: 800 15px/1.1 var(--font-display, system-ui);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  z-index: 30;
+  animation: ref-in 0.18s ease-out;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  white-space: nowrap;
+}
+.ref-call small { display: block; font-size: 9px; letter-spacing: 0.14em; opacity: 0.65; font-weight: 700; }
+.ref-call .ref-icon { color: #f4f4f4; flex: none; }
+.ref-call.ref-penalty, .ref-call.ref-red { border-color: #e0262b; }
+.ref-call.ref-yellow { border-color: #ffd21f; }
+.ref-call.ref-advantage { border-color: #2fd47a; }
+.ref-call.ref-tmo { border-color: #5aa8ff; }
+@keyframes ref-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.sinbin .rcard { background: #e0262b; }
+.hud .sinbin, .sinbin { top: calc(var(--sat, 0px) + 138px); }

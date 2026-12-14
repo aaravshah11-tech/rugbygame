@@ -15,7 +15,7 @@ import type { Ball, KickType, P, Phase, ReplayFrame, Side } from './engine/share
 import { CFG } from './gameConfig';
 import { BALL_SCALE, createBall } from './model';
 import { FIELD } from './field';
-import type { CommentaryTone, EngineEvent, EngineResult, HudState, InputAction, InputState, KickKind, MatchConfig, MiniGameKind, PassMode, SetPlayId, TeamSetup } from './types';
+import type { CommentaryTone, EngineEvent, EngineResult, HudState, InputAction, InputState, KickKind, MatchConfig, MiniGameKind, PassMode, SetPlayId, TeamSetup, RefSignal } from './types';
 import type { AnimName, PlayerAsset } from './view/assets';
 import { Avatar, makeTeamKit } from './view/avatar';
 import { BallFx, Particles, PostFX, Selector } from './view/effects';
@@ -721,6 +721,10 @@ export class MatchEngine {
   emit(e: EngineEvent) {
     this.listener(e);
   }
+  /** the referee's call: shown as a ref bubble with his arm signal */
+  ref(text: string, signal: RefSignal) {
+    if (!this.simBot) this.emit({ type: 'ref', text, signal });
+  }
   say(text: string, tone: CommentaryTone = 'info', sub?: string) {
     this.emit({ type: 'commentary', text, tone, sub });
   }
@@ -911,6 +915,7 @@ export class MatchEngine {
         const left = Math.max(0, b.until - ((this.half - 1) * 2400 + this.gameSec));
         return { team: this.teamShort(b.p.side), name: b.p.name, left: `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` };
       }),
+      sentOff: this.sentOff.map((p) => ({ team: this.teamShort(p.side), name: p.name })),
       call: this.call ? { title: this.call.title, opts: this.call.opts, left: Math.max(0, this.call.timeout - this.call.t) } : null,
       wind: this.windHud(),
       isNine: !!(c && c.num === 9),
@@ -1226,6 +1231,8 @@ export class MatchEngine {
   advantage: null | { side: Side; x: number; z: number; startX: number; t: number } = null;
   pens: [number, number] = [0, 0];
   binned: { p: P; until: number }[] = [];
+  /** red cards: off for the rest of the match */
+  sentOff: P[] = [];
   tickReferee(dt: number) {
     return Rules.tickReferee(this, dt);
   }

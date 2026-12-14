@@ -260,7 +260,7 @@ export function useItCheck(eng: MatchEngine, c: P) {
   if (eng.atBaseT > 5 && !eng.useItCalled) {
     eng.useItCalled = true;
     eng.whistle();
-    eng.say('Use it!', 'info', 'Referee');
+    eng.ref('Ruck, use it!', 'useit');
   }
   if (eng.atBaseT > 10) {
     eng.atBaseT = -1;

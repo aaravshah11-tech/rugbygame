@@ -38,6 +38,7 @@ export function tickReferee(eng: MatchEngine, dt: number) {
       // nothing gained: back for the penalty
       eng.advantage = null;
       eng.whistle();
+      eng.ref('Back for the penalty', 'penalty');
       eng.say('Back for the penalty', a.side === 0 ? 'good' : 'bad', `Penalty ${eng.teamShort(a.side)}`);
       const { x, z, side } = a;
       eng.stoppage(() => eng.awardPenalty(side, x, z));
@@ -71,8 +72,51 @@ export function penaltyAgainst(eng: MatchEngine, off: Side) {
     const now = (eng.half - 1) * 2400 + eng.gameSec;
     eng.binned.push({ p, until: now + 600 }); // 10 minutes of match time (scaled with the half length)
     eng.pop('YELLOW CARD', off === 0 ? 'bad' : 'good');
+    eng.ref('Repeated infringements: yellow card', 'yellow');
     eng.say('Yellow card!', off === 0 ? 'bad' : 'good', `${p.name} — 10 minutes in the bin`);
   }
+}
+
+/**
+ * Foul play: the referee goes to the TMO, the replay is shown, then the card. A yellow is 10
+ * minutes (scaled with the half); a red is off for good, no replacement.
+ */
+export function foulPlayReview(eng: MatchEngine, p: P, card: 'yellow' | 'red', then: () => void) {
+  eng.ref('Foul play, checking with the TMO', 'tmo');
+  eng.pop('TMO REVIEW', 'big');
+  eng.emit({ type: 'tmo', stage: 'review', what: 'Foul play' });
+  const clip = eng.history.slice(-70);
+  const verdict = () => {
+    sendOff(eng, p, card);
+    eng.emit({ type: 'tmo', stage: 'done', what: card === 'red' ? 'RED CARD' : 'YELLOW CARD' });
+    then();
+  };
+  if (clip.length > 20 && !eng.simBot) eng.after(0.6, () => eng.startReplay(clip, verdict));
+  else eng.after(1.2, verdict);
+}
+
+export function sendOff(eng: MatchEngine, p: P, card: 'yellow' | 'red') {
+  const off = p.side;
+  if (p.state === 'off') return;
+  p.state = 'off';
+  p.x = -dirOf(off) * 2;
+  p.z = (FIELD.halfW + 6) * (off === 0 ? 1 : -1);
+  if (eng.controlled === p) eng.controlled = null;
+  if (eng.ball.carrier === p) eng.ball.carrier = null;
+  if (card === 'red') {
+    eng.sentOff.push(p);
+    eng.pop('RED CARD', off === 0 ? 'bad' : 'good');
+    eng.ref('Red card', 'red');
+    eng.say('Red card!', off === 0 ? 'bad' : 'good', `${p.name} is sent off`);
+  } else {
+    const now = (eng.half - 1) * 2400 + eng.gameSec;
+    eng.binned.push({ p, until: now + 600 });
+    eng.pop('YELLOW CARD', off === 0 ? 'bad' : 'good');
+    eng.ref('Yellow card', 'yellow');
+    eng.say('Yellow card!', off === 0 ? 'bad' : 'good', `${p.name}: 10 minutes in the bin`);
+  }
+  audio.groan();
+  eng.emit({ type: 'hud', hud: eng.hud() });
 }
 
 export function openCall(eng: MatchEngine, title: string, opts: { id: string; label: string; sub?: string }[], def: string, timeout: number, on: (id: string) => void) {
@@ -150,6 +194,7 @@ export function scoreTry(eng: MatchEngine, c: P) {
   eng.ball.state = 'dead';
   tryFinish(eng, c);
   eng.whistle();
+  eng.ref('Try', 'try');
   audio.cheer(side === 0 ? 1.2 : 0.7);
   haptic('try');
   eng.emit({ type: 'try', scorer: c.name, team: eng.teamShort(side), userScored: side === 0 });

@@ -157,6 +157,8 @@ export interface HudState {
   advantage: null | 'user' | 'cpu';
   /** sin-binned players with time left (mm:ss) */
   sinBin: { team: string; name: string; left: string }[];
+  /** red-carded players (off for good) */
+  sentOff?: { team: string; name: string }[];
   /** a play to call (lineout win, kick-off …) */
   call: null | { title: string; opts: { id: string; label: string; sub?: string }[]; left: number };
   /** a high ball is dropping onto your player: tap CATCH */
@@ -215,9 +217,14 @@ export interface MatchStats {
 
 export type CommentaryTone = 'big' | 'good' | 'bad' | 'info';
 
+/** Referee arm signals shown with the call. */
+export type RefSignal = 'penalty' | 'freekick' | 'advantage' | 'try' | 'knockon' | 'forward' | 'scrum' | 'yellow' | 'red' | 'useit' | 'tmo' | 'release';
+
 export type EngineEvent =
   | { type: 'hud'; hud: HudState }
   | { type: 'commentary'; text: string; tone: CommentaryTone; sub?: string }
+  /** the referee's call and arm signal (Gameplay 2.0) */
+  | { type: 'ref'; text: string; signal: RefSignal }
   | { type: 'minigame'; req: MiniGameRequest }
   | { type: 'minigameCancel' }
   | { type: 'placekick'; req: PlaceKickRequest }
@@ -231,7 +238,7 @@ export type EngineEvent =
   | { type: 'drill'; text: string; progress: string }
   | { type: 'pop'; text: string; tone: 'good' | 'bad' | 'big' }
   | { type: 'shake'; power: number }
-  | { type: 'tmo'; stage: 'check' | 'try' | 'notry' }
+  | { type: 'tmo'; stage: 'check' | 'try' | 'notry' | 'review' | 'done'; what?: string }
   | { type: 'intro'; on: boolean; title: string; sub: string }
   | { type: 'drillDone'; score: number; total: number }
   | { type: 'tutorial'; step: number; task: number; stepDone: boolean; finished: boolean };

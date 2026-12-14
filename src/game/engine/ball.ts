@@ -126,6 +126,7 @@ export function doPass(eng: MatchEngine, passer: P, long: boolean, dirHint: -1 |
   if (!eng.cfg.drill && eng.phase === 'play' && rand.chance(fpChance)) {
     eng.whistle();
     eng.pop('FORWARD PASS', passer.side === 0 ? 'bad' : 'good');
+    eng.ref('Forward pass', 'forward');
     eng.say('Forward pass', passer.side === 0 ? 'bad' : 'good', `Scrum ${eng.teamShort(other(passer.side))}`);
     const x = passer.x;
     const z = passer.z;
@@ -341,6 +342,7 @@ export function knockOn(eng: MatchEngine, p: P) {
   haptic('tackle');
   audio.groan();
   if (!eng.offload) eng.pop('KNOCK-ON', p.side === 0 ? 'bad' : 'good');
+  eng.ref('Knock-on', 'knockon');
   eng.say(line('knockOn'), p.side === 0 ? 'bad' : 'good', `Scrum ${eng.teamShort(other(p.side))}`);
   const b = eng.ball;
   b.state = 'dead';
