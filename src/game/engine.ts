@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { styleFor, type TeamStyle } from './teamStyle';
 import * as Subs from './engine/subs';
 import * as Atmos from './engine/atmos';
+import * as Broadcast from './engine/broadcast';
 import { displayName, effectiveRatings, playerOvr } from '../data/players';
 import type { Ratings } from '../data/players';
 import { venueFor } from '../data/venues';
@@ -283,6 +284,7 @@ export class MatchEngine {
     this.dc = cfg.live ? { ...TUNING.medium, userAssist: 0, statBoost: 0, userTackleEdge: 0.08, cpuTackleEdge: 0.12 } : tuningFor(cfg.difficulty, cfg.adaptNudge ?? 0);
     this.style = [styleFor(cfg.user.id), styleFor(cfg.cpu.id)];
     Subs.resetSubs(this);
+    Broadcast.resetBroadcast();
     this.input = input;
     this.listener = listener;
     const level = resolveQuality(cfg.quality);

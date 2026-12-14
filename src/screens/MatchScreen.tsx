@@ -6,6 +6,7 @@ import { loadPlayerAsset } from '../game/view/assets';
 import { createInput, type KickKind, type EngineEvent, type EngineResult, type HudState, type MatchConfig, type MiniGameRequest, type PenaltyChoice, type PlaceKickRequest, type SetPlayId, type RefSignal } from '../game/types';
 import { ActionButtons, setControlLayout, CatchButton, DodgeLayer, Joystick, KICKS, KickPicker, KickSwipe } from '../ui/controls';
 import { RefSignalIcon } from '../ui/RefSignal';
+import { GameLogo } from '../ui/GameLogo';
 import { MiniGame, PlaceKickUI, PROMPT_TIMEOUT, ScoreBug, ScrumBattle, usePromptTimeout, type BugFlip, type Comm } from '../ui/overlays';
 import { audio } from '../util/audio';
 import { TeamLogo } from '../ui/logos';
@@ -95,6 +96,8 @@ export function MatchScreen({
   const [tmo, setTmo] = useState<null | 'check' | 'try' | 'notry' | 'review' | 'done'>(null);
   const [tmoWhat, setTmoWhat] = useState('');
   const [bugFlip, setBugFlip] = useState<BugFlip | null>(null);
+  const [stat, setStat] = useState<null | { id: number; label: string; a: number; b: number; pct: boolean }>(null);
+  const [replayWipe, setReplayWipe] = useState(0);
   const [shouts, setShouts] = useState<{ id: number; text: string; x: number; y: number; mine: boolean }[]>([]);
   const [refCall, setRefCall] = useState<null | { id: number; text: string; signal: RefSignal }>(null);
   const [teeRunner, setTeeRunner] = useState<string | null>(null);
@@ -220,6 +223,8 @@ export function MatchScreen({
         }
         case 'replay':
           setReplay(e.active);
+          // the logo wipe in and out of a replay
+          setReplayWipe((w) => w + 1);
           break;
         case 'drill':
           setDrill({ text: e.text, progress: e.progress });
@@ -235,6 +240,12 @@ export function MatchScreen({
           setTmoWhat(e.what ?? '');
           if (e.stage !== 'check' && e.stage !== 'review') setTimeout(() => setTmo(null), 1500);
           break;
+        case 'statFlash': {
+          const id = ++commId.current;
+          setStat({ id, label: e.label, a: e.a, b: e.b, pct: e.pct });
+          setTimeout(() => setStat((s) => (s && s.id === id ? null : s)), 4200);
+          break;
+        }
         case 'bug': {
           const id = ++commId.current;
           const color = e.side === 0 ? cfg.user.kit.primary : cfg.cpu.kit.primary;
@@ -516,6 +527,31 @@ export function MatchScreen({
           >
             {clipState === 'rec' ? '● Recording…' : clipState === 'saved' ? '✓ Clip saved' : '🎬 Save clip'}
           </button>
+        )}
+        {replayWipe > 0 && (
+          <div key={replayWipe} className="replay-wipe">
+            <GameLogo size={56} />
+          </div>
+        )}
+        {replay && (
+          <div className="replay-frame" aria-hidden>
+            <i className="c tl" />
+            <i className="c tr" />
+            <i className="c bl" />
+            <i className="c br" />
+          </div>
+        )}
+        {stat && !replay && (
+          <div key={stat.id} className="stat-flash">
+            <span className="t">{cfg.userIsHome ? cfg.user.short : cfg.cpu.short}</span>
+            <b>{cfg.userIsHome ? stat.a : stat.b}{stat.pct ? '%' : ''}</b>
+            <span className="lbl">{stat.label}</span>
+            <b>{cfg.userIsHome ? stat.b : stat.a}{stat.pct ? '%' : ''}</b>
+            <span className="t">{cfg.userIsHome ? cfg.cpu.short : cfg.user.short}</span>
+            {stat.pct && (
+              <i className="bar" style={{ ['--p' as string]: `${cfg.userIsHome ? stat.a : stat.b}%` }} />
+            )}
+          </div>
         )}
         {replay && (
           <button className="replay-tag" onClick={() => engine.current?.skipReplay()}>

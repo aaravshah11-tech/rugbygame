@@ -232,6 +232,8 @@ export type EngineEvent =
   | { type: 'ref'; text: string; signal: RefSignal }
   | { type: 'sub'; side: 0 | 1; on: string; off: string; num: number; why: 'tired' | 'injury' | 'tactical' }
   | { type: 'injury'; name: string; team: string }
+  /** a stats flash at a stoppage: a = your side, b = theirs */
+  | { type: 'statFlash'; label: string; a: number; b: number; pct: boolean }
   /** broadcast score-clock flip: TRY, CONVERSION, PENALTY GOAL... (Gameplay 2.0) */
   | { type: 'bug'; kind: BugKind; side: 0 | 1; team: string; name?: string }
   /** a player's shout: x, y = 0..1 screen position over his head */

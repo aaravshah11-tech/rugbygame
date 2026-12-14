@@ -1,6 +1,7 @@
 /** Set pieces and breakdowns: kick-off line-ups, rucks, mauls, scrums, lineouts, place kicks and set plays. */
 import * as Fun from './fun';
 import * as Atmos from './atmos';
+import * as Broadcast from './broadcast';
 import { notePlay } from '../../state/mastery';
 import { remoteGoalKick } from './remote';
 import type { MatchEngine } from '../engine';
@@ -813,6 +814,7 @@ export function setupScrum(eng: MatchEngine, x: number, z: number, feed: Side) {
   eng.controlled = eng.teams[0][8];
   ball.lastSide = feed;
   eng.say('Scrum', 'info', `${eng.teamShort(feed)} put-in`);
+  Broadcast.statFlash(eng);
   if (eng.cfg.drill === 'setpieces') eng.emit({ type: 'drill', text: 'Scrum: swipe UP on SET when the marker is in the green', progress: `Set piece ${eng.drillStage + 1} / 4` });
   eng.after(0.8, () =>
     eng.requestMini(feed === 0 ? 'scrum' : 'scrumDefend', true, 0, (q) => eng.resolveScrum(feed, mx, mz, q)),
@@ -1019,6 +1021,7 @@ export function setupLineout(eng: MatchEngine, x: number, touchSign: number, thr
   eng.controlled = eng.teams[0][1];
   ball.lastSide = throwSide;
   eng.say('Lineout', 'info', `${eng.teamShort(throwSide)} throw`);
+  Broadcast.statFlash(eng);
   if (eng.cfg.drill === 'setpieces') eng.emit({ type: 'drill', text: 'Lineout: pick a jumper, then swipe DOWN in the green to throw', progress: `Set piece ${eng.drillStage + 1} / 4` });
   eng.after(0.8, () =>
     eng.requestMini(throwSide === 0 ? 'lineout' : 'lineoutDefend', true, 0, (q) => eng.resolveLineout(throwSide, lx, s, q)),

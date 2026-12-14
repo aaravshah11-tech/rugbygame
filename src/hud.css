@@ -681,3 +681,51 @@ html[data-gfx='low'] .actions .abtn {
 .bug-card.y { background: #ffd21f; color: #111; }
 .bug-card.r { background: #e0262b; width: 11px; padding: 0; }
 .bug-tabs .cards-team { display: inline-flex; gap: 4px; align-items: center; } .bug-tabs .cards-team + .cards-team { margin-left: 6px; }
+
+/* replays: viewfinder brackets in the corners, and a logo wipe in and out */
+.replay-frame { position: absolute; inset: 14px; pointer-events: none; z-index: 14; }
+.replay-frame .c { position: absolute; width: 34px; height: 34px; border: 3px solid rgba(255, 255, 255, 0.85); }
+.replay-frame .tl { left: calc(var(--sal, 0px)); top: calc(var(--sat, 0px) + 46px); border-right: 0; border-bottom: 0; }
+.replay-frame .tr { right: calc(var(--sar, 0px)); top: calc(var(--sat, 0px) + 46px); border-left: 0; border-bottom: 0; }
+.replay-frame .bl { left: calc(var(--sal, 0px)); bottom: calc(var(--sab, 0px)); border-right: 0; border-top: 0; }
+.replay-frame .br { right: calc(var(--sar, 0px)); bottom: calc(var(--sab, 0px)); border-left: 0; border-top: 0; }
+.replay-wipe {
+  position: absolute;
+  inset: -10% -30%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(100deg, transparent 0 30%, var(--neon, #d6ff3c) 30% 34%, #0b0f17 34% 66%, var(--neon, #d6ff3c) 66% 70%, transparent 70%);
+  pointer-events: none;
+  z-index: 40;
+  animation: replay-wipe 0.6s cubic-bezier(0.6, 0, 0.4, 1) forwards;
+}
+@keyframes replay-wipe { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* stats flash along the bottom at stoppages (clear of the joystick and buttons: they're hidden at set pieces) */
+.stat-flash {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--sab, 0px) + 18px);
+  transform: translateX(-50%) skewX(-8deg);
+  display: grid;
+  grid-template-columns: auto auto minmax(150px, auto) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px 11px;
+  background: rgba(11, 15, 23, 0.9);
+  color: #fff;
+  font: 900 16px/1 var(--font-display, system-ui);
+  text-transform: uppercase;
+  pointer-events: none;
+  z-index: 16;
+  animation: stat-in 0.35s ease-out, stat-out 0.35s ease-in 3.8s forwards;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  border-top: 3px solid var(--neon, #d6ff3c);
+}
+.stat-flash .t { font-size: 12px; opacity: 0.75; letter-spacing: 0.08em; }
+.stat-flash .lbl { text-align: center; font-size: 12px; letter-spacing: 0.12em; color: var(--neon, #d6ff3c); }
+.stat-flash .bar { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 3px; background: rgba(255, 255, 255, 0.25); }
+.stat-flash .bar::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--p); background: #fff; }
+@keyframes stat-in { from { opacity: 0; transform: translate(-50%, 20px) skewX(-8deg); } }
+@keyframes stat-out { to { opacity: 0; transform: translate(-50%, 20px) skewX(-8deg); } }
