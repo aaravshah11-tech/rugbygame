@@ -184,7 +184,8 @@ export function cpuKickChoice(eng: MatchEngine, c: P, atBase: boolean, pressure:
   // chasing the game late on: keep the ball
   if (late && lead < 0) return false;
   const territory = lead > 0 && late ? 1.8 : lead > 7 ? 1.3 : 1;
-  const kickK = { low: 0.6, balanced: 1, territory: 1.5 }[eng.tac[c.side].kicking];
+  const st = eng.style[c.side];
+  const kickK = { low: 0.6, balanced: 1, territory: 1.5 }[eng.tac[c.side].kicking] * st.kick;
   const user = eng.teams[other(c.side)].filter((p) => p.state === 'free');
   const fb = user.find((p) => p.num === 15);
   const kicker = c.num === 9 || c.num === 10 || c.num === 15 || c.num === 12;
@@ -217,15 +218,23 @@ export function cpuKickChoice(eng: MatchEngine, c: P, atBase: boolean, pressure:
     // cross-field: your winger on the far side is narrow, the corner is empty
     const far = c.z >= 0 ? -1 : 1;
     const wideMan = user.reduce((m, p) => Math.max(m, p.z * far), -99);
-    if (wideMan < FIELD.halfW - 12 && rand.chance(0.16 * iq)) {
+    if (wideMan < FIELD.halfW - 12 && rand.chance(0.16 * iq * st.kickPlay)) {
       kickFor(eng, c, 'cross', d * (FIELD.tryX - 4), far * (FIELD.halfW - 4));
       eng.say('Cross-field kick!', 'bad');
+      return true;
+    }
+    // chip over a rushing line: defenders up flat and close, the space in behind is empty
+    const rushers = user.filter((p) => (p.x - c.x) * d > 1 && (p.x - c.x) * d < 7 && Math.abs(p.z - c.z) < 10).length;
+    const behind = user.some((p) => (p.x - c.x) * d > 9 && Math.abs(p.z - c.z) < 18);
+    if (rushers >= 2 && !behind && rand.chance(0.12 * iq * st.kickPlay)) {
+      kickFor(eng, c, 'chip', c.x + d * 11, c.z + rand.range(-2, 2));
+      eng.say('Chip over the top!', 'bad');
       return true;
     }
     // grubber in behind a flat line with nobody sweeping
     const line = user.filter((p) => (p.x - c.x) * d > 0 && (p.x - c.x) * d < 6).length;
     const sweep = user.some((p) => (p.x - c.x) * d > 10);
-    if (line >= 2 && !sweep && rand.chance(0.22 * iq)) {
+    if (line >= 2 && !sweep && rand.chance(0.22 * iq * st.kickPlay)) {
       kickFor(eng, c, 'grubber', c.x + d * Math.min(toLine + 4, 18), c.z);
       eng.say('Grubber!', 'bad');
       return true;
@@ -234,7 +243,7 @@ export function cpuKickChoice(eng: MatchEngine, c: P, atBase: boolean, pressure:
   return false;
 }
 
-function kickFor(eng: MatchEngine, c: P, type: 'touch' | 'box' | 'punt' | 'cross' | 'grubber', tx: number, tz: number) {
+function kickFor(eng: MatchEngine, c: P, type: 'touch' | 'box' | 'punt' | 'cross' | 'grubber' | 'chip', tx: number, tz: number) {
   const aim = aimTo(eng, c.side, c.x, c.z, tx, tz);
   const D = dist(c.x, c.z, tx, tz);
   eng.atBaseT = -1;
@@ -253,8 +262,10 @@ export function cpuPenaltyChoice(eng: MatchEngine, side: Side, canKick: boolean,
   // a kick that levels it or takes the lead late on
   if (late && lead <= 0 && lead >= -3 && canKick && goalDist < 45) return 'goal';
   // ahead: keep the scoreboard ticking
-  if (lead > 0 && canKick && goalDist < 42) return 'goal';
+  if (lead > 0 && canKick && goalDist < 42 * Math.min(1.1, eng.style[side].posts)) return 'goal';
+  // kicking sides take the three from further out
+  if (canKick && goalDist < 30 && rand.chance(0.6 * (eng.style[side].posts - 1))) return 'goal';
   // close to the line with a dominant pack: the corner for the lineout maul
-  if (toLine < 22 && minsLeft > 2 && (eng.teamStrength(side) >= eng.teamStrength(other(side)) || !canKick)) return 'touch';
+  if (toLine < 22 && minsLeft > 2 && (eng.teamStrength(side) >= eng.teamStrength(other(side)) || !canKick || rand.chance(0.3 * (eng.style[side].maul - 1)))) return 'touch';
   return canKick && goalDist < 44 ? 'goal' : 'touch';
 }

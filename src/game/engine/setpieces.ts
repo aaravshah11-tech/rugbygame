@@ -511,7 +511,7 @@ export function resolveRuck(eng: MatchEngine) {
   if (att === 0 && !eng.cfg.live && !eng.remote) {
     const mine = eng.teams[0].filter((p) => p.state === 'bound').length;
     const theirs = eng.teams[1].filter((p) => p.state === 'bound').length;
-    const jackal = eng.dc.jackal * (r.isolated ? 1 : 0.2) * (r.addAtt > 0 ? 0.4 : 1);
+    const jackal = eng.dc.jackal * eng.style[1].jackal * (r.isolated ? 1 : 0.2) * (r.addAtt > 0 ? 0.4 : 1);
     if (theirs > mine) pTurn += eng.dc.counterRuck;
     pTurn += jackal;
     jackalled = jackal > 0.05;

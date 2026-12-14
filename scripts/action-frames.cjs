@@ -80,6 +80,31 @@ const DIST = { pass: 8, tackle: 7, ruck: 8, scrum: 11, lineout: 13, kick: 12, tr
         return emit(ev);
       };
     }, kind);
+    if (kind === 'lineout') {
+      // lineouts are rare in a short AI match: after 20 s of play, the ball goes into touch
+      await p.waitForTimeout(20000);
+      await p.evaluate(() => {
+        const e = window.__engine;
+        if (!window.__w.trig) e.stoppage(() => e.setupLineout(Math.max(-30, Math.min(30, e.ball.x)), 1, 0));
+      });
+    }
+    if (kind === 'kick' || kind === 'try') {
+      // rare in a short AI match: after 20 s the carrier punts it / is through near the line
+      await p.waitForTimeout(20000);
+      await p.evaluate((kind) => {
+        const e = window.__engine;
+        const c = e.ball.carrier;
+        if (window.__w.trig || !c || e.phase !== 'play') return;
+        const d = c.side === 0 ? 1 : -1;
+        if (kind === 'kick') e.kickTo(c, 38, 0, 'punt');
+        else {
+          c.x = d * 41;
+          c.z = Math.max(-20, Math.min(20, c.z));
+          c.vx = d * 7.5;
+          for (const o of e.players) if (o !== c && Math.abs(o.x - c.x) < 8) o.x -= d * 8;
+        }
+      }, kind);
+    }
     const found = await p.waitForFunction(() => window.__w.trig, null, { timeout: 240000, polling: 200 }).then(() => true).catch(() => false);
     if (!found) {
       console.log(kind, attempt, 'not found', await p.evaluate(() => window.__engine.phase));
@@ -88,7 +113,6 @@ const DIST = { pass: 8, tackle: 7, ruck: 8, scrum: 11, lineout: 13, kick: 12, tr
     }
     await p.evaluate((D) => {
       const e = window.__engine;
-      e.render = window.__render;
       const st = document.createElement('style');
       st.textContent = 'body * { visibility: hidden !important } canvas { visibility: visible !important }';
       document.head.appendChild(st);

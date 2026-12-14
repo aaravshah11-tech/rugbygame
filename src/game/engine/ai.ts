@@ -546,7 +546,7 @@ function cpuDefence(eng: MatchEngine, att: Side, defenders: P[], fx: number, fz:
   const ds = rushing ? 'blitz' : wideH > 0.35 ? 'drift' : ds0;
   const lineGap = ds === 'blitz' ? 3 : ds === 'drift' ? 5.6 : 4.8;
   const lineX = fx + dAtt * (eng.atBaseT >= 0 ? 3.4 : lineGap);
-  const lineUrg = (ds === 'blitz' ? 0.95 : ds === 'drift' ? 0.74 : 0.82) * eng.customTac(1).lineSpeed + dc.lineSpeed;
+  const lineUrg = (ds === 'blitz' ? 0.95 : ds === 'drift' ? 0.74 : 0.82) * eng.customTac(1).lineSpeed * eng.style[1].lineSpeed + dc.lineSpeed;
   const drift = ds === 'drift' ? 0.5 + wideH * 0.25 : ds === 'blitz' ? 0.2 : 0.35;
   const n = lineDef.length;
   const spacing = Math.min(eng.cfg.sevens ? 10 : 6.2, 62 / Math.max(1, n));
@@ -662,10 +662,11 @@ function smartCarrier(eng: MatchEngine, dt: number, c: P) {
     if (eng.atBaseT > 1.4 - dc.decision * 0.5 && (eng.attackSpread(c.side) < 3 || eng.atBaseT > 3.2)) {
       eng.atBaseT = -1;
       const toLine = FIELD.tryX - c.x * d;
-      if (toLine < 6 && rand.chance(0.45)) return eng.pickAndGo(c);
+      if (toLine < 6 && rand.chance(Math.min(0.85, 0.45 * eng.style[c.side].pods))) return eng.pickAndGo(c);
       if (Brain.cpuKickChoice(eng, c, true, nearest)) return;
       // forward pods: a phase or two up the middle off the 9, then the ball goes wide
-      const podPhase = eng.phaseCount % 3 !== 0 && rand.chance(0.25 + dc.decision * 0.35);
+      const st = eng.style[c.side];
+      const podPhase = eng.phaseCount % (st.pods > 1.3 ? 4 : 3) !== 0 && rand.chance((0.25 + dc.decision * 0.35) * st.pods);
       if (podPhase) {
         const fwd = eng.teams[c.side]
           .filter((p) => p.num <= 8 && p.state === 'free' && dist(p.x, p.z, c.x, c.z) < 9 && (c.x - p.x) * d > -0.5)
@@ -676,9 +677,9 @@ function smartCarrier(eng: MatchEngine, dt: number, c: P) {
         c.vx = d * 4; // snipe round the fringe
         return;
       }
-      const space = rand.chance(dc.decision) ? Brain.supportInSpace(eng, c, 22) : null;
+      const space = rand.chance(dc.decision) ? Brain.supportInSpace(eng, c, 22 * Math.max(1, st.wide)) : null;
       if (space && eng.doPass(c, dist(space.x, space.z, c.x, c.z) > 12, Brain.passHint(eng, space.z - c.z), true, space)) return;
-      eng.doPass(c, rand.chance(0.2), 0, true);
+      eng.doPass(c, rand.chance(0.2 * st.wide), 0, true);
     }
     return;
   }

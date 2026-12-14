@@ -446,7 +446,7 @@ export function tackleMade(eng: MatchEngine, t: P, c: P) {
   if (c.side === 1 && !eng.remote && !eng.cfg.live) {
     const tgt = Brain.offloadTarget(eng, c);
     const { lead, late } = Brain.scoreState(eng, 1);
-    const k = eng.dc.offload * (c.r.handling / 82) * (late && lead < 0 ? 1.5 : 1) * (big ? 0.4 : 1);
+    const k = eng.dc.offload * eng.style[c.side].offload * (c.r.handling / 82) * (late && lead < 0 ? 1.5 : 1) * (big ? 0.4 : 1);
     if (tgt && !smothered && rand.chance(k)) {
       eng.pop('OFFLOAD!', 'bad');
       if (eng.doPass(c, false, Brain.passHint(eng, tgt.z - c.z), false, tgt)) return;

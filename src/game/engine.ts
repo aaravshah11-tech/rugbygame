@@ -1,5 +1,6 @@
 import { disposeScene } from './view/dispose';
 import * as THREE from 'three';
+import { styleFor, type TeamStyle } from './teamStyle';
 import { displayName, effectiveRatings, playerOvr } from '../data/players';
 import type { Ratings } from '../data/players';
 import { venueFor } from '../data/venues';
@@ -278,6 +279,7 @@ export class MatchEngine {
     this.cfg = cfg;
     // live 1v1: both humans, so no level tuning tilts it
     this.dc = cfg.live ? { ...TUNING.medium, userAssist: 0, statBoost: 0, userTackleEdge: 0.08, cpuTackleEdge: 0.12 } : tuningFor(cfg.difficulty, cfg.adaptNudge ?? 0);
+    this.style = [styleFor(cfg.user.id), styleFor(cfg.cpu.id)];
     this.input = input;
     this.listener = listener;
     const level = resolveQuality(cfg.quality);
@@ -1155,6 +1157,8 @@ export class MatchEngine {
   catchPressT = -9;
   /** PASS pressed: the receiver it will go to (ring on the pitch) and when */
   /** the type of the last tackle made (smother, chop, dominant...) */
+  /** each side's national playing style (teamStyle.ts) */
+  style: [TeamStyle, TeamStyle] = [styleFor(undefined), styleFor(undefined)];
   lastTackle: import('./engine/contact').TackleKind = 'front';
   passPrime: { target: P; t: number } | null = null;
   aimFreeze = false;
